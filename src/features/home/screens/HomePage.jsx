@@ -5,7 +5,7 @@ import viteLogo from '../../../assets/vite.svg'
 import { getBackendHealth } from '../api/healthApi.js'
 import './Home.css'
 
-function Home() {
+function HomePage() {
   const [count, setCount] = useState(0)
   const [apiStatus, setApiStatus] = useState('Đang kiểm tra kết nối backend…')
 
@@ -38,6 +38,7 @@ function Home() {
         <div>
           <h1>Get started</h1>
           <p role="status">{apiStatus}</p>
+          <p><a href="/hangul">Học Hangul</a></p>
           <p>
             Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
           </p>
@@ -140,4 +141,4 @@ function Home() {
   )
 }
 
-export default Home
+export default HomePage

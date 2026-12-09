@@ -1,0 +1,53 @@
+.hangul-page {
+  padding: 2rem 1rem;
+}
+
+.hangul-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+  gap: 0.75rem;
+  max-width: 36rem;
+  padding: 0;
+  margin: 1.5rem auto;
+  list-style: none;
+}
+
+.hangul-list a {
+  display: block;
+  padding: 0.9rem;
+  color: var(--text-h);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 1.4rem;
+}
+
+.hangul-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.stroke-board {
+  position: relative;
+  width: min(100%, 20rem);
+  margin: 1.5rem auto 0.75rem;
+  outline: 1px solid var(--border);
+}
+
+.stroke-board svg {
+  display: block;
+  width: 100%;
+  fill: currentColor;
+  opacity: 0.28;
+}
+
+.stroke-board canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
