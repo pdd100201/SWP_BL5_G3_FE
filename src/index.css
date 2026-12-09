@@ -50,7 +50,7 @@ input[type="radio"] { accent-color: var(--accent); }
 .sidebar nav a span { min-width: 20px; text-align: center; color: var(--accent); }
 .topbar { min-height: 68px; padding: 10px clamp(16px, 4vw, 48px); display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
 .topbar .eyebrow { margin: 0; }
-.top-actions { display: flex; align-items: center; gap: 16px; }
+.top-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .top-actions a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; font-size: .875rem; }
 .role-select { display: flex; align-items: center; gap: 8px; font-size: .8rem; }
 .role-select select { width: auto; }
@@ -107,6 +107,7 @@ summary { cursor: pointer; min-height: 44px; padding: 10px 0; }
 .success { color: #235a40; background: #e9f3ec; }
 .form, .form label { display: grid; gap: 8px; }
 .form { gap: 16px; }
+.auth-fields { border: 0; margin: 0 0 16px; padding: 0; min-inline-size: 0; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .preserve-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
 .progress-list { list-style: none; margin: 0; padding: 0; }
