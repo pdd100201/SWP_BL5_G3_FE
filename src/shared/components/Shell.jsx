@@ -77,12 +77,12 @@ export default function Shell({ path, role, setRole, managedModuleIds = [], apiE
               {Object.entries(demoRoles).map(([key, { label }]) => <option value={key} key={key}>{label}</option>)}
             </select>
           </label>}
-          {signOut ? <button type="button" className="secondary" onClick={async () => {
+          {signOut ? <><LinkButton to="/account" secondary>Tài khoản</LinkButton><button type="button" className="secondary" onClick={async () => {
             setLogoutFailed(false)
             try { await signOut() } catch { setLogoutFailed(true) }
-          }}>Đăng xuất</button> : <>
+          }}>Đăng xuất</button></> : <>
             <LinkButton to="/login" secondary>Đăng nhập</LinkButton>
-            {!apiEnabled && <LinkButton to="/register">Đăng ký</LinkButton>}
+            <LinkButton to="/register">Đăng ký</LinkButton>
           </>}
         </div>
       </header>

@@ -19,10 +19,10 @@ function searchText(text) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
 }
 
-export default function LibraryPage() {
+export default function LibraryPage({ items = resources }) {
   const [query, setQuery] = useState('')
   const keyword = searchText(query.trim())
-  const results = resources.filter(({ title, description, category }) =>
+  const results = items.filter(({ title, description, category }) =>
     searchText([title, description, category].join(' ')).includes(keyword),
   )
 

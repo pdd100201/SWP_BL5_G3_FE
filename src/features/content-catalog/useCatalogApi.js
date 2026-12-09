@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { catalogSections } from './catalog.js'
 import {
-  getCatalogSession, getPublishedCatalog, getStaffCatalog, gradeCatalogTest, loginCatalog, logoutCatalog, saveCatalogItem,
+  getCatalogSession, getPublishedCatalog, getStaffCatalog, gradeCatalogTest, saveCatalogItem,
   getCatalogGrants, replaceCatalogGrants,
 } from './api/catalogApi.js'
+import { accountRequest } from '../auth/api/accountAuthApi.js'
 
 const kinds = Object.keys(catalogSections)
 const readKinds = (keys, load) => Promise.all(keys.map(async key => [key, await load(key)])).then(Object.fromEntries)
@@ -42,14 +43,19 @@ export function useCatalogApi(enabled) {
 
   async function authenticate(email, password) {
     const session = await getCatalogSession()
-    await loginCatalog(session, email, password)
+    await accountRequest('/auth/login', session, 'POST', { email, password })
     const current = await getCatalogSession()
     refresh()
     return current.role
   }
 
+  async function register(details) {
+    const session = await getCatalogSession()
+    await accountRequest('/auth/register', session, 'POST', details)
+  }
+
   async function signOut() {
-    await logoutCatalog(data.session)
+    await accountRequest('/auth/session', data.session, 'DELETE')
     refresh()
   }
 
@@ -77,5 +83,5 @@ export function useCatalogApi(enabled) {
     return grants
   }
 
-  return { data, error, refresh, authenticate, signOut, mutate, grade, saveGrants }
+  return { data, error, refresh, authenticate, register, signOut, mutate, grade, saveGrants }
 }

@@ -32,9 +32,9 @@ function searchText(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
 }
 
-export function findTutors({ query = '', location = '', subject = '' } = {}) {
+export function findTutors({ query = '', location = '', subject = '' } = {}, items = tutors) {
   const keyword = searchText(query.trim())
-  return tutors.filter(tutor =>
+  return items.filter(tutor =>
     (!location || tutor.locations.includes(location))
     && (!subject || tutor.subjects.includes(subject))
     && searchText([tutor.name, tutor.credential, tutor.lesson, ...tutor.subjects].join(' ')).includes(keyword),

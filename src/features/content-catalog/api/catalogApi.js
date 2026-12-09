@@ -22,18 +22,6 @@ export function replaceCatalogGrants(session, modules) {
   return sendCatalogJson(session, '/admin/manager-grants', 'PUT', { modules })
 }
 
-export function loginCatalog(session, email, password) {
-  return getJson(base + '/login', {
-    method: 'POST',
-    headers: { [session.csrfHeader]: session.csrfToken },
-    body: new URLSearchParams({ username: email, password }),
-  })
-}
-
-export function logoutCatalog(session) {
-  return getJson(base + '/logout', { method: 'POST', headers: { [session.csrfHeader]: session.csrfToken } })
-}
-
 export function saveCatalogItem(session, kind, id, body) {
   return sendCatalogJson(session, '/staff/' + kind + '/' + encodeURIComponent(id), 'PUT', body)
 }

@@ -4,9 +4,9 @@ import BookCard from '../components/BookCard.jsx'
 import { findBooks } from '../books.js'
 import './books.css'
 
-export default function BooksPage({ initialQuery = '' }) {
+export default function BooksPage({ initialQuery = '', items }) {
   const [query, setQuery] = useState(initialQuery)
-  const books = findBooks(query)
+  const books = findBooks(query, items)
 
   return <Page title="Sách bản quyền" description="Giáo trình, sách đọc và tài liệu học tiếng Hàn.">
     <p className="books-notice">Xem giá, phiên bản và thông tin đặt mua trên trang của từng nhà bán.</p>

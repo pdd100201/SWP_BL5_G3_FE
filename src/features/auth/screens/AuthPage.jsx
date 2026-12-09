@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { modules } from '../../learning/modules.js'
 import './auth.css'
 
-export default function AuthPage({ register, onLogin }) {
+export default function AuthPage({ register, onLogin, onRegister }) {
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
@@ -11,12 +11,20 @@ export default function AuthPage({ register, onLogin }) {
   async function submit(event) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
-    if (!register && onLogin) {
+    const handle = register ? onRegister : onLogin
+    if (handle) {
       setPending(true)
       try {
-        await onLogin(String(fields.get('email')).trim(), String(fields.get('password')))
+        const email = String(fields.get('email')).trim()
+        const password = String(fields.get('password'))
+        if (register) {
+          await onRegister({ email, password, displayName: String(fields.get('displayName')).trim() })
+          setNotice('Đã tiếp nhận yêu cầu. Bạn có thể thử đăng nhập bằng thông tin vừa nhập.')
+        } else await onLogin(email, password)
       } catch (error) {
-        setNotice(error.status === 401 ? 'Email hoặc mật khẩu không đúng.' : 'Không đăng nhập được. Hãy thử lại.')
+        setNotice(error.status === 401 ? 'Email hoặc mật khẩu không đúng.'
+          : error.status === 400 ? 'Kiểm tra lại thông tin. Mật khẩu cần từ 12 ký tự và tối đa 72 byte.'
+            : 'Không xử lý được yêu cầu. Hãy thử lại.')
       } finally {
         setPending(false)
       }
@@ -66,12 +74,12 @@ export default function AuthPage({ register, onLogin }) {
             </label>
             <label htmlFor="auth-password">Mật khẩu</label>
             <div className="auth-password">
-              <input id="auth-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} placeholder="Nhập mật khẩu" required />
+              <input id="auth-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} placeholder="Nhập mật khẩu" minLength={register && onRegister ? 12 : undefined} maxLength={72} required />
               <button type="button" className="auth-toggle" aria-controls="auth-password" aria-pressed={showPassword} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Ẩn' : 'Hiện'}</button>
             </div>
-            {(register || !onLogin) && <p className="auth-availability">Biểu mẫu hiện ở chế độ xem trước. Tính năng tài khoản sẽ mở khi dịch vụ xác thực sẵn sàng.</p>}
+            {!(register ? onRegister : onLogin) && <p className="auth-availability">Biểu mẫu hiện ở chế độ xem trước. Tính năng tài khoản sẽ mở khi dịch vụ xác thực sẵn sàng.</p>}
             {notice && <p className="auth-notice" role="status">{notice} <a href="#/study">Vào học →</a></p>}
-            <button className="auth-submit" type="submit" disabled={pending}>{pending ? 'Đang đăng nhập…' : register ? 'Tạo tài khoản' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
+            <button className="auth-submit" type="submit" disabled={pending}>{pending ? 'Đang xử lý…' : register ? 'Tạo tài khoản' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
           </form>
           <p className="auth-switch">{register ? 'Đã có tài khoản?' : 'Lần đầu đến với Dami?'}{' '}<a href={register ? '#/login' : '#/register'}>{register ? 'Đăng nhập' : 'Tạo tài khoản'}</a></p>
         </section>

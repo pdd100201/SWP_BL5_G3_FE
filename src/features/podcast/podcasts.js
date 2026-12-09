@@ -41,9 +41,9 @@ function searchText(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
 }
 
-export function findEpisodes(query, order) {
+export function findEpisodes(query, order, items = episodes) {
   const keyword = searchText(query.trim())
-  const results = episodes.filter(({ channel, title, description, platform }) =>
+  const results = items.filter(({ channel, title, description, platform }) =>
     searchText([channel, title, description, platform].join(' ')).includes(keyword),
   )
 

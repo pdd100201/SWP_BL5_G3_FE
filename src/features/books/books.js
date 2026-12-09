@@ -41,9 +41,9 @@ function searchText(text) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
 }
 
-export function findBooks(query) {
+export function findBooks(query, items = books) {
   const keyword = searchText(query.trim())
-  return books.filter(({ title, publisher, seller }) =>
+  return items.filter(({ title, publisher, seller }) =>
     [title, publisher, seller].some(value => searchText(value).includes(keyword)),
   )
 }

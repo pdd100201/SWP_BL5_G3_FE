@@ -32,11 +32,11 @@ function TutorCard({ tutor }) {
   </article>
 }
 
-export default function TutorsPage() {
+export default function TutorsPage({ items = tutors }) {
   const [query, setQuery] = useState('')
   const [location, setLocation] = useState('')
   const [subject, setSubject] = useState('')
-  const results = findTutors({ query, location, subject })
+  const results = findTutors({ query, location, subject }, items)
 
   function resetFilters() {
     setQuery('')
@@ -54,8 +54,8 @@ export default function TutorsPage() {
         <LinkButton to="/tutors/apply">Đăng ký làm gia sư</LinkButton>
       </div>
       <dl className="tutors-stats">
-        <div><dt>Hồ sơ mẫu</dt><dd>{tutors.length}</dd></div>
-        <div><dt>Có hình thức online</dt><dd>{findTutors({ location: 'Online' }).length}</dd></div>
+        <div><dt>Hồ sơ mẫu</dt><dd>{items.length}</dd></div>
+        <div><dt>Có hình thức online</dt><dd>{findTutors({ location: 'Online' }, items).length}</dd></div>
         <div><dt>Chuyên môn</dt><dd>{subjects.length}</dd></div>
       </dl>
       <ol className="tutors-steps" aria-label="Các bước tìm lớp">

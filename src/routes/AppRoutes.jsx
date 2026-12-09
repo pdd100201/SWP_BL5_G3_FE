@@ -5,11 +5,13 @@ import HangulWritingPage from '../features/hangul/screens/HangulWritingPage.jsx'
 import { useSyncExternalStore } from 'react'
 import Home from '../features/home/screens/HomePage.jsx'
 import Account from '../features/home/screens/Account.jsx'
+import LearnerAccountPage from '../features/account/screens/LearnerAccountPage.jsx'
 import AuthPage from '../features/auth/screens/AuthPage.jsx'
 import Learn, { Topik } from '../features/learning/Learn.jsx'
 import CatalogPage from '../features/content-catalog/screens/CatalogPage.jsx'
 import { catalogSections, initialCatalog, publishedItems } from '../features/content-catalog/catalog.js'
 import { useCatalogApi } from '../features/content-catalog/useCatalogApi.js'
+import { useCommunityCatalog } from '../features/content-catalog/useCommunityCatalog.js'
 import { modules } from '../features/learning/modules.js'
 import Workspace from '../features/workspace/screens/Workspace.jsx'
 import AccountsPage from '../features/admin/screens/AccountsPage.jsx'
@@ -103,6 +105,10 @@ export default function AppRoutes() {
   const workModule = workspace && modules.find(module => module.id === workspace[2])
   const writing = /^\/hangul\/([A-Za-z0-9_-]+)\/writing$/.exec(path)
   const blog = /^\/blog\/([^/]+)$/.exec(path)
+  const publicKind = blog ? 'blog' : ({
+    '/library': 'library', '/podcasts': 'podcasts', '/books': 'books', '/blog': 'blog', '/tutors': 'tutors',
+  })[path]
+  const community = useCommunityCatalog(catalogApiEnabled ? publicKind : undefined)
   if (path === '/hangul') return <HangulListPage />
   function markLetter(letter) {
     const practice = recordLetter(settings.practice, letter)
@@ -119,6 +125,7 @@ export default function AppRoutes() {
 
   if (path === '/') return <LandingPage />
   if (path === '/login' || path === '/register') return <AuthPage key={path} register={path === '/register'}
+    onRegister={catalogApiEnabled ? api.register : undefined}
     onLogin={catalogApiEnabled ? async (email, password) => {
       window.location.hash = catalogHome(await api.authenticate(email, password))
     } : undefined} />
@@ -129,9 +136,16 @@ export default function AppRoutes() {
     screen = <Page title="Học liệu" description={api.error ? 'Không tải được học liệu từ máy chủ.' : 'Đang tải học liệu…'}>
       {api.error && <button type="button" onClick={api.refresh}>Thử lại</button>}
     </Page>
+  } else if (catalogApiEnabled && publicKind && !community.items) {
+    screen = <Page title="Tài nguyên & Cộng đồng" description={community.error ? 'Không tải được danh mục từ máy chủ.' : 'Đang tải danh mục…'}>
+      {community.error && <button type="button" onClick={community.retry}>Thử lại</button>}
+    </Page>
   } else if (path === '/study') screen = <Home progress={progress} settings={settings}
     published={demoEnabled ? drafts : undefined} lettersToday={practiceToday(settings.practice).letters.length} />
-  else if (path === '/account') screen = <Account />
+  else if (path === '/account') screen = !catalogApiEnabled ? <Account />
+    : api.data?.session.authenticated ? <LearnerAccountPage session={api.data.session} />
+      : api.data ? <Page title="Tài khoản"><LinkButton to="/login">Đăng nhập</LinkButton></Page>
+        : <Page title="Tài khoản" description={api.error ? 'Không tải được phiên đăng nhập.' : 'Đang tải phiên đăng nhập…'} />
   else if (path === '/settings') screen = <SettingsPage settings={settings} save={saveSettings} progress={progress} storageError={settingsError} />
 
   else if (path === '/progress') screen = <Progress progress={progress} />
@@ -155,14 +169,14 @@ export default function AppRoutes() {
     </Page> : <Status title="Bộ đề chưa được công bố" description="Chọn một bộ đề đang mở để tiếp tục." to="/learn/topik" />
   }
   else if (path === '/grammar') screen = <GrammarPage />
-  else if (path === '/library') screen = <LibraryPage />
-  else if (path === '/podcasts') screen = <PodcastPage />
-  else if (path === '/books') screen = <BooksPage key={location} initialQuery={query.get('q') ?? ''} />
-  else if (path === '/tutors') screen = <TutorsPage />
+  else if (path === '/library') screen = <LibraryPage items={community.items} />
+  else if (path === '/podcasts') screen = <PodcastPage items={community.items} />
+  else if (path === '/books') screen = <BooksPage key={location} initialQuery={query.get('q') ?? ''} items={community.items} />
+  else if (path === '/tutors') screen = <TutorsPage items={community.items} />
   else if (path === '/tutors/apply') screen = <TutorApplicationPage />
-  else if (path === '/blog') screen = <BlogPage />
+  else if (path === '/blog') screen = <BlogPage items={community.items} />
   else if (blog) {
-    const post = findPost(blog[1])
+    const post = findPost(blog[1], community.items)
     screen = post
       ? <BlogPage post={post} />
       : <Page title="Không tìm thấy bài viết" description="Bài viết này không có trong Blog Dami."><LinkButton to="/blog">Về Blog</LinkButton></Page>
@@ -182,7 +196,7 @@ export default function AppRoutes() {
   }
   else if (path === '/pronunciation') screen = <PronunciationPage />
   else if (path === '/study-room') screen = <StudyRoomPage />
-  else if (path === '/journal') screen = <JournalPage />
+  else if (path === '/journal') screen = <JournalPage apiEnabled={catalogApiEnabled} session={api.data?.session} />
   else if (learnModule) screen = <Learn key={path} module={learnModule} lesson={Boolean(learn[2])} saved={progress[learnModule.id]} onSave={data => {
     saveProgress({ ...progress, [learnModule.id]: progress[learnModule.id]?.complete ? progress[learnModule.id] : data })
   }} />
@@ -220,7 +234,7 @@ export default function AppRoutes() {
   } else screen = <Status title="Không tìm thấy màn hình" description="Hãy chọn lại từ menu hoặc quay về trang học." />
 
   return <Shell path={path} role={role} setRole={switchRole} managedModuleIds={managerModules} apiEnabled={catalogApiEnabled}
-    signOut={catalogApiEnabled && role !== 'learner' ? async () => {
+    signOut={catalogApiEnabled && api.data?.session.authenticated ? async () => {
       await api.signOut()
       window.location.hash = '/study'
     } : undefined}>

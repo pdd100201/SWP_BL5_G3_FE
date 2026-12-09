@@ -49,7 +49,7 @@ function PostCard({ post }) {
   </article>
 }
 
-export default function BlogPage({ post }) {
+export default function BlogPage({ post, items = posts }) {
   const heading = useRef(null)
   const slug = post?.slug
   useEffect(() => {
@@ -75,7 +75,7 @@ export default function BlogPage({ post }) {
         <p className="lede">Bài viết và mẹo thực hành tiếng Hàn từ Dami.</p>
       </header>
       <div className="blog-grid">
-        {posts.map(item => <PostCard key={item.slug} post={item} />)}
+        {items.map(item => <PostCard key={item.slug} post={item} />)}
       </div>
     </>}
     <BookSearch />

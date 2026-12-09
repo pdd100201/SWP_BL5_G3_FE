@@ -45,6 +45,6 @@ export const posts = [
   },
 ]
 
-export function findPost(slug) {
-  return posts.find(post => post.slug === slug)
+export function findPost(slug, items = posts) {
+  return items.find(post => post.slug === slug)
 }

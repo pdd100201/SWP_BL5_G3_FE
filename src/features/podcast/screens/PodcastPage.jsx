@@ -4,10 +4,10 @@ import PodcastCard from '../components/PodcastCard.jsx'
 import { findEpisodes } from '../podcasts.js'
 import './podcast.css'
 
-export default function PodcastPage() {
+export default function PodcastPage({ items }) {
   const [query, setQuery] = useState('')
   const [order, setOrder] = useState('default')
-  const episodes = findEpisodes(query, order)
+  const episodes = findEpisodes(query, order, items)
 
   return <Page title="Kênh & Podcast" description="Video học tiếng Hàn và podcast luyện nghe.">
     <div className="podcast-tools" role="search">
