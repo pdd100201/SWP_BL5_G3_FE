@@ -1,0 +1,31 @@
+.achievements-page { width: 100%; max-width: 940px; }
+.achievements-page > h2 { margin: 28px 0 18px; font-weight: 500; }
+.achievements-page em { color: var(--accent); }
+.achievements-streak { display: flex; align-items: center; gap: 24px; background: #f5eddd; }
+.achievements-day { display: grid; place-items: center; flex: 0 0 112px; min-height: 122px; padding: 14px; border-radius: 22px; color: white; background: linear-gradient(135deg, #bb9865, #a56f63); }
+.achievements-day strong { font-size: 2.5rem; }
+.achievements-day span:last-child { font-size: .7rem; }
+.achievements-streak-text { flex: 1; min-width: 0; }
+.achievements-streak-text h2 { font-size: 1.15rem; font-weight: 500; margin-bottom: 6px; }
+.achievements-streak-text p { margin-bottom: 12px; font-size: .85rem; }
+.achievements-streak-text label { display: block; color: var(--muted); font-size: .75rem; }
+.achievements-streak-text progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.achievements-totals { display: grid; gap: 10px; }
+.achievements-totals span { padding: 7px 10px; border: 1px solid var(--line); border-radius: 20px; color: var(--accent); font-size: .75rem; white-space: nowrap; background: #fff8; }
+.achievements-road { margin-top: 20px; }
+.achievements-road-heading { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.achievements-road-heading h2 { font-size: 1.15rem; font-weight: 500; }
+.achievements-stages { display: grid; grid-template-columns: repeat(10, minmax(65px, 1fr)); padding: 18px 0 8px; margin: 0; list-style: none; overflow-x: auto; }
+.achievements-stages li { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; }
+.achievements-stages li::before { content: ''; position: absolute; top: 19px; left: 0; width: 100%; border-top: 2px dotted #d7c1a7; }
+.achievements-stages li > span { position: relative; display: grid; place-items: center; width: 40px; height: 40px; background: #f3ead6; border: 2px solid var(--line); border-radius: 50%; color: var(--muted); }
+.achievements-stages li[aria-current] > span { border-color: var(--accent); background: #e4eee4; color: var(--accent); }
+.achievements-stages small { font-size: .65rem; color: var(--muted); }
+.achievements-badge-heading small { color: var(--muted); font-size: .8rem; }
+.achievements-badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.achievements-badge { display: flex; align-items: center; gap: 12px; padding: 18px; background: #ffffff80; }
+.achievements-lock { display: grid; place-items: center; flex: 0 0 46px; height: 46px; border: 1px solid var(--line); border-radius: 50%; background: #f3efe5; }
+.achievements-badge h3 { color: var(--muted); font-size: .88rem; font-weight: 500; }
+.achievements-badge p { margin: 0; font-size: .75rem; }
+@media (max-width: 850px) { .achievements-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); } .achievements-streak { flex-wrap: wrap; } .achievements-totals { display: flex; flex-wrap: wrap; width: 100%; } }
+@media (max-width: 480px) { .achievements-badges { grid-template-columns: 1fr; } .achievements-streak-text { flex-basis: 100%; } .achievements-road-heading { flex-wrap: wrap; } }

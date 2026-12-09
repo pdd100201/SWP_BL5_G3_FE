@@ -21,7 +21,7 @@ export default function StrokeCanvas({ template }) {
     canvas.setPointerCapture(event.pointerId)
     const context = canvas.getContext('2d')
     context.beginPath()
-    context.strokeStyle = '#4338ca'
+    context.strokeStyle = '#315d49'
     context.lineWidth = Math.max(1, canvasWidth / 65)
     context.lineCap = 'round'
     context.lineJoin = 'round'
@@ -51,7 +51,7 @@ export default function StrokeCanvas({ template }) {
     <div className="stroke-practice">
       <div className="stroke-board">
         <svg viewBox={`0 0 ${canvasWidth} ${canvasHeight}`} aria-hidden="true">
-          {strokes.map(({ strokeNo, svgPath }) => <path key={strokeNo} d={svgPath} />)}
+          {strokes.map(({ strokeNo, svgPath }) => <path key={strokeNo} d={svgPath} fill={svgPath.includes('Z') || svgPath.includes('z') ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={canvasWidth / 35} strokeLinecap="round" strokeLinejoin="round" />)}
         </svg>
         <canvas
           ref={canvasRef}

@@ -51,3 +51,30 @@
   touch-action: none;
   cursor: crosshair;
 }
+
+.hangul-intro { color: var(--muted); }
+.hangul-toolbar, .hangul-picker, .hangul-pad-heading, .hangul-step-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.hangul-toolbar { margin: 25px 0; }
+.hangul-picker { justify-content: flex-start; padding: 4px; background: #eeeade; border-radius: 12px; }
+.hangul-picker button { background: transparent; color: var(--accent); border: 0; }
+.hangul-picker button[aria-pressed="true"] { background: var(--accent); color: white; }
+.hangul-practice-grid { display: grid; grid-template-columns: minmax(180px, .8fr) minmax(280px, 1.4fr) minmax(180px, .8fr); gap: 18px; align-items: start; }
+.hangul-reference { text-align: center; }
+.hangul-reference h2, .hangul-help h2 { font-size: 1rem; }
+.hangul-reference hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
+.hangul-large { font: 500 6rem/1.4 system-ui, sans-serif; color: var(--accent); }
+.hangul-word { font-size: 1.8rem; }
+.hangul-pad { text-align: center; }
+.hangul-pad-heading { font-size: .75rem; color: var(--muted); }
+.hangul-pad .stroke-board { background-color: #fffdf4; background-image: linear-gradient(to right, transparent 49.7%, #e5dec9 50%, transparent 50.3%), linear-gradient(to bottom, transparent 49.7%, #e5dec9 50%, transparent 50.3%); }
+.hangul-pad .stroke-board svg { aspect-ratio: 1; }
+.hangul-step-actions { margin-top: 20px; }
+.hangul-step-actions button { font-size: .8rem; }
+.hangul-help { display: grid; gap: 16px; }
+.hangul-help p { font-size: .85rem; }
+.hangul-help ol { padding: 0; list-style: none; display: flex; gap: 16px; }
+.hangul-help li { font-size: .75rem; text-align: center; }
+.hangul-help svg { width: 65px; height: 65px; display: block; border: 1px solid var(--line); margin-bottom: 8px; }
+.hangul-help path { stroke: var(--accent); fill: none; stroke-width: 12; stroke-linecap: round; }
+@media(max-width: 1100px) { .hangul-practice-grid { grid-template-columns: minmax(180px, .8fr) minmax(260px, 1.2fr); } .hangul-help { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; } }
+@media(max-width: 600px) { .hangul-practice-grid { grid-template-columns: 1fr; } .hangul-help { grid-template-columns: 1fr; } .hangul-large { font-size: 4rem; } }

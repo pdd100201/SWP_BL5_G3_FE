@@ -1,3 +1,5 @@
+import HangulPracticePage from '../features/hangul/screens/HangulPracticePage.jsx'
+import LandingPage from '../features/home/screens/LandingPage.jsx'
 import HangulListPage from '../features/hangul/screens/HangulListPage.jsx'
 import HangulWritingPage from '../features/hangul/screens/HangulWritingPage.jsx'
 import { useState, useSyncExternalStore } from 'react'
@@ -7,6 +9,13 @@ import AuthPage from '../features/auth/screens/AuthPage.jsx'
 import Learn from '../features/learning/Learn.jsx'
 import { modules } from '../features/learning/modules.js'
 import Workspace from '../features/workspace/Workspace.jsx'
+import RecognitionPage from '../features/hangul/screens/RecognitionPage.jsx'
+import TopikPage from '../features/topik/TopikPage.jsx'
+import GrammarPage from '../features/grammar/GrammarPage.jsx'
+import PronunciationPage from '../features/pronunciation/PronunciationPage.jsx'
+import JournalPage from '../features/journal/JournalPage.jsx'
+import StudyRoomPage from '../features/study-room/StudyRoomPage.jsx'
+import AchievementsPage from '../features/achievements/screens/AchievementsPage.jsx'
 import Shell from '../shared/components/Shell.jsx'
 import { LinkButton, Page, Panel } from '../shared/components/UI.jsx'
 import { useDemoSession } from '../shared/services/session.js'
@@ -17,7 +26,8 @@ function subscribe(listener) {
 }
 
 function getPath() {
-  return window.location.pathname.replace(/\/+$/, '') || window.location.hash.slice(1) || '/'
+  const rawPath = window.location.hash.startsWith('#/') ? window.location.hash.slice(1) : window.location.pathname
+  return rawPath.split('?')[0].replace(/\/+$/, '') || '/'
 }
 
 function Status({ title, description }) {
@@ -49,12 +59,23 @@ export default function AppRoutes() {
   if (path === '/hangul') return <HangulListPage />
   if (writing) return <HangulWritingPage code={writing[1]} />
 
+  if (path === '/') return <LandingPage />
+  if (path === '/login' || path === '/register') return <AuthPage key={path} register={path === '/register'} />
+
   let screen
 
-  if (path === '/') screen = <Home progress={progress} />
+  if (path === '/study') screen = <Home progress={progress} />
   else if (path === '/account') screen = <Account />
-  else if (path === '/login' || path === '/register') screen = <AuthPage key={path} register={path === '/register'} />
+
   else if (path === '/progress') screen = <Progress progress={progress} />
+  else if (path === '/achievements') screen = <AchievementsPage />
+  else if (path === '/practise' || path === '/learn/hangul/practice') screen = <HangulPracticePage />
+  else if (path === '/recognize') screen = <RecognitionPage />
+  else if (path === '/learn/topik') screen = <TopikPage />
+  else if (path === '/grammar') screen = <GrammarPage />
+  else if (path === '/pronunciation') screen = <PronunciationPage />
+  else if (path === '/study-room') screen = <StudyRoomPage />
+  else if (path === '/journal') screen = <JournalPage />
   else if (learnModule) screen = <Learn key={path} module={learnModule} lesson={Boolean(learn[2])} saved={progress[learnModule.id]} onSave={data => {
     saveProgress({ ...progress, [learnModule.id]: progress[learnModule.id]?.complete ? progress[learnModule.id] : data })
   }} />

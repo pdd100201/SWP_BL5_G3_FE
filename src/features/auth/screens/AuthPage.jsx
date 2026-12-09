@@ -1,28 +1,70 @@
-import { Page, Panel } from '../../../shared/components/UI.jsx'
+import { useState } from 'react'
+import { modules } from '../../learning/modules.js'
+import './auth.css'
 
 export default function AuthPage({ register }) {
-  const title = register ? 'Đăng ký' : 'Đăng nhập'
+  const [showPassword, setShowPassword] = useState(false)
+  const [notice, setNotice] = useState('')
+  const title = register ? 'Tạo tài khoản Dami' : 'Chào mừng trở lại'
 
-  return <Page title={title}>
-    <Panel className="exercise">
-      <p id="auth-status">Đây là giao diện xem trước. Biểu mẫu sẽ mở khi API xác thực sẵn sàng.</p>
-      <form className="form" aria-describedby="auth-status" onSubmit={event => event.preventDefault()}>
-        <fieldset className="form auth-fields" disabled>
-          {register && <label>Tên hiển thị
-            <input name="displayName" autoComplete="nickname" maxLength={100} required />
-          </label>}
-          <label>Email
-            <input name="email" type="email" autoComplete="email" maxLength={254} required />
-          </label>
-          <label>Mật khẩu
-            <input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required />
-          </label>
-          <div><button type="submit">{title}</button></div>
-        </fieldset>
-      </form>
-      <p>{register ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}{' '}
-        <a href={register ? '#/login' : '#/register'}>{register ? 'Đăng nhập' : 'Đăng ký'}</a>
-      </p>
-    </Panel>
-  </Page>
+  function submit(event) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    if (register && !String(fields.get('displayName')).trim()) {
+      setNotice('Vui lòng nhập tên hiển thị.')
+      return
+    }
+    setNotice('Tính năng tài khoản đang được chuẩn bị. Bạn có thể học bài mẫu ngay trong không gian học.')
+  }
+
+  return (
+    <div className="auth-page">
+      <header className="auth-header">
+        <a className="auth-brand" href="#/"><span lang="ko">다</span>Dami</a>
+        <a href="#/">Về trang chủ <span aria-hidden="true">↗</span></a>
+      </header>
+      <main className="auth-card">
+        <aside className="auth-intro" aria-labelledby="auth-intro-title">
+          <p className="eyebrow">TỪNG CHÚT TIẾNG HÀN, MỖI NGÀY</p>
+          <h2 id="auth-intro-title">Một khởi đầu nhỏ.<br />Một hành trình của bạn.</h2>
+          <p>Khám phá tiếng Hàn từ những nét chữ đầu tiên đến những câu chuyện đời thường.</p>
+          <ul>
+            {modules.map(module => (
+              <li key={module.id}>
+                <span className={'module-icon ' + module.color} aria-hidden="true">{module.mark}</span>
+                <div><h3>{module.name}</h3><p>{module.description}</p></div>
+              </li>
+            ))}
+          </ul>
+          <a className="auth-guest" href="#/study">Khám phá bài học mẫu <span aria-hidden="true">→</span></a>
+        </aside>
+        <section className="auth-panel" aria-labelledby="auth-title">
+          <div className="auth-tabs" aria-label="Tài khoản">
+            <a href="#/login" aria-current={register ? undefined : 'page'}>Đăng nhập</a>
+            <a href="#/register" aria-current={register ? 'page' : undefined}>Đăng ký</a>
+          </div>
+          <h1 id="auth-title">{title}</h1>
+          <p className="auth-description">{register ? 'Bắt đầu hành trình học tiếng Hàn của bạn.' : 'Tiếp tục hành trình cùng tiếng Hàn.'}</p>
+          <form className="auth-form" onSubmit={submit} onChange={() => setNotice('')}>
+            {register && <label htmlFor="auth-name">Tên hiển thị
+              <input id="auth-name" name="displayName" autoComplete="nickname" maxLength={100} placeholder="Tên bạn muốn sử dụng" required />
+            </label>}
+            <label htmlFor="auth-email">Email
+              <input id="auth-email" name="email" type="email" autoComplete="email" maxLength={254} placeholder="ban@example.com" required />
+            </label>
+            <label htmlFor="auth-password">Mật khẩu</label>
+            <div className="auth-password">
+              <input id="auth-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} placeholder="Nhập mật khẩu" required />
+              <button type="button" className="auth-toggle" aria-controls="auth-password" aria-pressed={showPassword} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Ẩn' : 'Hiện'}</button>
+            </div>
+            <p className="auth-availability">Biểu mẫu hiện ở chế độ xem trước. Tính năng tài khoản sẽ mở khi dịch vụ xác thực sẵn sàng.</p>
+            {notice && <p className="auth-notice" role="status">{notice} <a href="#/study">Vào học →</a></p>}
+            <button className="auth-submit" type="submit">{register ? 'Tạo tài khoản' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
+          </form>
+          <p className="auth-switch">{register ? 'Đã có tài khoản?' : 'Lần đầu đến với Dami?'}{' '}<a href={register ? '#/login' : '#/register'}>{register ? 'Đăng nhập' : 'Tạo tài khoản'}</a></p>
+        </section>
+      </main>
+      <footer className="auth-footer">Dami · Học tiếng Hàn theo nhịp của bạn.</footer>
+    </div>
+  )
 }

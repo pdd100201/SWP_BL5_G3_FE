@@ -1,0 +1,25 @@
+.pronunciation-page { max-width: 940px; }
+.pronunciation-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 24px; }
+.pronunciation-heading h1 { margin-bottom: 8px; }
+.pronunciation-heading .lede { margin-bottom: 0; }
+.pronunciation-mark { color: var(--accent); font-size: 4.5rem; }
+.pronunciation-tabs { display: inline-flex; gap: 4px; padding: 5px; margin-bottom: 20px; background: #eeeade; border-radius: 20px; }
+.pronunciation-tabs button { min-height: 42px; padding: 8px 18px; background: transparent; color: var(--muted); border: 0; font-size: .82rem; }
+.pronunciation-tabs button.selected { background: var(--accent); color: white; }
+.pronunciation-description { color: var(--muted); }
+.pronunciation-stages { display: grid; gap: 14px; margin-top: 20px; }
+.pronunciation-stage { padding: 20px; }
+.pronunciation-stage.locked { opacity: .78; }
+.pronunciation-stage-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.pronunciation-stage-top h2 { display: inline; margin-left: 10px; font-family: var(--serif); font-size: 1.2rem; }
+.pronunciation-stage-number { color: var(--accent); font-size: .78rem; font-weight: 700; }
+.pronunciation-stage p { margin-bottom: 12px; }
+.pronunciation-stage progress { display: block; width: 100%; height: 8px; accent-color: var(--accent); }
+.pronunciation-stage small { display: inline-block; margin-top: 8px; color: var(--muted); }
+.pronunciation-stage button { float: right; min-height: 38px; padding: 7px 14px; margin-top: -6px; font-size: .8rem; }
+.pronunciation-notice { position: fixed; right: 24px; bottom: 24px; max-width: 320px; padding: 14px 16px; color: var(--accent); background: #e4eee4; border: 1px solid #b9d0bd; border-radius: 12px; box-shadow: 0 8px 20px #0001; }
+.pronunciation-chart { display: grid; gap: 14px; }
+.pronunciation-chart h2 { margin-bottom: 14px; }
+.pronunciation-chart > .panel > div { display: flex; flex-wrap: wrap; gap: 10px; }
+.pronunciation-chart span { display: grid; place-items: center; width: 58px; height: 58px; color: var(--accent); background: #f3efe5; border: 1px solid var(--line); border-radius: 12px; font: 1.7rem system-ui, sans-serif; }
+@media (max-width: 520px) { .pronunciation-heading { align-items: start; } .pronunciation-mark { display: none; } .pronunciation-tabs { display: flex; flex-direction: column; width: 100%; border-radius: 12px; } .pronunciation-stage-top h2 { display: block; margin: 4px 0 0; } }

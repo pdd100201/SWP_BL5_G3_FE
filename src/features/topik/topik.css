@@ -1,0 +1,26 @@
+.topik-page { max-width: 940px; }
+.topik-titlebar { display: flex; justify-content: space-between; gap: 24px; align-items: center; padding: 24px 28px; margin-bottom: 18px; background: #f3eee1; border: 1px solid var(--line); border-radius: 18px; }
+.topik-titlebar h1 { margin-bottom: 8px; }
+.topik-titlebar .lede { margin-bottom: 0; }
+.topik-mark { display: grid; place-items: center; width: 64px; height: 64px; flex: 0 0 auto; color: var(--accent); font-size: 3rem; }
+.topik-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 5px; margin-bottom: 28px; background: #eeeade; border-radius: 12px; }
+.topik-tabs button { min-height: 46px; padding: 8px 12px; background: transparent; color: var(--muted); border: 0; font-size: .85rem; }
+.topik-tabs button.active { background: var(--accent); color: white; }
+.topik-tabs button:disabled { opacity: .6; cursor: default; }
+.topik-level-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.topik-level-heading h2, .topik-section-title { margin: 24px 0 10px; font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; }
+.topik-level-heading span { color: var(--muted); font-size: .75rem; }
+.topik-levels { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.topik-levels button { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.topik-levels button.selected { background: #e4eee4; color: var(--accent); border-color: var(--accent); }
+.topik-modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.topik-mode { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; justify-items: start; padding: 18px; text-align: left; background: var(--surface); color: var(--ink); border-color: var(--line); }
+.topik-mode.selected { background: #e4eee4; color: var(--accent); border-color: var(--accent); }
+.topik-mode span:last-child { grid-column: 2; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.topik-mode-icon { grid-row: span 2; font-size: 1.4rem; }
+.topik-set-list { display: grid; gap: 12px; }
+.topik-set { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; }
+.topik-set h3 { margin-bottom: 6px; font-family: var(--serif); font-size: 1.05rem; }
+.topik-set p { margin: 0; color: var(--muted); font-size: .78rem; }
+.topik-set button { white-space: nowrap; }
+@media (max-width: 700px) { .topik-titlebar { align-items: start; } .topik-mark { display: none; } .topik-tabs, .topik-modes { grid-template-columns: 1fr; } .topik-set { align-items: start; flex-direction: column; } }
