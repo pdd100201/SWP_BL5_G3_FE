@@ -1,31 +1,16 @@
 import { useState } from 'react'
-import { Panel } from '../../shared/components/UI.jsx'
+import { LinkButton, Panel } from '../../shared/components/UI.jsx'
 import './topik.css'
 
-// Temporary UI data. Replace this source with topikApi when BE is ready.
 const levels = ['TOPIK I', 'TOPIK II']
 const modes = [
-  { id: 'practice', icon: '♧', title: 'Chế độ luyện tập', description: 'Không giới hạn thời gian. Xem đáp án và lời giải sau khi trả lời.' },
+  { id: 'practice', icon: '♧', title: 'Chế độ luyện tập', description: 'Không giới hạn thời gian. Xem đáp án sau khi nộp bài.' },
   { id: 'exam', icon: '◷', title: 'Chế độ thi thật', description: 'Làm bài theo thời gian chuẩn và nộp bài để xem kết quả.' },
 ]
-const demoSets = {
-  'TOPIK I': [
-    { title: 'Đề thi thử TOPIK I · Bộ đề #1', listening: 5, reading: 5, duration: 60 },
-    { title: 'Đề thi thử TOPIK I · Bộ đề #2', listening: 5, reading: 5, duration: 60 },
-    { title: 'Đề thi thử TOPIK I · Bộ đề #3', listening: 5, reading: 5, duration: 60 },
-    { title: 'Đề thi thử TOPIK I · Bộ đề #4', listening: 5, reading: 5, duration: 60 },
-  ],
-  'TOPIK II': [
-    { title: 'Đề thi thử TOPIK II · Bộ đề #1', listening: 10, reading: 10, duration: 90 },
-    { title: 'Đề thi thử TOPIK II · Bộ đề #2', listening: 10, reading: 10, duration: 90 },
-    { title: 'Đề thi thử TOPIK II · Bộ đề #3', listening: 10, reading: 10, duration: 90 },
-  ],
-}
-
-export default function TopikPage({ initialLevel = 'TOPIK I' }) {
+export default function TopikPage({ initialLevel = 'TOPIK I', tests }) {
   const [level, setLevel] = useState(initialLevel)
   const [mode, setMode] = useState('practice')
-  const sets = demoSets[level]
+  const sets = tests.filter(test => test.level === level)
 
   return <section className="topik-page">
     <div className="topik-titlebar"><div><p className="eyebrow">TOPIK · LUYỆN THI</p><h1>Luyện thi TOPIK</h1><p className="lede">Thi thử các bộ đề TOPIK tiếng Hàn, chọn chế độ luyện hoặc thi có giới hạn thời gian.</p></div><div className="topik-mark" aria-hidden="true">♧</div></div>
@@ -35,6 +20,13 @@ export default function TopikPage({ initialLevel = 'TOPIK I' }) {
     <h2 className="topik-section-title">Chế độ làm bài</h2>
     <div className="topik-modes">{modes.map(item => <button key={item.id} type="button" className={'topik-mode ' + (mode === item.id ? 'selected' : '')} aria-pressed={mode === item.id} onClick={() => setMode(item.id)}><span className="topik-mode-icon" aria-hidden="true">{item.icon}</span><strong>{item.title}</strong><span>{item.description}</span></button>)}</div>
     <h2 className="topik-section-title">Danh sách bộ đề {level}</h2>
-    <div className="topik-set-list">{sets.map(item => <Panel key={item.title} className="topik-set"><div><h3>{item.title}</h3><p>♬ {item.listening} câu nghe&nbsp;&nbsp; ▣ {item.reading} câu đọc&nbsp;&nbsp; ◷ {item.duration} phút</p></div><button type="button" onClick={() => window.alert('Màn làm bài sẽ được nối API sau.')}>Vào thi →</button></Panel>)}</div>
+    <div className="topik-set-list">{sets.map(item => {
+      const listening = item.questions.filter(question => question.section === 'Nghe').length
+      return <Panel key={item.id} className="topik-set">
+        <div><h3>{item.title}</h3><p>{listening} câu nghe · {item.questions.length - listening} câu đọc · {item.duration} phút khi thi</p></div>
+        <LinkButton to={'/learn/topik/set/' + item.id + '?mode=' + mode}>{mode === 'exam' ? 'Vào thi' : 'Luyện tập'} →</LinkButton>
+      </Panel>
+    })}</div>
+    {!sets.length && <p>Chưa có bộ đề {level} được công bố.</p>}
   </section>
 }

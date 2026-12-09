@@ -122,6 +122,17 @@ Hồ sơ và lớp học là dữ liệu minh họa. Gửi hồ sơ, xác minh c
 
 Các thao tác quản lý ở đây áp dụng cho tài khoản, nội dung và quyền mẫu trong phiên dev.
 
+## Danh mục học liệu quản lý
+
+- FR-34 — WHEN Manager có quyền mô-đun mở danh mục demo, frontend SHALL cho tạo bản nháp, chỉnh sửa, công bố và ngừng công bố chữ Hangul, video Shadowing hoặc bộ đề TOPIK. WHILE bản sửa chưa công bố, Student SHALL tiếp tục dùng phiên bản đã công bố.
+- FR-35 — WHEN Admin mở tổng quan học liệu, frontend SHALL hiển thị số lượng, trạng thái và danh sách theo mô-đun. Quyền chỉnh sửa tài khoản theo luồng quản trị hiện có.
+- FR-36 — WHEN Student mở màn luyện viết, Shadowing hoặc TOPIK, frontend SHALL dùng học liệu đã công bố. TOPIK SHALL lấy câu hỏi và đáp án của bộ đề đã chọn, có chế độ luyện và thi tính giờ.
+- AC-23 (FR-34/36) — Given chữ đang công bố, When Manager lưu bản sửa rồi công bố, Then màn luyện viết chỉ nhận bản sửa sau khi công bố. Kiểm tra chuyển trạng thái qua `catalog.test.js`.
+- AC-24 (FR-34/36) — Given một video hoặc đề mới, When mốc phụ đề lệch thứ tự hoặc đáp án vượt số lựa chọn, Then biểu mẫu báo lỗi. Khi dữ liệu hợp lệ được công bố, Student chọn được học liệu trong danh mục tương ứng.
+- AC-25 (FR-34/35) — Given quyền Manager bị thu hồi, When mở đường dẫn quản lý của mô-đun đó, Then quyền truy cập bị chặn. Admin có thể xem danh mục và chỉnh quyền từ màn Tài khoản & phân quyền.
+
+Danh mục demo lưu trong phiên. WHEN bật `VITE_LEARNING_CATALOG_API`, frontend SHALL dùng dữ liệu máy chủ, phiên đăng nhập và quyền mô-đun từ API danh mục. Student nộp đáp án TOPIK để máy chủ chấm và Manager thấy thông báo tải hoặc lỗi khi API không sẵn sàng. Admin lưu quyền học liệu qua API. Bản production chặn các route quản lý demo.
+
 ## Ngoài phạm vi
 
 Triển khai 85 màn hoàn chỉnh, xác thực/duyệt thật phía server, phân tích nét viết, chấm phát âm AI, phát video có bản quyền, nhập CSV/subtitle thực tế, gửi email và ghi dữ liệu production.

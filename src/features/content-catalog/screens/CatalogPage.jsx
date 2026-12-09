@@ -1,0 +1,103 @@
+import { useState } from 'react'
+import { LinkButton, Page, Panel } from '../../../shared/components/UI.jsx'
+import CatalogEditor from '../components/CatalogEditor.jsx'
+import { catalogSections, updateCatalog } from '../catalog.js'
+import './catalog.css'
+
+const resourceStatus = {
+  draft: 'Bản nháp',
+  published: 'Đang công bố',
+  revision: 'Có bản sửa nháp',
+}
+
+export default function CatalogPage({ area, kind, catalog, editable, permitted, onChange, storageError }) {
+  const [editing, setEditing] = useState('')
+  const [search, setSearch] = useState('')
+  const [notice, setNotice] = useState('')
+  const [saving, setSaving] = useState(false)
+  const base = '/' + area + '/catalog'
+  const sections = Object.entries(catalogSections).filter(([id]) => permitted.includes(id))
+
+  if (!kind) return <Page title="Danh mục học liệu" description="Theo dõi học liệu dùng trong các màn Student.">
+    <div className="catalog-grid">
+      {sections.map(([id, section]) => <Panel key={id}>
+        <h2>{section.title}</h2>
+        <p>{catalog[id].filter(record => record.published).length} đang công bố · {catalog[id].filter(record => record.draft).length} bản nháp</p>
+        <LinkButton to={base + '/' + id} secondary>Mở danh mục</LinkButton>
+      </Panel>)}
+    </div>
+    {!sections.length && <p>Bạn chưa được giao mô-đun học liệu nào.</p>}
+  </Page>
+
+  const section = catalogSections[kind]
+  const records = catalog[kind]
+  const selected = records.find(record => record.id === editing)
+  const normalize = value => value.toLocaleLowerCase('vi').normalize('NFC')
+  const visible = records.filter(record => {
+    const item = record.draft ?? record.published
+    return normalize([item.title, item.text, item.word, item.meaning, item.level, item.author].filter(Boolean).join(' '))
+      .includes(normalize(search.trim()))
+  })
+
+  async function apply(id, action, data) {
+    if (!editable || saving) return false
+    if (action === 'publish' && kind === 'hangul') {
+      const letter = records.find(record => record.id === id)?.draft?.text
+      if (records.some(record => record.id !== id && record.published?.text === letter)) {
+        setNotice('Chữ này đã có trong ngân hàng đang công bố.')
+        return false
+      }
+    }
+    setSaving(true)
+    try {
+      await onChange(kind, id, action, data, updateCatalog(records, id, action, data))
+      setNotice({ draft: 'Đã lưu bản nháp.', publish: 'Đã công bố trên màn Student.', archive: 'Đã ngừng công bố. Bản nháp vẫn có thể chỉnh sửa.' }[action])
+      return true
+    } catch (error) {
+      setNotice(error.status === 409 ? 'Danh mục đã thay đổi. Hãy sao lưu nội dung đang sửa rồi tải lại trang.'
+        : error.status === 401 || error.status === 403 ? 'Phiên đăng nhập hoặc quyền quản lý không hợp lệ.'
+          : error.status === 400 ? 'Máy chủ từ chối dữ liệu. Hãy kiểm tra thông tin học liệu.' : 'Không lưu được học liệu. Hãy thử lại.')
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <Page title={section.title}
+    description={editable ? 'Lưu bản nháp, kiểm tra nội dung rồi công bố trong phiên demo.' : 'Kiểm tra danh mục và trạng thái học liệu trong phiên demo.'}>
+    <div className="page-tools">
+      <LinkButton to={base} secondary>← Danh mục học liệu</LinkButton>
+      <LinkButton to={section.student} secondary>Xem màn Student</LinkButton>
+      {editable && !editing && <button type="button" onClick={() => setEditing('new')}>Thêm {section.item}</button>}
+    </div>
+    {storageError ? <p role="alert">Trình duyệt không cho lưu phiên. Thay đổi hiện chỉ có trong ứng dụng đang mở.</p>
+      : <p role="status">{notice}</p>}
+    {editing ? <CatalogEditor key={editing} kind={kind} value={selected?.draft ?? selected?.published} saving={saving}
+      onCancel={() => setEditing('')} onSave={async data => {
+        if (await apply(selected?.id ?? crypto.randomUUID(), 'draft', data)) setEditing('')
+      }} /> : <>
+      <label className="catalog-search">Tìm {section.item}
+        <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
+      </label>
+      <div className="catalog-grid">
+        {visible.map(record => {
+          const item = record.draft ?? record.published
+          const status = record.draft ? (record.published ? 'revision' : 'draft') : 'published'
+          return <Panel key={record.id} className="catalog-card">
+            <span className={'badge' + (status === 'published' ? ' success' : '')}>{resourceStatus[status]}</span>
+            <h2>{item.title ?? item.text}</h2>
+            {kind === 'hangul' && <p>{item.word} · {item.meaning} · {item.paths.length} nét</p>}
+            {kind === 'shadowing' && <p>{item.author} · {item.cues.length} mốc phụ đề</p>}
+            {kind === 'topik' && <p>{item.level} · {item.questions.length} câu · {item.duration} phút</p>}
+            {editable && <div className="catalog-actions">
+              <button type="button" className="secondary" disabled={saving} onClick={() => setEditing(record.id)}>Chỉnh sửa</button>
+              {record.draft && <button type="button" disabled={saving} onClick={() => apply(record.id, 'publish')}>Công bố</button>}
+              {record.published && <button type="button" className="secondary" disabled={saving} onClick={() => apply(record.id, 'archive')}>Ngừng công bố</button>}
+            </div>}
+          </Panel>
+        })}
+      </div>
+      {!visible.length && <p role="status">Không tìm thấy học liệu.</p>}
+    </>}
+  </Page>
+}

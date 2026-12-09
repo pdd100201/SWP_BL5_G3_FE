@@ -13,7 +13,7 @@ export default function ShadowingPlayer({ lesson, saved, onSave }) {
   const [status, setStatus] = useState('loading')
   const [showRomanization, setShowRomanization] = useState(true)
   const [showTranslation, setShowTranslation] = useState(true)
-  const activeIndex = activeCueAt(time)
+  const activeIndex = activeCueAt(time, lesson)
   const cue = cues[activeIndex]
   const source = 'https://www.youtube.com/watch?v=' + videoId
   const notes = cues.map(item =>

@@ -6,10 +6,14 @@ import { useSyncExternalStore } from 'react'
 import Home from '../features/home/screens/HomePage.jsx'
 import Account from '../features/home/screens/Account.jsx'
 import AuthPage from '../features/auth/screens/AuthPage.jsx'
-import Learn from '../features/learning/Learn.jsx'
+import Learn, { Topik } from '../features/learning/Learn.jsx'
+import CatalogPage from '../features/content-catalog/screens/CatalogPage.jsx'
+import { catalogSections, initialCatalog, publishedItems } from '../features/content-catalog/catalog.js'
+import { useCatalogApi } from '../features/content-catalog/useCatalogApi.js'
 import { modules } from '../features/learning/modules.js'
 import Workspace from '../features/workspace/screens/Workspace.jsx'
 import AccountsPage from '../features/admin/screens/AccountsPage.jsx'
+import CatalogGrantsPage from '../features/admin/screens/CatalogGrantsPage.jsx'
 import RecognitionPage from '../features/hangul/screens/RecognitionPage.jsx'
 import TopikPage from '../features/topik/TopikPage.jsx'
 import GrammarPage from '../features/grammar/GrammarPage.jsx'
@@ -35,6 +39,11 @@ import { activeDemoRole, canOpenManagement, demoRoles } from '../shared/services
 
 const moduleIds = modules.map(module => module.id)
 const defaultGrants = { expert: moduleIds, manager: moduleIds }
+const catalogApiEnabled = import.meta.env.VITE_LEARNING_CATALOG_API === 'true'
+
+function catalogHome(role) {
+  return role === 'manager' ? '/manage/catalog' : role === 'admin' ? '/admin/catalog' : '/study'
+}
 
 function subscribe(listener) {
   window.addEventListener('hashchange', listener)
@@ -73,13 +82,23 @@ export default function AppRoutes() {
   const [savedRole, setRole] = useDemoSession('role', 'learner')
   const [grants, saveGrants, grantsError] = useDemoSession('module-grants', defaultGrants)
   const [drafts, saveDrafts, draftsError] = useDemoSession('drafts', {})
-  const demoEnabled = import.meta.env.DEV
-  const role = activeDemoRole(savedRole, demoEnabled)
-  const home = demoRoles[role].home
+  const [demoCatalog, saveCatalog, catalogError] = useDemoSession('learning-catalog', initialCatalog)
+  const demoEnabled = import.meta.env.DEV && !catalogApiEnabled
+  const api = useCatalogApi(catalogApiEnabled)
+  const role = catalogApiEnabled ? api.data?.session.role ?? 'learner' : activeDemoRole(savedRole, demoEnabled)
+  const home = catalogApiEnabled ? catalogHome(role) : demoRoles[role].home
   const [progress, saveProgress, storageError] = useDemoSession('progress', {})
   const [settings, saveSettings, settingsError] = useSettings()
   const learn = path.match(/^\/learn\/([^/]+)(\/practice)?$/)
   const workspace = path.match(/^\/(workspace|review)(?:\/([^/]+))?$/)
+  const catalogRoute = path.match(/^\/(manage|admin)\/catalog(?:\/(hangul|shadowing|topik))?$/)
+  const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)
+  const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
+  const catalog = demoEnabled ? demoCatalog : initialCatalog
+  const hangulPractice = path === '/practise' || path === '/learn/hangul/practice'
+  const topikPractice = testRoute || path === '/learn/topik/practice'
+  const managerModules = catalogApiEnabled ? api.data?.session.managerModules ?? [] : grants.manager ?? []
+  const published = kind => catalogApiEnabled ? api.data.published[kind] : publishedItems(catalog[kind])
   const learnModule = learn && modules.find(module => module.id === learn[1])
   const workModule = workspace && modules.find(module => module.id === workspace[2])
   const writing = /^\/hangul\/([A-Za-z0-9_-]+)\/writing$/.exec(path)
@@ -99,20 +118,42 @@ export default function AppRoutes() {
   if (writing) return <HangulWritingPage key={writing[1]} code={writing[1]} settings={settings} onPracticed={markLetter} />
 
   if (path === '/') return <LandingPage />
-  if (path === '/login' || path === '/register') return <AuthPage key={path} register={path === '/register'} />
+  if (path === '/login' || path === '/register') return <AuthPage key={path} register={path === '/register'}
+    onLogin={catalogApiEnabled ? async (email, password) => {
+      window.location.hash = catalogHome(await api.authenticate(email, password))
+    } : undefined} />
 
   let screen
 
-  if (path === '/study') screen = <Home progress={progress} settings={settings}
+  if (catalogApiEnabled && !api.data && (catalogRoute || hangulPractice || shadowingRoute || topikPractice || path === '/learn/topik' || path === '/accounts')) {
+    screen = <Page title="Học liệu" description={api.error ? 'Không tải được học liệu từ máy chủ.' : 'Đang tải học liệu…'}>
+      {api.error && <button type="button" onClick={api.refresh}>Thử lại</button>}
+    </Page>
+  } else if (path === '/study') screen = <Home progress={progress} settings={settings}
     published={demoEnabled ? drafts : undefined} lettersToday={practiceToday(settings.practice).letters.length} />
   else if (path === '/account') screen = <Account />
   else if (path === '/settings') screen = <SettingsPage settings={settings} save={saveSettings} progress={progress} storageError={settingsError} />
 
   else if (path === '/progress') screen = <Progress progress={progress} />
   else if (path === '/achievements') screen = <AchievementsPage />
-  else if (path === '/practise' || path === '/learn/hangul/practice') screen = <HangulPracticePage settings={settings} onPracticed={markLetter} />
+  else if (hangulPractice) {
+    const letters = published('hangul')
+    screen = letters.length
+      ? <HangulPracticePage settings={settings} onPracticed={markLetter} letters={letters} />
+      : <Page title="Luyện viết Hangul" description="Chưa có chữ được công bố." />
+  }
   else if (path === '/recognize') screen = <RecognitionPage />
-  else if (path === '/learn/topik') screen = <TopikPage initialLevel={settings.topik} />
+  else if (path === '/learn/topik') screen = <TopikPage initialLevel={settings.topik} tests={published('topik')} />
+  else if (topikPractice) {
+    const test = published('topik').find(item => item.id === (testRoute?.[1] ?? 'demo'))
+    const timed = query.get('mode') !== 'practice'
+    screen = test ? <Page title={test.title} description={test.level}>
+      <div className="page-tools"><LinkButton to="/learn/topik" secondary>← Các bộ đề</LinkButton></div>
+      <Topik key={test.id + ':' + timed} test={test} timed={timed} grade={catalogApiEnabled ? api.grade : undefined} onComplete={() => {
+        saveProgress({ ...progress, topik: { complete: true } })
+      }} />
+    </Page> : <Status title="Bộ đề chưa được công bố" description="Chọn một bộ đề đang mở để tiếp tục." to="/learn/topik" />
+  }
   else if (path === '/grammar') screen = <GrammarPage />
   else if (path === '/library') screen = <LibraryPage />
   else if (path === '/podcasts') screen = <PodcastPage />
@@ -126,10 +167,18 @@ export default function AppRoutes() {
       ? <BlogPage post={post} />
       : <Page title="Không tìm thấy bài viết" description="Bài viết này không có trong Blog Dami."><LinkButton to="/blog">Về Blog</LinkButton></Page>
   }
-  else if (['/learn/shadowing', '/learn/shadowing/practice', '/community-shadowing', '/community-shadowing/greetings'].includes(path)) {
-    screen = <ShadowingPage key={path} path={path} saved={progress.shadowing} onSave={data => {
-      saveProgress({ ...progress, shadowing: progress.shadowing?.complete ? progress.shadowing : data })
-    }} />
+  else if (shadowingRoute) {
+    const videos = published('shadowing')
+    const videoId = shadowingRoute[2] === 'practice' ? 'greetings' : shadowingRoute[2]
+    const video = videos.find(item => item.id === videoId)
+    const progressKey = 'shadowing:' + videoId
+    const legacy = videoId === 'greetings' && progress.shadowing?.videoId === video?.videoId ? progress.shadowing : undefined
+    screen = !videoId || video ? <ShadowingPage key={path} path={path} videos={videos} lesson={video}
+      saved={progress[progressKey] ?? legacy} onSave={data => {
+        const next = { ...progress, [progressKey]: progress[progressKey]?.complete ? progress[progressKey] : data }
+        if (data.complete) next.shadowing = { ...(next.shadowing ?? {}), complete: true }
+        saveProgress(next)
+      }} /> : <Status title="Video chưa được công bố" description="Chọn video khác trong danh mục." to={'/' + shadowingRoute[1]} />
   }
   else if (path === '/pronunciation') screen = <PronunciationPage />
   else if (path === '/study-room') screen = <StudyRoomPage />
@@ -137,6 +186,22 @@ export default function AppRoutes() {
   else if (learnModule) screen = <Learn key={path} module={learnModule} lesson={Boolean(learn[2])} saved={progress[learnModule.id]} onSave={data => {
     saveProgress({ ...progress, [learnModule.id]: progress[learnModule.id]?.complete ? progress[learnModule.id] : data })
   }} />
+  else if (catalogRoute) {
+    const [, area, kind] = catalogRoute
+    const editable = area === 'manage'
+    const permissionArea = editable ? 'review' : 'accounts'
+    const permitted = editable ? managerModules : Object.keys(catalogSections)
+    const allowed = canOpenManagement(role, permissionArea, kind, { manager: managerModules }, demoEnabled || catalogApiEnabled)
+    const staffCatalog = catalogApiEnabled
+      ? Object.fromEntries(Object.entries(api.data.staff).map(([section, snapshot]) => [section, snapshot.records]))
+      : catalog
+    screen = allowed
+      ? <CatalogPage key={path} area={area} kind={kind} catalog={staffCatalog} editable={editable} permitted={permitted}
+        storageError={!catalogApiEnabled && catalogError}
+        onChange={catalogApiEnabled ? api.mutate : (section, _id, _action, _data, records) => saveCatalog({ ...catalog, [section]: records })} />
+      : <Status to={catalogApiEnabled && role === 'learner' ? '/login' : home}
+        title="Không có quyền truy cập" description="Hãy kiểm tra vai trò và quyền theo mô-đun." />
+  }
   else if (workspace && (!workspace[2] || workModule)) {
     const area = workspace[1]
     const canOpen = canOpenManagement(role, area, workModule?.id, grants, demoEnabled)
@@ -147,12 +212,18 @@ export default function AppRoutes() {
       : <Status to={home} title={canOpen ? 'Chưa có bản gửi duyệt' : 'Không có quyền truy cập'}
         description={canOpen ? 'Expert cần gửi bài trước khi Manager mở bản duyệt.' : 'Hãy kiểm tra vai trò và quyền theo mô-đun.'} />
   } else if (path === '/accounts') {
-    screen = canOpenManagement(role, 'accounts', undefined, grants, demoEnabled)
+    screen = catalogApiEnabled && role === 'admin'
+      ? <CatalogGrantsPage grants={api.data.grants} save={api.saveGrants} />
+      : canOpenManagement(role, 'accounts', undefined, grants, demoEnabled)
       ? <AccountsPage grants={grants} saveGrants={saveGrants} storageError={grantsError} />
       : <Status to={home} title="Không có quyền truy cập" description="Khu tài khoản dành cho Admin." />
   } else screen = <Status title="Không tìm thấy màn hình" description="Hãy chọn lại từ menu hoặc quay về trang học." />
 
-  return <Shell path={path} role={role} setRole={switchRole}>
+  return <Shell path={path} role={role} setRole={switchRole} managedModuleIds={managerModules} apiEnabled={catalogApiEnabled}
+    signOut={catalogApiEnabled && role !== 'learner' ? async () => {
+      await api.signOut()
+      window.location.hash = '/study'
+    } : undefined}>
     {storageError && <p role="status">Tiến độ hiện chỉ có trong màn đang mở vì trình duyệt không cho lưu phiên.</p>}
     {screen}
   </Shell>

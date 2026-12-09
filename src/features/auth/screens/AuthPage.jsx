@@ -2,14 +2,26 @@ import { useState } from 'react'
 import { modules } from '../../learning/modules.js'
 import './auth.css'
 
-export default function AuthPage({ register }) {
+export default function AuthPage({ register, onLogin }) {
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
+  const [pending, setPending] = useState(false)
   const title = register ? 'Tạo tài khoản Dami' : 'Chào mừng trở lại'
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
+    if (!register && onLogin) {
+      setPending(true)
+      try {
+        await onLogin(String(fields.get('email')).trim(), String(fields.get('password')))
+      } catch (error) {
+        setNotice(error.status === 401 ? 'Email hoặc mật khẩu không đúng.' : 'Không đăng nhập được. Hãy thử lại.')
+      } finally {
+        setPending(false)
+      }
+      return
+    }
     if (register && !String(fields.get('displayName')).trim()) {
       setNotice('Vui lòng nhập tên hiển thị.')
       return
@@ -57,9 +69,9 @@ export default function AuthPage({ register }) {
               <input id="auth-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} placeholder="Nhập mật khẩu" required />
               <button type="button" className="auth-toggle" aria-controls="auth-password" aria-pressed={showPassword} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Ẩn' : 'Hiện'}</button>
             </div>
-            <p className="auth-availability">Biểu mẫu hiện ở chế độ xem trước. Tính năng tài khoản sẽ mở khi dịch vụ xác thực sẵn sàng.</p>
+            {(register || !onLogin) && <p className="auth-availability">Biểu mẫu hiện ở chế độ xem trước. Tính năng tài khoản sẽ mở khi dịch vụ xác thực sẵn sàng.</p>}
             {notice && <p className="auth-notice" role="status">{notice} <a href="#/study">Vào học →</a></p>}
-            <button className="auth-submit" type="submit">{register ? 'Tạo tài khoản' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
+            <button className="auth-submit" type="submit" disabled={pending}>{pending ? 'Đang đăng nhập…' : register ? 'Tạo tài khoản' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
           </form>
           <p className="auth-switch">{register ? 'Đã có tài khoản?' : 'Lần đầu đến với Dami?'}{' '}<a href={register ? '#/login' : '#/register'}>{register ? 'Đăng nhập' : 'Tạo tài khoản'}</a></p>
         </section>

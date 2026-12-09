@@ -1,6 +1,10 @@
-export async function getJson(path, { signal } = {}) {
-  const response = await fetch(path, { signal })
-  if (!response.ok) throw new Error(`Request failed (HTTP ${response.status})`)
+export async function getJson(path, options = {}) {
+  const response = await fetch(path, options)
+  if (!response.ok) {
+    const error = new Error(`Request failed (HTTP ${response.status})`)
+    error.status = response.status
+    throw error
+  }
 
-  return response.json()
+  return response.status === 204 ? undefined : response.json()
 }

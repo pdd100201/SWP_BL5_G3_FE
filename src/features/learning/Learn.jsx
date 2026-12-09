@@ -115,58 +115,80 @@ function Reading({ onComplete }) {
   </div>
 }
 
-function Topik({ onComplete }) {
-  const [attempt, setAttempt, storageError] = useDemoSession('topik-attempt', null)
+export function Topik({ onComplete, test, timed, grade }) {
+  const storageKey = grade ? 'topik-api:' + test.id + ':' + timed
+    : test.id === 'demo' && timed ? 'topik-attempt' : 'topik-attempt:' + test.id + ':' + timed
+  const [attempt, setAttempt, storageError] = useDemoSession(storageKey, null)
   const [now, setNow] = useState(Date.now)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
   const finished = useRef(false)
-  const remaining = attempt ? Math.max(0, Math.ceil((attempt.deadline - now) / 1000)) : 60
+  const questions = attempt ? (attempt.questions ?? topikQuestions) : test.questions
+  const remaining = timed && attempt ? Math.max(0, Math.ceil((attempt.deadline - now) / 1000)) : null
 
   useEffect(() => {
-    if (!attempt || attempt.result) return
+    if (!timed || !attempt || attempt.result) return
     const timer = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(timer)
-  }, [attempt])
+  }, [attempt, timed])
 
-  function submit() {
+  async function submit() {
     if (!attempt || attempt.result || finished.current) return
     finished.current = true
-    setAttempt(finishTopik(attempt, topikQuestions))
-    onComplete()
+    setSubmitting(true)
+    setSubmitError('')
+    try {
+      if (grade) {
+        const result = await grade(test.id, attempt.revision, attempt.answers)
+        setAttempt({ ...attempt, result: result.scores, correctAnswers: result.correctAnswers })
+      } else setAttempt(finishTopik(attempt, questions))
+      onComplete()
+    } catch (error) {
+      finished.current = false
+      setSubmitError(error.status === 409 || error.status === 404
+        ? 'Bộ đề đã thay đổi. Hãy bắt đầu lượt mới để làm bản hiện tại.'
+        : 'Chưa chấm được bài. Hãy thử nộp lại.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   function start() {
     const started = Date.now()
     finished.current = false
     setNow(started)
-    setAttempt({ deadline: started + 60000, answers: {} })
+    setSubmitError('')
+    setAttempt({ deadline: timed ? started + test.duration * 60000 : null, answers: {}, questions: test.questions, revision: test.revision })
   }
 
   return <Panel className="exercise">
     {storageError && <p role="status">Không lưu được lượt thi trong trình duyệt.</p>}
     {!attempt ? <>
-      <h2>Bắt đầu lượt thi mẫu</h2><p>2 câu · 60 giây · Nghe và đọc.</p><button onClick={start}>Bắt đầu</button>
+      <h2>Bắt đầu làm bài</h2><p>{questions.length} câu · {timed ? test.duration + ' phút' : 'Không giới hạn thời gian'}</p><button onClick={start}>Bắt đầu</button>
     </> : attempt.result ? <>
       <h2>Kết quả lượt thi mẫu</h2>
       {Object.entries(attempt.result).map(([section, score]) => <p key={section}>{section} · {score.correct}/{score.total} câu đúng</p>)}
-      <ol>{topikQuestions.map((question, index) => <li key={question.prompt}>
-        {question.section} · Bạn chọn {question.options[attempt.answers[index]] ?? 'chưa trả lời'}. Đáp án: {question.options[question.correct]}.
+      <ol>{questions.map((question, index) => <li key={index}>
+        {question.section} · Bạn chọn {question.options[attempt.answers[index]] ?? 'chưa trả lời'}. Đáp án: {question.options[attempt.correctAnswers?.[index] ?? question.correct]}.
       </li>)}</ol>
       <button className="secondary" onClick={start}>Làm lại</button>
     </> : <>
       <h2>Bài thi đang làm</h2>
-      <p>Thời gian còn lại <strong>{remaining} giây</strong></p>
-      <TopikTimeout expired={remaining === 0} onSubmit={submit} />
-      {topikQuestions.map((question, index) => <fieldset className="options" key={question.prompt} disabled={remaining === 0}>
+      {timed && <p>Thời gian còn lại <strong>{remaining} giây</strong></p>}
+      <TopikTimeout expired={remaining === 0 && !submitError} onSubmit={submit} />
+      {questions.map((question, index) => <fieldset className="options" key={index} disabled={remaining === 0 || submitting}>
         <legend>Câu {index + 1} · {question.prompt}</legend>
         {question.audio && <Listen phrase={question.audio} />}
         {question.korean && <p lang="ko">{question.korean}</p>}
         {question.options.map((option, choice) => <label key={option}>
           <input type="radio" name={'topik-' + index} checked={attempt.answers[index] === choice} onChange={() => {
-            if (Date.now() < attempt.deadline) setAttempt({ ...attempt, answers: { ...attempt.answers, [index]: choice } })
+            if (!timed || Date.now() < attempt.deadline) setAttempt({ ...attempt, answers: { ...attempt.answers, [index]: choice } })
           }} />{option}
         </label>)}
       </fieldset>)}
-      <button onClick={submit}>Nộp bài</button>
+      {submitError && <p role="alert">{submitError}</p>}
+      <button disabled={submitting} onClick={submit}>{submitting ? 'Đang chấm…' : 'Nộp bài'}</button>
+      {submitError && <button type="button" className="secondary" disabled={submitting} onClick={start}>Bắt đầu lượt mới</button>}
     </>}
   </Panel>
 }
@@ -193,7 +215,6 @@ export default function Learn({ module, lesson, saved, onSave }) {
       </div>
       {module.id === 'hangul' && <Hangul onComplete={complete} />}
       {module.id === 'reading' && <Reading onComplete={complete} />}
-      {module.id === 'topik' && <Topik onComplete={complete} />}
     </>}
   </Page>
 }

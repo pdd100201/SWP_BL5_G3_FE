@@ -18,7 +18,7 @@ export function formatTime(seconds) {
   return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0')
 }
 
-export function activeCueAt(seconds) {
-  if (seconds >= lesson.end) return -1
-  return lesson.cues.findLastIndex(cue => cue.start <= seconds)
+export function activeCueAt(seconds, video = lesson) {
+  if (seconds >= video.end) return -1
+  return video.cues.findLastIndex(cue => cue.start <= seconds)
 }

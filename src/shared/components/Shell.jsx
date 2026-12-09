@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { LinkButton } from './UI.jsx'
 import { demoRoles } from '../services/demoRoles.js'
 
-export default function Shell({ path, role, setRole, children }) {
+export default function Shell({ path, role, setRole, managedModuleIds = [], apiEnabled, signOut, children }) {
+  const [logoutFailed, setLogoutFailed] = useState(false)
   const studentGroups = [
     { title: '', items: [['/study', 'Trang chính', '⌂'], ['/settings', 'Cài đặt', '⚙']] },
     { title: 'LUYỆN TẬP & THI CỬ', items: [
@@ -29,12 +31,20 @@ export default function Shell({ path, role, setRole, children }) {
     ] },
   ]
   const managementItems = {
-    expert: ['/workspace', 'Nội dung của tôi', '✎'],
-    manager: ['/review', 'Kiểm duyệt nội dung', '▤'],
-    admin: ['/accounts', 'Tài khoản & phân quyền', '⚑'],
+    expert: [['/workspace', 'Nội dung của tôi', '✎']],
+    manager: [
+      ...(!apiEnabled ? [['/review', 'Kiểm duyệt nội dung', '▤']] : []),
+      ['/manage/catalog', 'Danh mục học liệu', '▥'],
+      ...[
+        ['hangul', 'Ngân hàng chữ', '한'],
+        ['shadowing', 'Video Shadowing', '▷'],
+        ['topik', 'Bộ đề TOPIK', '▣'],
+      ].filter(([id]) => managedModuleIds.includes(id)).map(([id, label, icon]) => ['/manage/catalog/' + id, label, icon]),
+    ],
+    admin: [['/accounts', apiEnabled ? 'Phân quyền học liệu' : 'Tài khoản & phân quyền', '⚑'], ['/admin/catalog', 'Tổng quan học liệu', '▥']],
   }
   const groups = role === 'learner' ? studentGroups : [
-    { title: demoRoles[role].label.toUpperCase(), items: [managementItems[role]] },
+    { title: demoRoles[role].label.toUpperCase(), items: managementItems[role] },
     { title: '', items: [['/study', 'Xem trang học', '⌂'], ['/settings', 'Cài đặt', '⚙']] },
   ]
 
@@ -50,6 +60,7 @@ export default function Shell({ path, role, setRole, children }) {
           {group.title && <p className="sidebar-heading">{group.title}</p>}
           {group.items.map(([url, label, icon]) => {
             const active = url && (path === url || path.startsWith(url + '/')) && label !== 'Góc học'
+              && !group.items.some(([other]) => other?.startsWith(url + '/') && (path === other || path.startsWith(other + '/')))
             return url
               ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined}><span aria-hidden="true">{icon}</span>{label}</a>
               : <button key={label} type="button" disabled title="Chưa triển khai" aria-label={label + ' — chưa triển khai'}><span aria-hidden="true">{icon}</span>{label}<small>Sắp có</small></button>
@@ -61,16 +72,24 @@ export default function Shell({ path, role, setRole, children }) {
       <header className="topbar">
         <span className="eyebrow">{role === 'learner' ? 'KHÔNG GIAN HỌC' : 'KHÔNG GIAN ' + demoRoles[role].label.toUpperCase()}</span>
         <div className="top-actions">
-          {import.meta.env.DEV && <label className="role-select">Vai trò demo
+          {import.meta.env.DEV && !apiEnabled && <label className="role-select">Vai trò demo
             <select value={role} onChange={event => setRole(event.target.value)}>
               {Object.entries(demoRoles).map(([key, { label }]) => <option value={key} key={key}>{label}</option>)}
             </select>
           </label>}
-          <LinkButton to="/login" secondary>Đăng nhập</LinkButton>
-          <LinkButton to="/register">Đăng ký</LinkButton>
+          {signOut ? <button type="button" className="secondary" onClick={async () => {
+            setLogoutFailed(false)
+            try { await signOut() } catch { setLogoutFailed(true) }
+          }}>Đăng xuất</button> : <>
+            <LinkButton to="/login" secondary>Đăng nhập</LinkButton>
+            {!apiEnabled && <LinkButton to="/register">Đăng ký</LinkButton>}
+          </>}
         </div>
       </header>
-      <main id="content" tabIndex={-1} className="content">{children}</main>
+      <main id="content" tabIndex={-1} className="content">
+        {logoutFailed && <p role="alert">Không đăng xuất được. Hãy thử lại.</p>}
+        {children}
+      </main>
     </div>
   </div>
 }
