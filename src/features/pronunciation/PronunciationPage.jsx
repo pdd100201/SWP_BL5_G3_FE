@@ -1,34 +1,43 @@
 import { useState } from 'react'
 import { Panel } from '../../shared/components/UI.jsx'
+import ApiStatus from '../../shared/components/ApiStatus.jsx'
+import { useApiData } from '../../shared/services/useApiData.js'
+import { getCatalogSession } from '../content-catalog/api/catalogApi.js'
+import { accountRequest } from '../auth/api/accountAuthApi.js'
 import './pronunciation.css'
-
-// Temporary UI data. Replace this source with pronunciationApi when BE is ready.
-const stages = [
-  { number: 1, title: 'Phụ âm cơ bản', description: 'ㄱ, ㄴ, ㄷ, ㄹ và các âm đầu thường gặp.', learned: 0, total: 12, lessons: 4, unlocked: true },
-  { number: 2, title: 'Nguyên âm đôi', description: 'ㅐ, ㅔ, ㅚ, ㅟ và cách phân biệt âm.', learned: 0, total: 10, lessons: 4, unlocked: false },
-  { number: 3, title: 'Âm bật hơi', description: 'ㅋ, ㅌ, ㅍ, ㅊ và luyện nghe nhận diện.', learned: 0, total: 10, lessons: 4, unlocked: false },
-  { number: 4, title: 'Âm căng', description: 'ㄲ, ㄸ, ㅃ, ㅆ, ㅉ trong từ và câu.', learned: 0, total: 12, lessons: 5, unlocked: false },
-  { number: 5, title: 'Batchim cơ bản', description: 'Quy tắc phát âm phụ âm cuối trong tiếng Hàn.', learned: 0, total: 14, lessons: 5, unlocked: false },
-  { number: 6, title: 'Nối âm và biến âm', description: 'Luyện phát âm tự nhiên trong câu hoàn chỉnh.', learned: 0, total: 14, lessons: 5, unlocked: false },
-]
 
 export default function PronunciationPage() {
   const [section, setSection] = useState('path')
-  const [activeStage, setActiveStage] = useState(null)
-
+  const [stage, setStage] = useState(null)
+  const [active, setActive] = useState(null)
+  const [notice, setNotice] = useState('')
+  const stages = useApiData('/api/v1/pronunciation/stages')
+  const sounds = useApiData(section === 'chart' ? '/api/v1/pronunciation/sounds' : null)
+  const lessons = useApiData(stage ? '/api/v1/pronunciation/stages/' + encodeURIComponent(stage.code) + '/lessons' : null)
+  const current = section === 'chart' ? sounds : stages
+  function speak(sound) {
+    if (!window.speechSynthesis) { setNotice('Thiết bị không hỗ trợ đọc mẫu.'); return }
+    const phrase = new SpeechSynthesisUtterance(sound.hangul)
+    phrase.lang = 'ko-KR'
+    phrase.onerror = () => setNotice('Không phát được âm mẫu.')
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(phrase)
+  }
   return <section className="pronunciation-page">
-    <div className="pronunciation-heading"><div><p className="eyebrow">HANGUL · PHÁT ÂM</p><h1>Luyện phát âm</h1><p className="lede">Bảng âm tiếng Hàn và lộ trình ghép âm từ cơ bản đến nâng cao.</p></div><div className="pronunciation-mark" aria-hidden="true">♪</div></div>
-    <>
-    <div className="pronunciation-tabs" role="tablist" aria-label="Nội dung phát âm"><button type="button" className={section === 'path' ? 'selected' : ''} aria-selected={section === 'path'} onClick={() => setSection('path')}>♧ Lộ trình phát âm</button><button type="button" className={section === 'chart' ? 'selected' : ''} aria-selected={section === 'chart'} onClick={() => setSection('chart')}>▥ Bảng âm Hangul</button></div>
-    {section === 'path' ? <>
-      <p className="pronunciation-description">Học theo thứ tự từ âm cơ bản đến các quy tắc biến âm. Mỗi chặng gồm các bài nghe, nhận diện và luyện đọc.</p>
-      <div className="pronunciation-stages">{stages.map(stage => <Panel key={stage.number} className={'pronunciation-stage' + (stage.unlocked ? ' unlocked' : ' locked')}><div className="pronunciation-stage-top"><div><span className="pronunciation-stage-number">Chặng {stage.number}</span><h2>{stage.title}</h2></div>{!stage.unlocked && <span aria-label="Đang khóa">🔒</span>}</div><p>{stage.description}</p><progress value={stage.learned} max={stage.total} aria-label={`Tiến độ ${stage.title}`} /><small>Đã học {stage.learned}/{stage.total} mục · {stage.lessons} bài</small><button type="button" disabled={!stage.unlocked} onClick={() => setActiveStage(stage.number)}>{stage.unlocked ? 'Bắt đầu' : 'Học chặng trước'}</button></Panel>)}</div>
-    </> : <PronunciationChart />}</>
-    {activeStage && <div className="pronunciation-notice" role="status">Chặng {activeStage} đang dùng dữ liệu mẫu. Màn luyện chi tiết sẽ nối API sau.</div>}
+    <h1>Luyện phát âm</h1><p className="lede">Lộ trình phát âm và bảng âm tiếng Hàn.</p>
+    <div className="pronunciation-tabs">{[['path','Lộ trình phát âm'],['chart','Bảng âm Hangul']].map(([id,label]) => <button key={id} aria-pressed={section === id} className={section === id ? 'selected' : ''} onClick={() => setSection(id)}>{label}</button>)}</div>
+    <ApiStatus error={current.error} retry={current.retry} loading={!current.data && !current.error} empty={section === 'path' ? stages.data?.items.length === 0 : sounds.data?.length === 0} />
+    {section === 'chart' ? <div className="pronunciation-chart">{sounds.data?.map(sound => <Panel key={sound.code}><h2 lang="ko">{sound.hangul}</h2><p>{sound.guidance}</p>{sound.audioUrl ? <audio controls src={sound.audioUrl} /> : <button onClick={() => speak(sound)}>Nghe mẫu</button>}</Panel>)}</div>
+      : <div className="pronunciation-stages">{stages.data?.items.map(item => <Panel key={item.code} className="pronunciation-stage"><h2>{item.title}</h2><p>{item.description}</p><button onClick={() => { setStage(item); setActive(null) }}>Mở chặng</button></Panel>)}</div>}
+    {stage && section === 'path' && <><h2>{stage.title}</h2><ApiStatus error={lessons.error} retry={lessons.retry} loading={!lessons.data && !lessons.error} empty={lessons.data?.items.length === 0} />
+      {lessons.data?.items.map(lesson => <Panel key={lesson.code}><h3>{lesson.title}</h3><button onClick={async () => {
+        try { const session = await getCatalogSession(); const result = await accountRequest('/pronunciation/sessions', session, 'POST', { lessonCode: lesson.code }); setActive({ ...result, lesson, session }); setNotice('') }
+        catch(error) { setNotice(error.status === 409 ? 'Hãy hoàn thành bài học trước.' : 'Không mở được phiên luyện.') }
+      }}>Bắt đầu</button></Panel>)}</>}
+    {active && <Panel><h2>{active.lesson.title}</h2>{active.lesson.sounds.map(sound => <div key={sound.code}><p lang="ko">{sound.hangul}</p><p>{sound.guidance}</p>{sound.audioUrl ? <audio controls src={sound.audioUrl} /> : <button onClick={() => speak(sound)}>Nghe mẫu</button>}</div>)}
+      <button disabled={active.status === 'COMPLETED'} onClick={async () => {
+        try { const result = await accountRequest('/pronunciation/sessions/' + active.id + '/submission', active.session, 'PUT', { completedSoundCodes: active.lesson.sounds.map(sound => sound.code) }); setActive({ ...active, ...result }); setNotice('Đã lưu phiên luyện.') }
+        catch { setNotice('Không lưu được phiên luyện.') }
+      }}>Xác nhận đã luyện các âm</button></Panel>}
+    {notice && <p role="status">{notice}</p>}
   </section>
-}
-
-function PronunciationChart() {
-  const groups = [['Nguyên âm', ['ㅏ', 'ㅑ', 'ㅓ', 'ㅕ', 'ㅗ', 'ㅜ', 'ㅡ', 'ㅣ']], ['Phụ âm', ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ']], ['Âm bật hơi', ['ㅋ', 'ㅌ', 'ㅍ', 'ㅊ', 'ㅎ']]]
-  return <div className="pronunciation-chart">{groups.map(([title, letters]) => <Panel key={title}><h2>{title}</h2><div>{letters.map(letter => <span key={letter} lang="ko">{letter}</span>)}</div></Panel>)}</div>
 }

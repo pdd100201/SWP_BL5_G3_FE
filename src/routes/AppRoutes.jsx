@@ -41,7 +41,7 @@ import { activeDemoRole, canOpenManagement, demoRoles } from '../shared/services
 
 const moduleIds = modules.map(module => module.id)
 const defaultGrants = { expert: moduleIds, manager: moduleIds }
-const catalogApiEnabled = import.meta.env.VITE_LEARNING_CATALOG_API === 'true'
+const catalogApiEnabled = import.meta.env.VITE_LEARNING_CATALOG_API !== 'false'
 
 function catalogHome(role) {
   return role === 'manager' ? '/manage/catalog' : role === 'admin' ? '/admin/catalog' : '/study'
@@ -136,7 +136,7 @@ export default function AppRoutes() {
     screen = <Page title="Học liệu" description={api.error ? 'Không tải được học liệu từ máy chủ.' : 'Đang tải học liệu…'}>
       {api.error && <button type="button" onClick={api.refresh}>Thử lại</button>}
     </Page>
-  } else if (catalogApiEnabled && publicKind && !community.items) {
+  } else if (catalogApiEnabled && publicKind && community.loading) {
     screen = <Page title="Tài nguyên & Cộng đồng" description={community.error ? 'Không tải được danh mục từ máy chủ.' : 'Đang tải danh mục…'}>
       {community.error && <button type="button" onClick={community.retry}>Thử lại</button>}
     </Page>

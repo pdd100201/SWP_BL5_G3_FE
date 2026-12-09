@@ -4,7 +4,7 @@ import { getPublishedCatalog } from '../../content-catalog/api/catalogApi.js'
 const catalogPath = '/api/v1/catalog/hangul'
 
 export async function getHangulPage(page, signal) {
-  if (import.meta.env.VITE_LEARNING_CATALOG_API === 'true') {
+  if (import.meta.env.VITE_LEARNING_CATALOG_API !== 'false') {
     const pageSize = 24
     const letters = await getPublishedCatalog('hangul', signal)
     const start = page * pageSize
@@ -17,7 +17,7 @@ export async function getHangulPage(page, signal) {
 }
 
 export async function getHangulStrokes(code, signal) {
-  if (import.meta.env.VITE_LEARNING_CATALOG_API === 'true') {
+  if (import.meta.env.VITE_LEARNING_CATALOG_API !== 'false') {
     const letters = await getPublishedCatalog('hangul', signal)
     const letter = letters.find(item => item.id === code)
     if (!letter) throw new Error('Không tìm thấy chữ Hangul.')

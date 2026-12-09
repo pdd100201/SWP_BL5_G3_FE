@@ -1,17 +1,23 @@
 import { getJson } from '../../../shared/services/apiClient.js'
 
 const base = '/api/v1/learning-catalog'
+const resources = { hangul: '/api/v1/hangul', shadowing: '/api/v1/video/lessons', topik: '/api/v1/topik/tests' }
+
+function resource(kind) {
+  if (!resources[kind]) throw new Error('Unknown learning module')
+  return resources[kind]
+}
 
 export function getCatalogSession(signal) {
   return getJson(base + '/session', { signal, cache: 'no-store' })
 }
 
 export function getPublishedCatalog(kind, signal) {
-  return getJson(base + '/published/' + kind, { signal, cache: 'no-store' })
+  return getJson(resource(kind), { signal, cache: 'no-store' })
 }
 
 export function getStaffCatalog(kind, signal) {
-  return getJson(base + '/staff/' + kind, { signal, cache: 'no-store' })
+  return getJson(resource(kind) + '/management', { signal, cache: 'no-store' })
 }
 
 export function getCatalogGrants(signal) {
@@ -23,15 +29,15 @@ export function replaceCatalogGrants(session, modules) {
 }
 
 export function saveCatalogItem(session, kind, id, body) {
-  return sendCatalogJson(session, '/staff/' + kind + '/' + encodeURIComponent(id), 'PUT', body)
+  return sendCatalogJson(session, resource(kind) + '/management/' + encodeURIComponent(id), 'PUT', body)
 }
 
 export function gradeCatalogTest(session, id, body) {
-  return sendCatalogJson(session, '/published/topik/' + encodeURIComponent(id) + '/result', 'POST', body)
+  return sendCatalogJson(session, resource('topik') + '/' + encodeURIComponent(id) + '/result', 'POST', body)
 }
 
 function sendCatalogJson(session, path, method, body) {
-  return getJson(base + path, {
+  return getJson(path.startsWith('/api/') ? path : base + path, {
     method,
     headers: { 'Content-Type': 'application/json', [session.csrfHeader]: session.csrfToken },
     body: JSON.stringify(body),

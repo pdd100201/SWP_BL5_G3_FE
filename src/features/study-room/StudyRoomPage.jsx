@@ -1,16 +1,21 @@
 import { useState } from 'react'
 import { Panel } from '../../shared/components/UI.jsx'
+import ApiStatus from '../../shared/components/ApiStatus.jsx'
+import { useApiData } from '../../shared/services/useApiData.js'
 import './study-room.css'
 
-const sections = {
-  pronunciation: { title: 'Lộ trình phát âm', subtitle: 'Luyện phát âm tiếng Hàn từ cơ bản đến nâng cao.', lessons: ['Phụ âm và nguyên âm cơ bản', 'Âm bật hơi', 'Âm căng', 'Batchim cơ bản', 'Nối âm và biến âm'] },
-  'korean-course': { title: 'Giáo trình Hàn ngữ', subtitle: 'Các bài học tiếng Hàn theo chủ đề và cấp độ.', lessons: ['Bài 1 · Xin chào', 'Bài 2 · Gia đình', 'Bài 3 · Thời gian', 'Bài 4 · Sinh hoạt hằng ngày', 'Bài 5 · Mua sắm', 'Bài 6 · Thời tiết'] },
-  topik: { title: 'Luyện thi TOPIK', subtitle: 'Ôn tập nội dung và bộ đề theo cấp độ TOPIK.', lessons: ['TOPIK I · Từ vựng cơ bản', 'TOPIK I · Ngữ pháp nền tảng', 'TOPIK I · Đọc hiểu', 'TOPIK II · Đọc hiểu trung cấp', 'TOPIK II · Viết câu'] },
-  reading: { title: 'Đọc hiểu tiếng Hàn', subtitle: 'Luyện đọc đoạn văn ngắn và nắm bắt ý chính.', lessons: ['Đoạn văn · Giới thiệu bản thân', 'Đoạn văn · Một ngày của tôi', 'Đoạn văn · Du lịch Hàn Quốc', 'Đoạn văn · Văn hóa và đời sống'] },
-}
-
+const tabs = [['PRONUNCIATION','Lộ trình phát âm'],['TEXTBOOK','Giáo trình Hàn ngữ'],['TOPIK','TOPIK'],['READING','Đọc hiểu']]
 export default function StudyRoomPage() {
-  const [section, setSection] = useState('pronunciation')
-  const content = sections[section]
-  return <section className="pronunciation-page"><div className="pronunciation-heading"><div><p className="eyebrow">KHÔNG GIAN HỌC · CÁ NHÂN</p><h1>Góc học</h1><p className="lede">Tùy biến góc học và ôn tập theo lộ trình tiếng Hàn của riêng bạn.</p></div><div className="pronunciation-mark" aria-hidden="true">♪</div></div><nav className="study-room-nav" aria-label="Nội dung góc học">{[['pronunciation', '♧ Lộ trình phát âm'], ['korean-course', '▣ Giáo trình Hàn ngữ'], ['topik', '▥ TOPIK'], ['reading', '▤ Đọc hiểu']].map(([id, label]) => <button key={id} type="button" className={section === id ? 'selected' : ''} aria-selected={section === id} onClick={() => setSection(id)}>{label}</button>)}</nav><div className="study-room-section"><div className="study-room-section-heading"><div><p className="eyebrow">GÓC HỌC · NỘI DUNG CỦA BẠN</p><h2>{content.title}</h2><p>{content.subtitle}</p></div><span className="badge">0% hoàn thành</span></div><div className="study-room-lessons">{content.lessons.map((lesson, index) => <Panel key={lesson} className="study-room-lesson"><small>BÀI {index + 1}</small><h3>{lesson}</h3><p>Tiến độ: 0 mục đã học</p></Panel>)}</div></div></section>
+  const [section, setSection] = useState('PRONUNCIATION')
+  const [selected, setSelected] = useState(null)
+  const collections = useApiData('/api/v1/study-room/collections?section=' + section)
+  const lessons = useApiData(selected ? '/api/v1/study-room/collections/' + encodeURIComponent(selected.code) + '/lessons' : null)
+  return <section className="pronunciation-page">
+    <h1>Góc học</h1><p className="lede">Các bộ học và bài học tiếng Hàn của bạn.</p>
+    <nav className="study-room-nav" aria-label="Nội dung góc học">{tabs.map(([id,label]) => <button key={id} className={section === id ? 'selected' : ''} aria-pressed={section === id} onClick={() => { setSection(id); setSelected(null) }}>{label}</button>)}</nav>
+    <ApiStatus error={collections.error} retry={collections.retry} loading={!collections.data && !collections.error} empty={collections.data?.items.length === 0} />
+    <div className="study-room-lessons">{collections.data?.items.map(item => <button key={item.code} className="secondary" onClick={() => setSelected(item)}>{item.title}</button>)}</div>
+    {selected && <><h2>{selected.title}</h2><ApiStatus error={lessons.error} retry={lessons.retry} loading={!lessons.data && !lessons.error} empty={lessons.data?.items.length === 0} />
+      <div className="study-room-lessons">{lessons.data?.items.map(item => <Panel key={item.code} className="study-room-lesson"><h3>{item.title}</h3><p>{item.learnedCount}/{item.wordCount} mục đã học</p></Panel>)}</div></>}
+  </section>
 }

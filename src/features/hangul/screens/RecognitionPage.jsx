@@ -1,98 +1,50 @@
 import { useState } from 'react'
-import { LinkButton, Panel } from '../../../shared/components/UI.jsx'
+import { Panel } from '../../../shared/components/UI.jsx'
+import ApiStatus from '../../../shared/components/ApiStatus.jsx'
+import { useApiData } from '../../../shared/services/useApiData.js'
+import { getCatalogSession } from '../../content-catalog/api/catalogApi.js'
+import { accountRequest } from '../../auth/api/accountAuthApi.js'
 import './recognition.css'
 
-const modes = [
-  { id: 'meaning', icon: '◉', title: 'Nhìn chữ → chọn nghĩa', description: 'Nhìn chữ Hangeul và chọn đáp án đúng.' },
-  { id: 'sound', icon: '♪', title: 'Nghe → chọn chữ', description: 'Nghe phát âm và chọn chữ tương ứng.' },
-]
-
-const questionSizes = [5, 10, 20]
-
-// Temporary UI data. Replace this source with recognitionApi when BE is ready.
-const demoQuestions = [
-  { character: '한', sound: '한', answers: ['Một', 'Nước', 'Học', 'Nhà'], correct: 'Một' },
-  { character: '가', sound: '가', answers: ['Đi', 'Ăn', 'Ngủ', 'Uống'], correct: 'Đi' },
-  { character: '나', sound: '나', answers: ['Tôi', 'Bạn', 'Sách', 'Trường'], correct: 'Tôi' },
-  { character: '물', sound: '물', answers: ['Cơm', 'Nước', 'Lửa', 'Gió'], correct: 'Nước' },
-  { character: '집', sound: '집', answers: ['Nhà', 'Cây', 'Hoa', 'Ngày'], correct: 'Nhà' },
-]
-
 export default function RecognitionPage() {
-  const [mode, setMode] = useState('meaning')
-  const [questionCount, setQuestionCount] = useState(10)
-  const [started, setStarted] = useState(false)
-
-  return <section className="recognition-page">
-    <div className="recognition-heading">
-      <div>
-        <p className="eyebrow">HANGUL · LUYỆN NHẬN DIỆN</p>
-        <h1>Nhận diện</h1>
-        <p className="lede">Nhìn chữ chọn nghĩa hoặc nghe âm thanh rồi chọn chữ Hangeul phù hợp.</p>
-      </div>
-      <div className="recognition-summary" aria-label="Tóm tắt phiên ôn tập">
-        <p className="eyebrow">PHIÊN ÔN SẮP TỚI</p>
-        <strong>{questionCount} câu</strong>
-        <span>Chế độ: {mode === 'meaning' ? 'Nhìn chữ' : 'Nghe chữ'}</span>
-        <span>Dữ liệu sẽ được tải từ máy chủ</span>
-      </div>
-    </div>
-
-    {!started ? <>
-      <div className="recognition-mode-grid">
-        {modes.map(item => <button key={item.id} type="button" className={'recognition-mode' + (mode === item.id ? ' selected' : '')} aria-pressed={mode === item.id} onClick={() => setMode(item.id)}>
-          <span className="recognition-mode-icon" aria-hidden="true">{item.icon}</span>
-          <strong>{item.title}</strong>
-          <span>{item.description}</span>
-        </button>)}
-      </div>
-      <div className="recognition-controls">
-        <fieldset>
-          <legend>Số câu</legend>
-          {questionSizes.map(size => <button key={size} type="button" className={questionCount === size ? 'selected' : ''} aria-pressed={questionCount === size} onClick={() => setQuestionCount(size)}>{size}</button>)}
-        </fieldset>
-        <button type="button" onClick={() => setStarted(true)}>Bắt đầu <span aria-hidden="true">→</span></button>
-      </div>
-      <Panel className="recognition-empty"><h2>Dữ liệu mẫu đang được sử dụng</h2><p>Các câu hỏi hiện tại chỉ phục vụ dựng giao diện. Khi BE sẵn sàng, thay <code>demoQuestions</code> bằng dữ liệu từ API/database.</p><LinkButton to="/study" secondary>Về trang học</LinkButton></Panel>
-    </> : <RecognitionSession mode={mode} questionCount={questionCount} onExit={() => setStarted(false)} />}
-  </section>
-}
-
-function RecognitionSession({ mode, questionCount, onExit }) {
-  const questions = demoQuestions.slice(0, Math.min(questionCount, demoQuestions.length))
+  const config = useApiData('/api/v1/writing/recognition/config')
+  const [mode, setMode] = useState('MEANING')
+  const [count, setCount] = useState(10)
+  const [attempt, setAttempt] = useState(null)
+  const [answers, setAnswers] = useState({})
   const [index, setIndex] = useState(0)
-  const [selected, setSelected] = useState('')
-  const [score, setScore] = useState(0)
-  const question = questions[index]
-  const finished = index >= questions.length
-
-  function chooseAnswer(answer) {
-    if (selected) return
-    setSelected(answer)
-    if (answer === question.correct) setScore(value => value + 1)
-  }
-
-  function nextQuestion() {
-    setSelected('')
-    setIndex(value => value + 1)
-  }
-
-  return <Panel className="recognition-session">
-    <div className="recognition-session-top"><span>{finished ? 'Hoàn thành' : `Câu ${index + 1}/${questions.length}`}</span><span>Đúng {score}</span></div>
-    {finished ? <div className="recognition-session-placeholder">
-      <span className="recognition-placeholder-icon" aria-hidden="true">✓</span>
-      <h2>Hoàn thành phiên nhận diện</h2>
-      <p>Bạn trả lời đúng {score}/{questions.length} câu.</p>
-      <div className="actions"><button type="button" onClick={() => { setIndex(0); setScore(0); setSelected('') }}>Làm lại</button><button type="button" className="secondary" onClick={onExit}>Đổi thiết lập</button></div>
-    </div> : <>
-      <div className="recognition-question">
-        <span className="recognition-question-label">{mode === 'meaning' ? 'Nhìn chữ → chọn nghĩa' : 'Nghe → chọn chữ'}</span>
-        <strong lang="ko">{mode === 'meaning' ? question.character : question.sound}</strong>
-        {mode === 'sound' && <button type="button" className="secondary" onClick={() => window.speechSynthesis?.speak(new SpeechSynthesisUtterance(question.sound))}>♪ Nghe lại</button>}
-      </div>
-      <div className="recognition-answers">{question.answers.map(answer => <button key={answer} type="button" className={selected ? (answer === question.correct ? 'correct' : answer === selected ? 'incorrect' : '') : ''} onClick={() => chooseAnswer(answer)}>{answer}</button>)}</div>
-      {selected && <div className="recognition-feedback" role="status">{selected === question.correct ? 'Chính xác!' : `Đáp án đúng: ${question.correct}`}</div>}
-      <div className="recognition-session-actions"><button type="button" className="secondary" onClick={onExit}>← Quay lại</button>{selected && <button type="button" onClick={nextQuestion}>{index === questions.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo →'}</button>}</div>
+  const [result, setResult] = useState(null)
+  const [notice, setNotice] = useState('')
+  const [pending, setPending] = useState(false)
+  const question = attempt?.questions[index]
+  return <section className="recognition-page"><h1>Nhận diện</h1><p className="lede">Nhìn chữ chọn nghĩa · Nghe âm chọn chữ</p>
+    <ApiStatus error={config.error} retry={config.retry} loading={!config.data && !config.error} />
+    {notice && <p role="status">{notice}</p>}
+    {!attempt && config.data && <>
+      <div className="recognition-mode-grid">{config.data.modes.map(value => <button key={value} className={'recognition-mode' + (value === mode ? ' selected' : '')} aria-pressed={value === mode} onClick={() => setMode(value)}>{value === 'MEANING' ? 'Nhìn chữ → chọn nghĩa' : 'Nghe → chọn chữ'}</button>)}</div>
+      <div className="recognition-controls"><fieldset><legend>Số câu</legend>{config.data.questionCounts.map(value => <button key={value} aria-pressed={count === value} className={count === value ? 'selected' : ''} onClick={() => setCount(value)}>{value}</button>)}</fieldset>
+      <button disabled={pending} onClick={async () => {
+        setPending(true); setNotice('')
+        try { const session = await getCatalogSession(); const data = await accountRequest('/writing/recognition/sessions', session, 'POST', { mode, questionCount: count }); setAttempt({ ...data, session }); setAnswers({}); setIndex(0); setResult(null) }
+        catch(error) { setNotice(error.status === 409 ? 'Chưa đủ câu hỏi được công bố cho lựa chọn này.' : 'Không mở được phiên luyện.') }
+        finally { setPending(false) }
+      }}>{pending ? 'Đang tải…' : 'Bắt đầu'}</button></div>
     </>}
-  </Panel>
+    {attempt && !result && question && <Panel className="recognition-session">
+      <p>Câu {index + 1}/{attempt.questions.length}</p>
+      <div className="recognition-question">{attempt.mode === 'LISTENING'
+        ? question.audioUrl ? <audio controls src={question.audioUrl} /> : <p>Chưa có âm thanh mẫu.</p>
+        : <strong lang="ko">{question.prompt}</strong>}</div>
+      <div className="recognition-answers">{question.choices.map(choice => <button key={choice.id} aria-pressed={answers[question.id] === choice.id} onClick={() => setAnswers({ ...answers, [question.id]: choice.id })}>{choice.text}</button>)}</div>
+      <div className="recognition-session-actions"><button disabled={index === 0 || pending} className="secondary" onClick={() => setIndex(index - 1)}>Câu trước</button>
+        {index < attempt.questions.length - 1 ? <button disabled={!answers[question.id]} onClick={() => setIndex(index + 1)}>Câu tiếp</button>
+          : <button disabled={pending || Object.keys(answers).length !== attempt.questions.length} onClick={async () => {
+            setPending(true)
+            try { setResult(await accountRequest('/writing/recognition/sessions/' + attempt.id + '/submission', attempt.session, 'PUT', { answers: Object.entries(answers).map(([questionId,choiceId]) => ({ questionId, choiceId })) })) }
+            catch { setNotice('Không nộp được bài. Bạn có thể thử lại.') }
+            finally { setPending(false) }
+          }}>Nộp bài</button>}</div>
+    </Panel>}
+    {result && <Panel><h2>Kết quả: {result.correct}/{result.total} câu đúng</h2>{result.feedback.map(item => <p key={item.questionId}>{item.explanation}</p>)}<button onClick={() => { setAttempt(null); setResult(null) }}>Phiên mới</button></Panel>}
+  </section>
 }
