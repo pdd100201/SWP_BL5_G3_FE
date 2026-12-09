@@ -99,8 +99,9 @@ function Reading({ onComplete }) {
     <Panel>
       <form onSubmit={event => {
         event.preventDefault()
+        if (!answer) return
         setChecked(true)
-        if (answer === 'library') onComplete()
+        onComplete()
       }}>
         <fieldset className="options">
           <legend>Người viết đọc sách ở đâu?</legend>
@@ -108,7 +109,7 @@ function Reading({ onComplete }) {
             <label key={value}><input type="radio" name="reading-answer" checked={value === answer} onChange={() => { setAnswer(value); setChecked(false) }} />{label}</label>)}
         </fieldset>
         <button disabled={!answer}>Kiểm tra đáp án</button>
-        {checked && <p role="status">{answer === 'library' ? 'Đúng. Bạn đã hoàn thành bài.' : 'Hãy đọc lại câu thứ hai và thử lại.'}</p>}
+        {checked && <p role="status">{answer === 'library' ? 'Đúng. Bạn đã hoàn thành bài.' : 'Chưa đúng. Bạn đã hoàn thành bài và có thể đọc lại câu thứ hai để thử lại.'}</p>}
       </form>
     </Panel>
   </div>
