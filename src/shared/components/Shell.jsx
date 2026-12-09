@@ -1,4 +1,5 @@
 import { modules } from '../../features/learning/modules.js'
+import { LinkButton } from './UI.jsx'
 
 const roles = { learner: 'Learner', expert: 'Expert', manager: 'Manager', admin: 'Admin' }
 
@@ -34,7 +35,8 @@ export default function Shell({ path, role, setRole, children }) {
               {Object.entries(roles).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
             </select>
           </label>}
-          <a href="#/account">Tài khoản</a>
+          <LinkButton to="/login" secondary>Đăng nhập</LinkButton>
+          <LinkButton to="/register">Đăng ký</LinkButton>
         </div>
       </header>
       <main id="content" tabIndex={-1} className="content">{children}</main>

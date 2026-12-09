@@ -33,6 +33,8 @@ API kiểm tra kết nối trả lỗi: hiển thị thông báo có thể thử
 
 ## Nghiệm thu
 
+- AC-07: Given trang học, When chọn Đăng nhập hoặc Đăng ký trên đầu trang, Then mở đúng biểu mẫu xem trước. Khi API xác thực chưa được triển khai, biểu mẫu không nhận hoặc gửi thông tin.
+
 - AC-01 (FR-01/02): Given app chạy, When mở trang chủ và bốn thư viện, Then layout và nội dung đúng mô-đun; reload URL không mất route.
 - AC-02 (FR-03/04): Given dev demo, When đổi Expert/Manager và vào khu quản lý, Then hành động theo vai trò; production build không cấp vai trò demo.
 - AC-03 (FR-07): Given Draft, When Expert gửi rồi Manager trả thiếu lý do, Then bị chặn; có lý do thì Changes Requested; sửa/gửi lại/duyệt thành Published. Kiểm tra state transition bằng test thuần.

@@ -3,6 +3,7 @@ import HangulWritingPage from '../features/hangul/screens/HangulWritingPage.jsx'
 import { useState, useSyncExternalStore } from 'react'
 import Home from '../features/home/screens/HomePage.jsx'
 import Account from '../features/home/screens/Account.jsx'
+import AuthPage from '../features/auth/screens/AuthPage.jsx'
 import Learn from '../features/learning/Learn.jsx'
 import { modules } from '../features/learning/modules.js'
 import Workspace from '../features/workspace/Workspace.jsx'
@@ -52,6 +53,7 @@ export default function AppRoutes() {
 
   if (path === '/') screen = <Home progress={progress} />
   else if (path === '/account') screen = <Account />
+  else if (path === '/login' || path === '/register') screen = <AuthPage key={path} register={path === '/register'} />
   else if (path === '/progress') screen = <Progress progress={progress} />
   else if (learnModule) screen = <Learn key={path} module={learnModule} lesson={Boolean(learn[2])} saved={progress[learnModule.id]} onSave={data => {
     saveProgress({ ...progress, [learnModule.id]: progress[learnModule.id]?.complete ? progress[learnModule.id] : data })
