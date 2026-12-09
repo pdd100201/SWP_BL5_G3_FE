@@ -9,7 +9,7 @@ const vowels = [
   { text: 'ㅜ', sound: '우', word: '우유', meaning: 'Sữa', note: 'Nét ngang từ trái sang phải, rồi nét dọc ngắn từ trên xuống.', paths: ['M55 120 L245 120', 'M150 120 L150 215'] },
 ]
 
-export default function HangulPracticePage() {
+export default function HangulPracticePage({ settings, onPracticed }) {
   const [index, setIndex] = useState(0)
   const [mode, setMode] = useState('guided')
   const [hint, setHint] = useState(false)
@@ -67,18 +67,18 @@ export default function HangulPracticePage() {
         <hr />
         <h2>Từ ví dụ</h2>
         <p className="hangul-word" lang="ko">{item.word}</p><p>{item.meaning}</p>
-        <h2>Cách viết</h2><p>{item.note}</p>
+        {settings.hints && <><h2>Cách viết</h2><p>{item.note}</p></>}
       </aside>
       <div className="panel hangul-pad">
         <div className="hangul-pad-heading"><span>{index + 1}/{vowels.length} chữ mẫu</span><span>{mode === 'guided' ? 'Theo mẫu' : 'Nhớ rồi viết'}</span></div>
-        <StrokeCanvas key={index + mode + hint} template={template} />
+        <StrokeCanvas key={index + mode + hint} template={template} settings={settings} onPracticed={() => onPracticed(item.text)} />
         {mode === 'memory' && <button type="button" className="secondary" onClick={() => setHint(!hint)}>{hint ? 'Ẩn gợi ý' : 'Xem gợi ý'}</button>}
         <div className="hangul-step-actions"><button type="button" className="secondary" disabled={index === 0} onClick={() => choose(index - 1)}>← Chữ trước</button><button type="button" onClick={() => choose((index + 1) % vowels.length)}>{index === vowels.length - 1 ? 'Luyện lại từ đầu' : 'Chữ tiếp theo →'}</button></div>
       </div>
-      <aside className="hangul-help">
+      {settings.hints && <aside className="hangul-help">
         <div className="panel"><p className="eyebrow">THỨ TỰ NÉT</p><h2>{item.paths.length} nét viết</h2><ol>{item.paths.map((path, i) => <li key={path}><svg viewBox="0 0 300 300" aria-label={'Nét ' + (i + 1)}><path d={path} /></svg><span>Nét {i + 1}</span></li>)}</ol></div>
         <div className="panel"><h2>Mẹo nhỏ</h2><p>Viết từ trên xuống, từ trái sang phải. Giữ nét chậm và đều trước khi tăng tốc.</p><p>Đây là vùng tập viết trên trình duyệt. Chức năng chấm nét và lưu kết quả sẽ có khi API sẵn sàng.</p></div>
-      </aside>
+      </aside>}
     </div>
   </section>
 }

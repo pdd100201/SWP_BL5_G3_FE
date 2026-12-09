@@ -1,0 +1,19 @@
+.workspace-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.workspace-filters button[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+}
+
+.workspace-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.workspace-card .button { margin-top: auto; }

@@ -3,7 +3,7 @@ import { getHangulStrokes } from '../api/hangulApi.js'
 import StrokeCanvas from '../components/StrokeCanvas.jsx'
 import './hangul.css'
 
-export default function HangulWritingPage({ code }) {
+export default function HangulWritingPage({ code, settings, onPracticed }) {
   const [template, setTemplate] = useState(null)
   const [error, setError] = useState(false)
 
@@ -25,7 +25,7 @@ export default function HangulWritingPage({ code }) {
       <h1>Luyện viết Hangul</h1>
       {error && <p role="alert">Không tải được mẫu nét của mục này.</p>}
       {!error && !template && <p role="status">Đang tải mẫu nét…</p>}
-      {template && <StrokeCanvas template={template} />}
+      {template && <StrokeCanvas template={template} settings={settings} onPracticed={() => onPracticed(code)} />}
     </main>
   )
 }

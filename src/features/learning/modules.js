@@ -5,12 +5,6 @@ export const modules = [
   { id: 'shadowing', mark: '말', name: 'Video Shadowing', category: 'NGHE NÓI', title: 'Chào hỏi lần đầu', description: 'Nghe từng câu, đọc phụ đề và nhắc lại theo mẫu.', color: 'mist' },
 ]
 
-export const shadowingLines = [
-  ['안녕하세요.', 'Xin chào.'],
-  ['저는 민수입니다.', 'Tôi là Minsu.'],
-  ['만나서 반갑습니다.', 'Rất vui được gặp bạn.'],
-]
-
 export const topikQuestions = [
   { section: 'Nghe', audio: '학교에 가요.', prompt: 'Nghe câu mẫu và chọn địa điểm.', options: ['Nhà', 'Trường học', 'Thư viện'], correct: 1 },
   { section: 'Đọc', korean: '저는 책을 읽어요.', prompt: 'Người nói đang làm gì?', options: ['Đọc sách', 'Mua sách', 'Viết thư'], correct: 0 },

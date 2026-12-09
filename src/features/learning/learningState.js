@@ -15,7 +15,7 @@ export function initialDraft(title) {
 
 export function changeDraft(entry, role, action, values = {}) {
   const editable = entry.status === 'draft' || entry.status === 'changes'
-  if (role === 'expert' && editable && action === 'save') {
+  if (role === 'expert' && editable && action === 'save' && values.title?.trim()) {
     return { ...entry, title: values.title.trim(), description: values.description.trim() }
   }
   if (role === 'expert' && editable && action === 'submit' && values.title?.trim() && values.description?.trim()) {

@@ -1,10 +1,15 @@
 import { useState } from 'react'
-import { modules } from '../../learning/modules.js'
+import { modules as learningModules } from '../../learning/modules.js'
+import { avatars } from '../../settings/settings.js'
 import { LinkButton, Panel } from '../../../shared/components/UI.jsx'
 import './Home.css'
 
-export default function Home({ progress }) {
+export default function Home({ progress, settings, lettersToday, published }) {
   const [query, setQuery] = useState('')
+  const modules = learningModules.map(module => {
+    const entry = published?.[module.id]
+    return entry?.status === 'published' ? { ...module, title: entry.title, description: entry.description, published: true } : module
+  })
   const completed = modules.filter(module => progress[module.id]?.complete).length
   const next = modules.find(module => !progress[module.id]?.complete) ?? modules[0]
   const [now] = useState(() => new Date())
@@ -16,9 +21,9 @@ export default function Home({ progress }) {
   return <div className="study-home">
     <header className="study-welcome">
       <p className="eyebrow">HÔM NAY CÙNG DAMI</p>
-      <h1>{greeting}, <span>bạn ơi.</span></h1>
+      <h1>{settings.companion && <span aria-hidden="true">{avatars[settings.avatar]} </span>}{greeting}, <span>{settings.name || 'bạn ơi'}.</span></h1>
       <p>{now.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' })} · Mỗi lần luyện tập là một bước tiến.</p>
-      <div className="study-summary"><span>{completed}/{modules.length} bài mẫu hoàn thành</span><a href="#/progress">Xem tiến độ →</a></div>
+      <div className="study-summary"><span>{completed}/{modules.length} bài mẫu hoàn thành</span><span>{lettersToday}/{settings.goal} chữ Hangul hôm nay</span><a href="#/progress">Xem tiến độ →</a></div>
     </header>
 
     <div className="study-opening">
@@ -45,7 +50,7 @@ export default function Home({ progress }) {
         {visible.map(module => <a className="module-link" key={module.id} href={'#/learn/' + module.id}>
           <Panel className="module-card">
             <span className={'module-icon ' + module.color} lang={module.id === 'topik' ? undefined : 'ko'}>{module.mark}</span>
-            <div><p className="eyebrow">{module.category}</p><h3>{module.name}</h3><p>{module.title}</p><span className={'badge' + (progress[module.id]?.complete ? ' success' : '')}>{progress[module.id]?.complete ? 'Đã hoàn thành' : progress[module.id]?.step ? 'Đang học' : 'Chưa bắt đầu'}</span></div>
+            <div><p className="eyebrow">{module.category}</p><h3>{module.name}</h3><p>{module.title}</p>{module.published && <p>{module.description}</p>}<span className={'badge' + (progress[module.id]?.complete ? ' success' : '')}>{progress[module.id]?.complete ? 'Đã hoàn thành' : progress[module.id]?.step ? 'Đang học' : 'Chưa bắt đầu'}</span></div>
             <span className="module-arrow" aria-hidden="true">↗</span>
           </Panel>
         </a>)}

@@ -7,6 +7,7 @@ test('only an Expert submits and only a Manager reviews submitted content', () =
   const draft = initialDraft('Tên bài')
   const form = { title: 'Bài Hangul', description: 'Luyện viết ㅏ' }
   assert.equal(changeDraft(draft, 'manager', 'approve'), draft)
+  assert.equal(changeDraft(draft, 'expert', 'save', { ...form, title: ' ' }), draft)
   assert.equal(changeDraft(draft, 'expert', 'submit', { ...form, description: ' ' }), draft)
   const pending = changeDraft(draft, 'expert', 'submit', form)
   assert.equal(pending.status, 'pending')

@@ -44,6 +44,84 @@ API kiểm tra kết nối trả lỗi: hiển thị thông báo có thể thử
 
 Kiểm tra bằng `npm run build`, `npm run lint`, `npm test` và kiểm tra trình duyệt các màn đại diện.
 
+## Thư viện tài liệu tiếng Hàn
+
+- FR-11: WHEN người dùng chọn Thư viện hoặc mở `#/library`, frontend SHALL hiển thị danh mục tài liệu và bài học Dami. Mỗi thẻ có chủ đề, tên, mô tả và liên kết tới màn học tương ứng.
+- FR-12: WHEN người dùng nhập từ khóa, frontend SHALL lọc theo tên, mô tả hoặc chủ đề, hỗ trợ tìm tiếng Việt có dấu và không dấu. IF không có kết quả, frontend SHALL hiển thị thông báo.
+- AC-08 (FR-11): Given trang học, When chọn Thư viện, Then menu đánh dấu trang hiện tại, lưới co theo màn hình và các thẻ mở đúng màn tương ứng.
+- AC-09 (FR-12): Given danh mục, When tìm `mot ngay`, Then thấy thẻ “Một ngày ở thư viện”. Khi tìm từ khóa không tồn tại, thông báo không có kết quả xuất hiện. Xóa từ khóa khôi phục danh mục.
+
+Danh mục sử dụng các màn học có sẵn trong frontend. Việc quản lý và đồng bộ tài liệu từ máy chủ nằm ngoài phạm vi màn này.
+
+## Kênh & Podcast
+
+- FR-13 — WHEN người dùng mở `#/podcasts`, frontend SHALL hiển thị danh mục mẫu với tên kênh, nội dung, nền tảng và liên kết gốc.
+- FR-14 — WHEN người dùng tìm kiếm hoặc đổi thứ tự, frontend SHALL lọc theo nội dung bằng từ khóa có dấu hoặc không dấu và sắp xếp theo lựa chọn. IF danh sách trống, frontend SHALL báo không có kết quả.
+- FR-15 — WHEN người dùng chọn sao chép, frontend SHALL chép liên kết gốc và báo kết quả. IF trình duyệt từ chối, frontend SHALL hiển thị liên kết cho người dùng tự sao chép.
+- AC-10 (FR-13/14) — Given danh mục, When tìm `giao vien` hoặc chọn tên kênh A–Z, Then danh sách hiển thị đúng tập hoặc đúng thứ tự. Kiểm tra qua `podcasts.test.js`.
+- AC-11 (FR-15) — Given một thẻ, When bấm sao chép, Then liên kết được đưa vào clipboard hoặc hiển thị để sao chép thủ công. Kiểm tra qua trình duyệt.
+
+Danh mục nằm trong frontend. Người dùng mở video hoặc podcast tại nền tảng phát hành. Việc đăng video và đồng bộ danh mục nằm ngoài phạm vi.
+
+## Shadowing cộng đồng và video
+
+- FR-16 — WHEN người dùng chọn bài mẫu từ Shadowing video hoặc Shadowing cộng đồng, frontend SHALL mở trình phát YouTube trong Dami và hiển thị các mốc luyện đã chọn từ video nguồn.
+- FR-17 — WHEN người dùng chọn hoặc phát lại câu, trình phát SHALL tua tới mốc của câu. WHILE video chạy, frontend SHALL cập nhật mốc hiện tại theo thời gian trình phát và cho phép ẩn phiên âm hoặc bản dịch.
+- FR-18 — IF trình phát nhúng gặp lỗi, frontend SHALL hiển thị liên kết gốc và liên kết tới từng mốc trên YouTube.
+- FR-19 — WHEN người dùng tải lời luyện, frontend SHALL cung cấp tệp văn bản gồm mốc thời gian, Hangul, phiên âm và nghĩa. WHEN người dùng đánh dấu đã luyện xong, frontend SHALL ghi nhận qua tiến độ phiên có sẵn.
+- AC-12 (FR-16/17) — Given bài mẫu, When bấm mốc 1:56, Then video tua tới phần chào hỏi thứ hai và danh sách đánh dấu đúng mốc. Kiểm tra mốc bằng `lesson.test.js` và thao tác phát trên trình duyệt.
+- AC-13 (FR-18/19) — Given trang luyện, When nhúng thất bại hoặc người dùng tải lời luyện, Then liên kết theo mốc vẫn sử dụng được hoặc tệp văn bản được tải theo thao tác tương ứng.
+
+Danh sách cộng đồng dùng bài mẫu cố định. Người dùng luyện nói theo video nguồn. Đăng bài và thu âm nằm ngoài phạm vi.
+
+## Sách bản quyền
+
+- FR-20 — WHEN người học mở `#/books`, frontend SHALL hiển thị danh mục sách tiếng Hàn với tên sách, đơn vị phát hành, nhà bán và liên kết đến trang sản phẩm.
+- FR-21 — WHEN người học nhập từ khóa, frontend SHALL lọc theo tên sách, đơn vị phát hành hoặc nhà bán, hỗ trợ tiếng Việt có dấu và không dấu. IF không có kết quả, frontend SHALL hiển thị thông báo.
+- AC-14 (FR-20/21) — Given danh mục, When tìm `so cap 1` hoặc `FAHASA`, Then danh sách chỉ hiện các thẻ phù hợp. Kiểm tra bằng `books.test.js`. Khi chọn liên kết, trang của nhà bán mở trong tab mới.
+
+Danh mục mẫu dùng liên kết trực tiếp. Giá và giao dịch thuộc trang của nhà bán.
+
+## Cài đặt Dami
+
+- FR-22 — WHEN người học mở `#/settings`, frontend SHALL hiển thị tùy chọn hồ sơ, học tập, âm thanh, hiển thị và phiên bản ứng dụng. Hồ sơ lưu khi người học chọn Lưu hồ sơ. Các tùy chọn khác áp dụng khi thay đổi.
+- FR-23 — WHEN thay đổi hồ sơ hoặc tùy chọn, frontend SHALL lưu vào trình duyệt và áp dụng vào trang học, luyện viết, TOPIK hoặc giao diện tương ứng. IF trình duyệt từ chối ghi, frontend SHALL báo thay đổi chỉ có hiệu lực khi ứng dụng mở.
+- FR-24 — WHEN người học vẽ một nét trên bảng Hangul, frontend SHALL ghi nhận chữ hoặc mã mục đã luyện tối đa một lần theo ngày của thiết bị. Phản hồi âm thanh và rung phụ thuộc tùy chọn và hỗ trợ của thiết bị.
+- FR-25 — WHEN người học chọn Xuất JSON, frontend SHALL tải cài đặt và tiến độ bài mẫu có trong ứng dụng.
+- AC-15 (FR-22/23/25) — Given màn cài đặt, When người học lưu hồ sơ, đổi cỡ chữ, tải lại trang hoặc xuất dữ liệu, Then giao diện dùng giá trị đã lưu và xuất tệp JSON.
+- AC-16 (FR-24) — Given một ngày luyện viết, When vẽ nhiều nét trên cùng một chữ hoặc sang ngày mới, Then chữ chỉ được tính một lần trong ngày và bộ đếm ngày mới bắt đầu lại. Kiểm tra bằng `settings.test.js`.
+
+Cài đặt và hồ sơ lưu cục bộ. Đồng bộ hồ sơ, xuất dữ liệu máy chủ và xóa tài khoản nằm ngoài phạm vi.
+
+## Blog
+
+- FR-26 — WHEN người học mở `#/blog`, frontend SHALL hiển thị bài mẫu và đi tới nội dung đầy đủ qua liên kết Đọc tiếp. IF mã bài không tồn tại, frontend SHALL báo không tìm thấy và cho quay lại Blog.
+- FR-27 — WHEN người học tìm sách hoặc chọn gợi ý từ Blog, frontend SHALL mở mục Sách bản quyền với từ khóa tương ứng.
+- AC-17 (FR-26) — Given danh sách Blog, When chọn bài Hangul rồi tải lại URL, Then bài đầy đủ và liên kết luyện viết vẫn xuất hiện. Kiểm tra mã bài hợp lệ và mã không tồn tại.
+- AC-18 (FR-27) — Given Blog, When chọn gợi ý Sách đọc cho người mới, Then mục Sách bản quyền hiển thị bộ lọc Easy Korean Reading và sách tương ứng.
+
+Nội dung bài viết được lưu trong frontend. Soạn, duyệt và xuất bản bài viết qua máy chủ nằm ngoài phạm vi.
+
+## Gia sư & Lớp học
+
+- FR-28 — WHEN người học mở `#/tutors`, frontend SHALL hiển thị số liệu và danh mục hồ sơ mẫu, có thể xem nội dung và hình thức lớp.
+- FR-29 — WHEN người học tìm kiếm hoặc chọn khu vực và chuyên môn, frontend SHALL giao các điều kiện lọc. IF không có kết quả, frontend SHALL báo trạng thái trống và cho xóa bộ lọc.
+- FR-30 — WHEN người dùng lưu biểu mẫu gia sư với tên và giới thiệu hợp lệ, frontend SHALL lưu bản nháp trong phiên và cho mở lại từ biểu mẫu. IF trường bắt buộc trống hoặc chỉ có khoảng trắng, frontend SHALL báo lỗi.
+- AC-19 (FR-28/29) — Given danh mục mẫu, When chọn Online và Giao tiếp rồi tìm `tieng han`, Then hiển thị hồ sơ Thảo Linh. Kiểm tra bằng `tutors.test.js`.
+- AC-20 (FR-30) — Given biểu mẫu gia sư, When lưu rồi quay lại trong cùng phiên, Then biểu mẫu điền dữ liệu đã lưu. Khi nhập tên chỉ chứa khoảng trắng, biểu mẫu hiển thị lỗi.
+
+Hồ sơ và lớp học là dữ liệu minh họa. Gửi hồ sơ, xác minh chứng chỉ, liên hệ gia sư và đặt lớp nằm ngoài phạm vi.
+
+## Không gian quản lý theo vai trò
+
+- FR-31 — WHEN chọn vai trò demo trong dev, frontend SHALL chuyển Student, Expert, Manager và Admin lần lượt tới `#/study`, `#/workspace`, `#/review` và `#/accounts` và hiển thị menu tương ứng. Vai trò demo được nhớ trong phiên.
+- FR-32 — WHEN Admin thay đổi quyền một mô-đun mẫu, frontend SHALL cập nhật danh sách và kiểm tra quyền cả ở URL chi tiết. Bản production SHALL chặn các màn demo bất kể giá trị trong sessionStorage.
+- FR-33 — WHEN Expert mở danh sách, frontend SHALL hiển thị nội dung các mô-đun được giao và cho xem trước khi gửi. WHEN Manager mở màn kiểm duyệt, frontend SHALL mặc định hiển thị bản chờ duyệt, có bộ lọc trạng thái. Sau khi duyệt, tiêu đề và nội dung đã duyệt SHALL xuất hiện trên thẻ bài tương ứng ở trang Student trong cùng phiên dev.
+- AC-21 (FR-31/32) — Given dev demo, When đổi sang Manager hoặc Admin, Then mở màn tương ứng. Khi Admin thu hồi Hangul khỏi Expert, mô-đun biến mất khỏi danh sách Expert và URL chi tiết bị chặn. Kiểm tra quyền bằng `demoRoles.test.js`.
+- AC-22 (FR-33) — Given Expert đã gửi một bài, When đổi sang Manager và duyệt, Then bài rời hàng chờ và nội dung đã duyệt xuất hiện trên trang Student. Kiểm tra chuyển trạng thái bằng `learningState.test.js`.
+
+Các thao tác quản lý ở đây áp dụng cho tài khoản, nội dung và quyền mẫu trong phiên dev.
+
 ## Ngoài phạm vi
 
 Triển khai 85 màn hoàn chỉnh, xác thực/duyệt thật phía server, phân tích nét viết, chấm phát âm AI, phát video có bản quyền, nhập CSV/subtitle thực tế, gửi email và ghi dữ liệu production.

@@ -1,10 +1,9 @@
 import { LinkButton } from './UI.jsx'
-
-const roles = { learner: 'Learner', expert: 'Expert', manager: 'Manager', admin: 'Admin' }
+import { demoRoles } from '../services/demoRoles.js'
 
 export default function Shell({ path, role, setRole, children }) {
-  const groups = [
-    { title: '', items: [['/study', 'Trang chính', '⌂']] },
+  const studentGroups = [
+    { title: '', items: [['/study', 'Trang chính', '⌂'], ['/settings', 'Cài đặt', '⚙']] },
     { title: 'LUYỆN TẬP & THI CỬ', items: [
       ['/practise', 'Luyện viết Hangul', '✎'],
       ['/recognize', 'Nhận diện', '◎'],
@@ -20,16 +19,24 @@ export default function Shell({ path, role, setRole, children }) {
       [null, 'Game Box', '⊞'],
     ] },
     { title: 'TÀI NGUYÊN & CỘNG ĐỒNG', items: [
-      [null, 'Thư viện', '▥'],
-      [null, 'Kênh & Podcast', '♫'],
-      [null, 'Shadowing cộng đồng', '♧'],
-      [null, 'Gia sư & Lớp học', '♙'],
+      ['/library', 'Thư viện', '▥'],
+      ['/podcasts', 'Kênh & Podcast', '♫'],
+      ['/community-shadowing', 'Shadowing cộng đồng', '♧'],
+      ['/tutors', 'Gia sư & Lớp học', '♙'],
       [null, 'Chế độ lớp học', '⚑'],
-      [null, 'Sách bản quyền', '▧'],
+      ['/books', 'Sách bản quyền', '▧'],
+      ['/blog', 'Blog', '▤'],
     ] },
   ]
-  if (role === 'expert' || role === 'manager') groups.push({ title: 'QUẢN LÝ', items: [['/workspace', 'Quản lý nội dung', '▤']] })
-  if (role === 'admin') groups.push({ title: 'QUẢN TRỊ', items: [['/accounts', 'Quản lý tài khoản', '▤']] })
+  const managementItems = {
+    expert: ['/workspace', 'Nội dung của tôi', '✎'],
+    manager: ['/review', 'Kiểm duyệt nội dung', '▤'],
+    admin: ['/accounts', 'Tài khoản & phân quyền', '⚑'],
+  }
+  const groups = role === 'learner' ? studentGroups : [
+    { title: demoRoles[role].label.toUpperCase(), items: [managementItems[role]] },
+    { title: '', items: [['/study', 'Xem trang học', '⌂'], ['/settings', 'Cài đặt', '⚙']] },
+  ]
 
   return <div className="shell">
     <a href="#content" className="skip-link" onClick={event => {
@@ -52,11 +59,11 @@ export default function Shell({ path, role, setRole, children }) {
     </aside>
     <div className="shell-body">
       <header className="topbar">
-        <span className="eyebrow">KHÔNG GIAN HỌC</span>
+        <span className="eyebrow">{role === 'learner' ? 'KHÔNG GIAN HỌC' : 'KHÔNG GIAN ' + demoRoles[role].label.toUpperCase()}</span>
         <div className="top-actions">
           {import.meta.env.DEV && <label className="role-select">Vai trò demo
             <select value={role} onChange={event => setRole(event.target.value)}>
-              {Object.entries(roles).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+              {Object.entries(demoRoles).map(([key, { label }]) => <option value={key} key={key}>{label}</option>)}
             </select>
           </label>}
           <LinkButton to="/login" secondary>Đăng nhập</LinkButton>

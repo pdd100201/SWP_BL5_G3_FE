@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { LinkButton, Page, Panel } from '../../shared/components/UI.jsx'
 import { useDemoSession } from '../../shared/services/session.js'
-import { shadowingLines, topikQuestions } from './modules.js'
+import { topikQuestions } from './modules.js'
 import { finishTopik } from './learningState.js'
 
 function Listen({ phrase }) {
@@ -178,32 +178,6 @@ function TopikTimeout({ expired, onSubmit }) {
   return null
 }
 
-function Shadowing({ onSave, saved }) {
-  const [index, setIndex] = useState(saved?.complete ? 0 : (saved?.step ?? 0))
-  const [phrase, meaning] = shadowingLines[index]
-  function advance() {
-    const next = index + 1
-    const complete = next === shadowingLines.length
-    onSave({ complete, step: complete ? 0 : next })
-    if (!complete) setIndex(next)
-  }
-
-  return <div className="practice-grid">
-    <Panel className="subtitle-panel">
-      <p>Câu {index + 1}/{shadowingLines.length}</p>
-      <p className="korean-text" lang="ko">{phrase}</p>
-      <p>{meaning}</p>
-    </Panel>
-    <Panel>
-      <h2>Nghe và nhắc lại</h2>
-      <p>Nghe câu mẫu, nhìn phụ đề và nhắc lại thành tiếng.</p>
-      <Listen key={phrase} phrase={phrase} />
-      <p>Màn mẫu dùng phụ đề và giọng đọc của thiết bị.</p>
-      <button onClick={advance}>{index === shadowingLines.length - 1 ? 'Hoàn thành bài' : 'Đã nhắc lại, sang câu tiếp'}</button>
-    </Panel>
-  </div>
-}
-
 export default function Learn({ module, lesson, saved, onSave }) {
   const complete = () => onSave({ complete: true })
   return <Page category={module.category} title={lesson ? module.title : module.name} description={module.description}>
@@ -220,7 +194,6 @@ export default function Learn({ module, lesson, saved, onSave }) {
       {module.id === 'hangul' && <Hangul onComplete={complete} />}
       {module.id === 'reading' && <Reading onComplete={complete} />}
       {module.id === 'topik' && <Topik onComplete={complete} />}
-      {module.id === 'shadowing' && <Shadowing saved={saved} onSave={onSave} />}
     </>}
   </Page>
 }

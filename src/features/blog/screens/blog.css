@@ -1,0 +1,120 @@
+.blog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.blog-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 20px;
+}
+
+.blog-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 22px);
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  padding: 16px;
+  color: var(--accent);
+  background-color: #efe9d9;
+  background-image: linear-gradient(#315d4920 1px, transparent 1px),
+    linear-gradient(90deg, #315d4920 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.blog-card:nth-child(even) .blog-cover {
+  background-color: #e3eee5;
+}
+
+.blog-cover span {
+  display: grid;
+  place-items: center;
+  min-width: 1.8em;
+  padding: .24em;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: clamp(1.35rem, 3.5vw, 2.85rem);
+  font-weight: 700;
+  box-shadow: 0 4px 0 #315d4920;
+}
+
+.blog-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 20px;
+}
+
+.blog-card-content a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: auto;
+  font-weight: 650;
+}
+
+.blog-article {
+  max-width: 68ch;
+  margin-top: 24px;
+}
+
+.blog-article section {
+  margin-block: 24px;
+}
+
+.blog-books {
+  margin-top: 32px;
+}
+
+.blog-books label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.blog-books form > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.blog-books input[type='search'] {
+  border-radius: 999px;
+  padding-inline: 16px;
+}
+
+.blog-books ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+}
+
+.blog-books li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.blog-books li a:hover {
+  border-color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .blog-grid, .blog-books form > div { grid-template-columns: minmax(0, 1fr); }
+}

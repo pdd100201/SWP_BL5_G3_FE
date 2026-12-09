@@ -34,6 +34,15 @@
   width: min(100%, 20rem);
   margin: 1.5rem auto 0.75rem;
   outline: 1px solid var(--border);
+  --grid-axes: linear-gradient(to right, transparent 49.7%, #e5dec9 50%, transparent 50.3%),
+    linear-gradient(to bottom, transparent 49.7%, #e5dec9 50%, transparent 50.3%);
+  background: #fffdf4 var(--grid-axes);
+}
+
+.stroke-board[data-grid='diagonal'] {
+  background-image: var(--grid-axes),
+    linear-gradient(45deg, transparent 49.7%, #e5dec9 50%, transparent 50.3%),
+    linear-gradient(-45deg, transparent 49.7%, #e5dec9 50%, transparent 50.3%);
 }
 
 .stroke-board svg {
@@ -66,7 +75,6 @@
 .hangul-word { font-size: 1.8rem; }
 .hangul-pad { text-align: center; }
 .hangul-pad-heading { font-size: .75rem; color: var(--muted); }
-.hangul-pad .stroke-board { background-color: #fffdf4; background-image: linear-gradient(to right, transparent 49.7%, #e5dec9 50%, transparent 50.3%), linear-gradient(to bottom, transparent 49.7%, #e5dec9 50%, transparent 50.3%); }
 .hangul-pad .stroke-board svg { aspect-ratio: 1; }
 .hangul-step-actions { margin-top: 20px; }
 .hangul-step-actions button { font-size: .8rem; }

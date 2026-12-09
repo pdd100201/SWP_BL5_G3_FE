@@ -22,8 +22,8 @@ const demoSets = {
   ],
 }
 
-export default function TopikPage() {
-  const [level, setLevel] = useState('TOPIK I')
+export default function TopikPage({ initialLevel = 'TOPIK I' }) {
+  const [level, setLevel] = useState(initialLevel)
   const [mode, setMode] = useState('practice')
   const sets = demoSets[level]
 

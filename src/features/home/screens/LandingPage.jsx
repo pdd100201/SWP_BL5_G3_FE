@@ -59,7 +59,9 @@ export default function LandingPage() {
   }
   function jump(id) {
     const target = document.getElementById(id)
-    target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    const reduced = document.documentElement.hasAttribute('data-dami-reduce-motion')
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    target?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' })
     target?.focus({ preventScroll: true })
   }
   return <div className="landing" lang={language}>
