@@ -1,0 +1,47 @@
+# Frontend foundation · Dami Korean
+
+## Phạm vi và mục tiêu
+
+Chuyển thiết kế `mockup-4-luong-moi-figma.html` thành base React/Vite theo cấu trúc feature của repo. Bản này cung cấp layout responsive, UI dùng chung, trang học của bốn mô-đun, khu Expert/Manager và API client. Không tuyên bố đã hoàn thành toàn bộ 85 màn hoặc 84 use case của sản phẩm.
+
+## Tác nhân và dữ liệu
+
+Learner sử dụng thư viện và các hoạt động học. Expert soạn/gửi bản nháp. Manager duyệt hoặc trả sửa. Admin có trang danh sách tài khoản mẫu. Bộ chọn vai trò chỉ có trong chế độ phát triển và là công cụ demo, không phải phân quyền thật.
+
+Mỗi mô-đun có dữ liệu mẫu, kết quả và nội dung độc lập. Dữ liệu demo chỉ lưu trong phiên trình duyệt bằng key theo mô-đun; không lưu mật khẩu hay token trong storage. Các trạng thái nội dung: Draft, Pending Review, Changes Requested, Published. Bản gửi duyệt không được sửa; người biên soạn không được tự duyệt.
+
+## Yêu cầu
+
+- FR-01: WHEN người dùng mở ứng dụng, frontend SHALL hiển thị giao diện Dami với nền giấy ấm, sidebar, header và các lối vào bốn mô-đun.
+- FR-02: WHEN chuyển route hoặc tải lại URL, frontend SHALL hiển thị đúng màn; route không hợp lệ SHALL có trang không tìm thấy.
+- FR-03: WHILE ở chế độ phát triển, frontend SHALL hiển thị rõ dữ liệu mẫu và cho đổi vai trò demo. Bản production SHALL không hiển thị bộ đổi vai trò hoặc cấp quyền Expert/Manager dựa vào storage.
+- FR-04: WHEN truy cập route không đủ vai trò, frontend SHALL hiển thị trạng thái không có quyền; backend vẫn là nơi bắt buộc thực thi phân quyền thật.
+- FR-05: WHEN học viết, đọc hoặc video, frontend SHALL cho thực hiện tương tác mẫu, lưu tiến độ và xem kết quả tương ứng, phân biệt hoàn thành với tạm dừng.
+- FR-06: WHEN nộp đề hoặc hết giờ, frontend SHALL chốt lượt mẫu một lần và hiển thị điểm nghe/đọc cùng câu trả lời đã ghi.
+- FR-07: WHEN Expert gửi nội dung, frontend SHALL chuyển bản mẫu sang Pending Review. WHEN Manager trả lại, frontend SHALL yêu cầu lý do. WHEN Manager duyệt, frontend SHALL công bố đúng bản đã gửi.
+- FR-08: WHEN API lỗi hoặc đang tải, màn gọi API SHALL hiển thị trạng thái tương ứng, không coi dữ liệu mẫu là kết quả máy chủ.
+- FR-09: WHEN dùng bàn phím hoặc màn hình hẹp, frontend SHALL duy trì focus rõ, nhãn trường và điều hướng có thể sử dụng; mục tiêu nút tối thiểu 44px.
+- FR-10: Frontend SHALL tái sử dụng React, CSS thuần, fetch và dependency hiện có; không thêm framework UI hoặc thư viện quản lý state.
+
+## API và giới hạn tích hợp
+
+Giữ `GET /api/health` đang có. Màn tài khoản hiển thị trạng thái kết nối và chỗ dành cho tích hợp đăng nhập. Hợp đồng hiện chỉ có LEARNER/AUTHOR/ADMIN, chưa có EXPERT/MANAGER theo mô-đun. Khu Expert/Manager chỉ chạy với vai trò demo trong dev cho đến khi backend/hợp đồng được cập nhật ở công việc riêng. Không sửa backend trong phạm vi base FE.
+
+## Xử lý lỗi
+
+API kiểm tra kết nối trả lỗi: hiển thị thông báo có thể thử lại. Network lỗi: cho thử lại. Lưu sessionStorage thất bại: báo người dùng, không khẳng định lưu bền vững. Không có lượt làm: hiện trạng thái trống và đường về thư viện. Chọn thiếu đáp án: vẫn có thể nộp, câu trống tính sai. Dừng khi chưa đủ hoạt động: lưu tiến độ chưa hoàn thành. Không hỗ trợ giọng đọc trên thiết bị: thông báo thay vì giả phát thành công.
+
+## Nghiệm thu
+
+- AC-01 (FR-01/02): Given app chạy, When mở trang chủ và bốn thư viện, Then layout và nội dung đúng mô-đun; reload URL không mất route.
+- AC-02 (FR-03/04): Given dev demo, When đổi Expert/Manager và vào khu quản lý, Then hành động theo vai trò; production build không cấp vai trò demo.
+- AC-03 (FR-07): Given Draft, When Expert gửi rồi Manager trả thiếu lý do, Then bị chặn; có lý do thì Changes Requested; sửa/gửi lại/duyệt thành Published. Kiểm tra state transition bằng test thuần.
+- AC-04 (FR-06): Given lượt đề đã trả lời, When nộp và timeout cùng chốt, Then kết quả không bị chốt lần hai. Test hàm chấm và guard trạng thái.
+- AC-05 (FR-08): Given backend không sẵn sàng, When kiểm tra kết nối, Then có lỗi đọc hiểu được và không có phiên giả.
+- AC-06 (FR-09): Given viewport mobile và bàn phím, When mở menu, chọn bài và nhập form, Then không tràn toàn trang; có focus và nhãn.
+
+Kiểm tra bằng `npm run build`, `npm run lint`, `npm test` và kiểm tra trình duyệt các màn đại diện.
+
+## Ngoài phạm vi
+
+Triển khai 85 màn hoàn chỉnh, xác thực/duyệt thật phía server, phân tích nét viết, chấm phát âm AI, phát video có bản quyền, nhập CSV/subtitle thực tế, gửi email và ghi dữ liệu production.

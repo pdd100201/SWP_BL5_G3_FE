@@ -1,144 +1,29 @@
-import { useEffect, useState } from 'react'
-import heroImg from '../../../assets/hero.png'
-import reactLogo from '../../../assets/react.svg'
-import viteLogo from '../../../assets/vite.svg'
-import { getBackendHealth } from '../api/healthApi.js'
-import './Home.css'
+import { modules } from '../../learning/modules.js'
+import { LinkButton, Panel } from '../../../shared/components/UI.jsx'
 
-function HomePage() {
-  const [count, setCount] = useState(0)
-  const [apiStatus, setApiStatus] = useState('Đang kiểm tra kết nối backend…')
+export default function Home({ progress }) {
+  const complete = modules.filter(({ id }) => progress[id]?.complete).length
+  const next = modules.find(({ id }) => !progress[id]?.complete) ?? modules[0]
 
-  useEffect(() => {
-    const controller = new AbortController()
-
-    async function checkBackend() {
-      try {
-        const data = await getBackendHealth(controller.signal)
-        if (data.status !== 'UP') throw new Error('Unexpected health response')
-
-        setApiStatus('Đã kết nối backend.')
-      } catch {
-        if (!controller.signal.aborted) setApiStatus('Chưa kết nối được backend.')
-      }
-    }
-
-    checkBackend()
-    return () => controller.abort()
-  }, [])
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p role="status">{apiStatus}</p>
-          <p><a href="/hangul">Học Hangul</a></p>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+  return <>
+    <section className="hero">
+      <div>
+        <p className="eyebrow">DAMI KOREAN</p>
+        <h1>Tiếng Hàn mỗi ngày,<br />từng chút một.</h1>
+        <p className="lede">Từ nét Hangul đầu tiên đến những đoạn hội thoại và đề thi TOPIK.</p>
+        <LinkButton to={'/learn/' + next.id}>{complete ? 'Tiếp tục học' : 'Bắt đầu học'} <span aria-hidden="true">→</span></LinkButton>
+      </div>
+      <div className="hero-art" aria-hidden="true"><span lang="ko">한</span></div>
+    </section>
+    <div className="section-heading"><h2>Chọn nội dung luyện tập</h2><span>{complete}/{modules.length} bài mẫu hoàn thành</span></div>
+    <div className="module-grid">
+      {modules.map(module => <a className="module-link" key={module.id} href={'#/learn/' + module.id}>
+        <Panel className="module-card">
+          <span className={'module-icon ' + module.color} lang={module.id === 'topik' ? undefined : 'ko'}>{module.mark}</span>
+          <div><p className="eyebrow">{module.category}</p><h3>{module.name}</h3><p>{module.description}</p></div>
+          <span className="module-arrow" aria-hidden="true">↗</span>
+        </Panel>
+      </a>)}
+    </div>
+  </>
 }
-
-export default HomePage
