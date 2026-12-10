@@ -9,3 +9,18 @@ export const topikQuestions = [
   { section: 'Nghe', audio: '학교에 가요.', prompt: 'Nghe câu mẫu và chọn địa điểm.', options: ['Nhà', 'Trường học', 'Thư viện'], correct: 1 },
   { section: 'Đọc', korean: '저는 책을 읽어요.', prompt: 'Người nói đang làm gì?', options: ['Đọc sách', 'Mua sách', 'Viết thư'], correct: 0 },
 ]
+
+export const learningPaths = {
+  hangul: '/practise',
+  reading: '/learn/reading',
+  topik: '/learn/topik',
+  shadowing: '/learn/shadowing',
+}
+
+export function learningModuleAt(path) {
+  if (path === '/recognize' || path === '/hangul' || path.startsWith('/hangul/')) return 'hangul'
+  if (path === '/grammar') return 'reading'
+  if (path === '/pronunciation' || path === '/community-shadowing' || path.startsWith('/community-shadowing/')) return 'shadowing'
+  return Object.keys(learningPaths).find(id => path === learningPaths[id]
+    || path === '/learn/' + id || path.startsWith('/learn/' + id + '/'))
+}

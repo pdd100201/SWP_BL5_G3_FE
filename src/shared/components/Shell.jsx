@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LinkButton } from './UI.jsx'
 import { demoRoles } from '../services/demoRoles.js'
+import { learningPaths } from '../../features/learning/modules.js'
 
 export default function Shell({ path, role, setRole, managedModuleIds = [], apiEnabled, signOut, children }) {
   const [logoutFailed, setLogoutFailed] = useState(false)
@@ -8,11 +9,12 @@ export default function Shell({ path, role, setRole, managedModuleIds = [], apiE
   const studentGroups = [
     { title: '', items: [['/study', 'Trang chính', '⌂'], ['/settings', 'Cài đặt', '⚙']] },
     { title: 'LUYỆN TẬP & THI CỬ', items: [
-      ['/practise', 'Luyện viết Hangul', '✎'],
+      [learningPaths.hangul, 'Luyện viết Hangul', '✎'],
       ['/recognize', 'Nhận diện', '◎'],
+      [learningPaths.reading, 'Đọc hiểu', '문'],
       ['/pronunciation', 'Luyện phát âm', '♪'],
-      ['/learn/shadowing', 'Shadowing video', '▷'],
-      ['/learn/topik', 'Luyện thi TOPIK', '▣'],
+      [learningPaths.shadowing, 'Shadowing video', '▷'],
+      [learningPaths.topik, 'Luyện thi TOPIK', '▣'],
       ['/grammar', 'Ngữ pháp tiếng Hàn', '문'],
     ] },
     { title: 'KHÔNG GIAN & TIẾN ĐỘ', items: [

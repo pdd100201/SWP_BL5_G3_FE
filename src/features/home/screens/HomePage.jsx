@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { modules as learningModules } from '../../learning/modules.js'
+import { learningPaths, modules as learningModules } from '../../learning/modules.js'
 import { avatars } from '../../settings/settings.js'
 import { LinkButton, Panel } from '../../../shared/components/UI.jsx'
 import './Home.css'
@@ -30,16 +30,16 @@ export default function Home({ progress, settings, lettersToday, published }) {
       <Panel className="study-first">
         <p className="eyebrow">BẮT ĐẦU TỪ MỘT NÉT CHỮ</p>
         <h2>{completed ? 'Tiếp tục một điều bạn muốn học' : 'Bài học đầu tiên đang chờ bạn'}</h2>
-        <div className="study-letter"><span lang="ko">ㅏ</span><div><h3>Nguyên âm đầu tiên</h3><p lang="ko">아기</p><p>Em bé · Bài mẫu Hangul</p></div></div>
-        <p>Làm quen với mặt chữ, nghe âm mẫu và thử viết ngay trên màn hình. Bạn cũng có thể tập trên giấy.</p>
-        <LinkButton to={'/learn/' + next.id + '/practice'}>{completed ? 'Tiếp tục bài mẫu' : 'Bắt đầu học'} <span aria-hidden="true">→</span></LinkButton>
+        <div className="study-letter"><span aria-hidden="true">{next.mark}</span><div><h3>{next.name}</h3><p>{next.title}</p></div></div>
+        <p>{next.description}</p>
+        <LinkButton to={learningPaths[next.id]}>{completed === modules.length ? 'Ôn lại' : completed ? 'Tiếp tục học' : 'Bắt đầu học'} <span aria-hidden="true">→</span></LinkButton>
       </Panel>
       <Panel className="study-suggestion">
         <p className="eyebrow">MỘT CÂU CHO HÔM NAY</p>
         <p className="study-korean" lang="ko">안녕하세요.</p>
         <h2>Bắt đầu bằng một lời chào</h2>
         <p>Xin chào. Nghe câu mẫu, nhắc lại thành tiếng và làm quen với nhịp điệu tiếng Hàn.</p>
-        <LinkButton to="/learn/shadowing/practice" secondary>Luyện câu chào hỏi →</LinkButton>
+        <LinkButton to={learningPaths.shadowing} secondary>Chọn video luyện nói →</LinkButton>
       </Panel>
     </div>
 
@@ -47,7 +47,7 @@ export default function Home({ progress, settings, lettersToday, published }) {
       <div className="section-heading"><h2 id="study-library-title">Bạn muốn học gì hôm nay?</h2><label className="study-search">Tìm bài mẫu<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Hangul, đọc hiểu, TOPIK…" /></label></div>
       <p className="study-search-count" role="status">{visible.length} bài mẫu phù hợp</p>
       <div className="module-grid">
-        {visible.map(module => <a className="module-link" key={module.id} href={'#/learn/' + module.id}>
+        {visible.map(module => <a className="module-link" key={module.id} href={'#' + learningPaths[module.id]}>
           <Panel className="module-card">
             <span className={'module-icon ' + module.color} lang={module.id === 'topik' ? undefined : 'ko'}>{module.mark}</span>
             <div><p className="eyebrow">{module.category}</p><h3>{module.name}</h3><p>{module.title}</p>{module.published && <p>{module.description}</p>}<span className={'badge' + (progress[module.id]?.complete ? ' success' : '')}>{progress[module.id]?.complete ? 'Đã hoàn thành' : progress[module.id]?.step ? 'Đang học' : 'Chưa bắt đầu'}</span></div>

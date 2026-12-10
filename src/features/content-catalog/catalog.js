@@ -1,11 +1,11 @@
 import { practiceLetters } from '../hangul/practiceLetters.js'
-import { topikQuestions } from '../learning/modules.js'
+import { learningPaths, topikQuestions } from '../learning/modules.js'
 import { lesson } from '../shadowing/lesson.js'
 
 export const catalogSections = {
-  hangul: { title: 'Ngân hàng chữ Hangul', item: 'chữ', student: '/practise' },
-  shadowing: { title: 'Quản lý video Shadowing', item: 'video', student: '/learn/shadowing' },
-  topik: { title: 'Quản lý bộ đề TOPIK', item: 'bộ đề', student: '/learn/topik' },
+  hangul: { title: 'Ngân hàng chữ Hangul', item: 'chữ', student: learningPaths.hangul },
+  shadowing: { title: 'Quản lý video Shadowing', item: 'video', student: learningPaths.shadowing },
+  topik: { title: 'Quản lý bộ đề TOPIK', item: 'bộ đề', student: learningPaths.topik },
 }
 
 function seed(id, data) {
@@ -15,7 +15,17 @@ function seed(id, data) {
 export const initialCatalog = {
   hangul: practiceLetters.map((letter, index) => seed('letter-' + (index + 1), letter)),
   shadowing: [seed('greetings', lesson)],
-  topik: [seed('demo', { title: 'Bộ đề mẫu · Nghe và đọc', level: 'TOPIK I', duration: 1, questions: topikQuestions })],
+  topik: [
+    seed('demo', { title: 'Bộ đề mẫu 1 · Nghe và đọc', level: 'TOPIK I', duration: 1, questions: topikQuestions }),
+    seed('daily-life', { title: 'Bộ đề mẫu 2 · Sinh hoạt hằng ngày', level: 'TOPIK I', duration: 3, questions: [
+      { section: 'Nghe', audio: '아침에 우유를 마셔요.', prompt: 'Người nói uống gì vào buổi sáng?', options: ['Nước', 'Sữa', 'Cà phê'], correct: 1 },
+      { section: 'Đọc', korean: '오늘은 비가 와요. 그래서 집에 있어요.', prompt: 'Vì sao người nói ở nhà?', options: ['Vì trời mưa', 'Vì có khách', 'Vì phải làm việc'], correct: 0 },
+    ] }),
+    seed('weekend-plans', { title: 'Bộ đề mẫu 1 · Kế hoạch cuối tuần', level: 'TOPIK II', duration: 4, questions: [
+      { section: 'Nghe', audio: '주말에 등산을 가려고 했지만 비가 와서 영화를 보기로 했어요.', prompt: 'Người nói quyết định làm gì?', options: ['Leo núi', 'Đi bơi', 'Xem phim'], correct: 2 },
+      { section: 'Đọc', korean: '도서관은 다음 주부터 한 시간 일찍 문을 닫습니다. 책을 빌리려면 오후 일곱 시 전에 방문해 주세요.', prompt: 'Muốn mượn sách, cần đến khi nào?', options: ['Trước 7 giờ tối', 'Sau 7 giờ tối', 'Chỉ vào cuối tuần'], correct: 0 },
+    ] }),
+  ],
 }
 
 export function publishedItems(records) {

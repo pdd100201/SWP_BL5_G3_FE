@@ -133,6 +133,14 @@ Các thao tác quản lý ở đây áp dụng cho tài khoản, nội dung và 
 
 Danh mục demo lưu trong phiên. WHEN bật `VITE_LEARNING_CATALOG_API`, frontend SHALL dùng dữ liệu máy chủ, phiên đăng nhập và quyền mô-đun từ API danh mục. Student nộp đáp án TOPIK để máy chủ chấm và Manager thấy thông báo tải hoặc lỗi khi API không sẵn sàng. Admin lưu quyền học liệu qua API. Bản production chặn các route quản lý demo.
 
+## Điều hướng thống nhất bốn luồng học
+
+- FR-37 — WHEN người học mở mô-đun từ Trang chính, trang giới thiệu, menu hoặc Tiến độ, frontend SHALL dùng cùng điểm vào theo mô-đun. TOPIK và Shadowing SHALL mở danh mục để người học chọn nội dung đang công bố.
+- FR-38 — WHEN người học đang ở một trong bốn luồng, frontend SHALL cung cấp liên kết giữa các mô-đun và Tiến độ. Đọc hiểu SHALL nối với Ngữ pháp, Hangul với Nhận diện và Shadowing với Phát âm.
+- FR-39 — WHEN người học vẽ nét Hangul hoặc bắt đầu làm đề TOPIK, frontend SHALL ghi đang học. WHEN người học xác nhận đã luyện viết, kiểm tra bài đọc, nộp đề thành công hoặc đánh dấu video đã luyện xong, Tiến độ SHALL hiển thị trạng thái hoàn thành tương ứng trong phiên.
+- AC-26 — Given trang học hoặc một đường dẫn bài cũ, When đi vào mỗi mô-đun, Then màn được mở theo bảng đường dẫn trong [use case và luồng màn hình](../../../docs/frontend-foundation.md).
+- AC-27 — Given Student đã xác nhận luyện viết, When quay về Trang chính, Then gợi ý học tiếp trỏ tới mô-đun đầu tiên chưa hoàn thành.
+
 ## Ngoài phạm vi
 
 Triển khai 85 màn hoàn chỉnh, xác thực/duyệt thật phía server, phân tích nét viết, chấm phát âm AI, phát video có bản quyền, nhập CSV/subtitle thực tế, gửi email và ghi dữ liệu production.

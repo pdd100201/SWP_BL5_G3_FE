@@ -115,7 +115,7 @@ function Reading({ onComplete }) {
   </div>
 }
 
-export function Topik({ onComplete, test, timed, grade }) {
+export function Topik({ onStart, onComplete, test, timed, grade }) {
   const storageKey = grade ? 'topik-api:' + test.id + ':' + timed
     : test.id === 'demo' && timed ? 'topik-attempt' : 'topik-attempt:' + test.id + ':' + timed
   const [attempt, setAttempt, storageError] = useDemoSession(storageKey, null)
@@ -164,7 +164,7 @@ export function Topik({ onComplete, test, timed, grade }) {
   return <Panel className="exercise">
     {storageError && <p role="status">Không lưu được lượt thi trong trình duyệt.</p>}
     {!attempt ? <>
-      <h2>Bắt đầu làm bài</h2><p>{questions.length} câu · {timed ? test.duration + ' phút' : 'Không giới hạn thời gian'}</p><button onClick={start}>Bắt đầu</button>
+      <h2>Bắt đầu làm bài</h2><p>{questions.length} câu · {timed ? test.duration + ' phút' : 'Không giới hạn thời gian'}</p><button onClick={() => { start(); onStart?.() }}>Bắt đầu</button>
     </> : attempt.result ? <>
       <h2>Kết quả lượt thi mẫu</h2>
       {Object.entries(attempt.result).map(([section, score]) => <p key={section}>{section} · {score.correct}/{score.total} câu đúng</p>)}

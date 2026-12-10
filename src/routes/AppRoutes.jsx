@@ -12,7 +12,7 @@ import CatalogPage from '../features/content-catalog/screens/CatalogPage.jsx'
 import { catalogSections, initialCatalog, publishedItems } from '../features/content-catalog/catalog.js'
 import { useCatalogApi } from '../features/content-catalog/useCatalogApi.js'
 import { useCommunityCatalog } from '../features/content-catalog/useCommunityCatalog.js'
-import { modules } from '../features/learning/modules.js'
+import { learningPaths, modules } from '../features/learning/modules.js'
 import Workspace from '../features/workspace/screens/Workspace.jsx'
 import AccountsPage from '../features/admin/screens/AccountsPage.jsx'
 import CatalogGrantsPage from '../features/admin/screens/CatalogGrantsPage.jsx'
@@ -66,7 +66,7 @@ function Progress({ progress }) {
   return <Page title="Tiến độ học" description="Kết quả các bài mẫu trong phiên hiện tại.">
     <Panel><ul className="progress-list">
       {modules.map(({ id, name }) => <li key={id}>
-        <a href={'#/learn/' + id}>{name}</a>
+        <a href={'#' + learningPaths[id]}>{name}</a>
         <span className={'badge' + (progress[id]?.complete ? ' success' : '')}>
           {progress[id]?.complete ? 'Đã hoàn thành' : progress[id]?.step ? 'Đang học' : 'Chưa hoàn thành'}
         </span>
@@ -97,7 +97,7 @@ export default function AppRoutes() {
   const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)
   const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
   const catalog = demoEnabled ? demoCatalog : initialCatalog
-  const hangulPractice = path === '/practise' || path === '/learn/hangul/practice'
+  const hangulPractice = path === learningPaths.hangul || path === '/learn/hangul' || path === '/learn/hangul/practice'
   const topikPractice = testRoute || path === '/learn/topik/practice'
   const managerModules = catalogApiEnabled ? api.data?.session.managerModules ?? [] : grants.manager ?? []
   const published = kind => catalogApiEnabled ? api.data.published[kind] : publishedItems(catalog[kind])
@@ -110,9 +110,16 @@ export default function AppRoutes() {
   })[path]
   const community = useCommunityCatalog(catalogApiEnabled ? publicKind : undefined)
   if (path === '/hangul') return <HangulListPage />
+  function startLearning(id) {
+    if (!progress[id]?.complete && !progress[id]?.step) {
+      saveProgress({ ...progress, [id]: { step: 1 } })
+    }
+  }
+
   function markLetter(letter) {
     const practice = recordLetter(settings.practice, letter)
     if (practice !== settings.practice) saveSettings({ practice })
+    startLearning('hangul')
   }
 
   function switchRole(nextRole) {
@@ -153,17 +160,19 @@ export default function AppRoutes() {
   else if (hangulPractice) {
     const letters = published('hangul')
     screen = letters.length
-      ? <HangulPracticePage settings={settings} onPracticed={markLetter} letters={letters} />
+      ? <HangulPracticePage settings={settings} onPracticed={markLetter} letters={letters}
+        complete={progress.hangul?.complete} onComplete={() => saveProgress({ ...progress, hangul: { complete: true } })} />
       : <Page title="Luyện viết Hangul" description="Chưa có chữ được công bố." />
   }
-  else if (path === '/recognize') screen = <RecognitionPage />
-  else if (path === '/learn/topik') screen = <TopikPage initialLevel={settings.topik} tests={published('topik')} />
+  else if (path === '/recognize') screen = <RecognitionPage apiEnabled={catalogApiEnabled} />
+  else if (path === '/learn/topik') screen = <TopikPage initialLevel={settings.topik} tests={published('topik')} demo={!catalogApiEnabled} />
   else if (topikPractice) {
     const test = published('topik').find(item => item.id === (testRoute?.[1] ?? 'demo'))
     const timed = query.get('mode') !== 'practice'
     screen = test ? <Page title={test.title} description={test.level}>
       <div className="page-tools"><LinkButton to="/learn/topik" secondary>← Các bộ đề</LinkButton></div>
-      <Topik key={test.id + ':' + timed} test={test} timed={timed} grade={catalogApiEnabled ? api.grade : undefined} onComplete={() => {
+      <Topik key={test.id + ':' + timed} test={test} timed={timed} grade={catalogApiEnabled ? api.grade : undefined}
+        onStart={() => startLearning('topik')} onComplete={() => {
         saveProgress({ ...progress, topik: { complete: true } })
       }} />
     </Page> : <Status title="Bộ đề chưa được công bố" description="Chọn một bộ đề đang mở để tiếp tục." to="/learn/topik" />
@@ -191,10 +200,11 @@ export default function AppRoutes() {
       saved={progress[progressKey] ?? legacy} onSave={data => {
         const next = { ...progress, [progressKey]: progress[progressKey]?.complete ? progress[progressKey] : data }
         if (data.complete) next.shadowing = { ...(next.shadowing ?? {}), complete: true }
+        else if (!next.shadowing?.complete && !next.shadowing?.step) next.shadowing = { ...next.shadowing, step: 1 }
         saveProgress(next)
       }} /> : <Status title="Video chưa được công bố" description="Chọn video khác trong danh mục." to={'/' + shadowingRoute[1]} />
   }
-  else if (path === '/pronunciation') screen = <PronunciationPage />
+  else if (path === '/pronunciation') screen = <PronunciationPage apiEnabled={catalogApiEnabled} />
   else if (path === '/study-room') screen = <StudyRoomPage />
   else if (path === '/journal') screen = <JournalPage apiEnabled={catalogApiEnabled} session={api.data?.session} />
   else if (learnModule) screen = <Learn key={path} module={learnModule} lesson={Boolean(learn[2])} saved={progress[learnModule.id]} onSave={data => {

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import StrokeCanvas from '../components/StrokeCanvas.jsx'
 import './hangul.css'
 
-export default function HangulPracticePage({ settings, onPracticed, letters }) {
+export default function HangulPracticePage({ settings, onPracticed, letters, complete, onComplete }) {
   const [index, setIndex] = useState(0)
   const [mode, setMode] = useState('guided')
   const [hint, setHint] = useState(false)
@@ -65,6 +65,7 @@ export default function HangulPracticePage({ settings, onPracticed, letters }) {
       <div className="panel hangul-pad">
         <div className="hangul-pad-heading"><span>{index + 1}/{letters.length} chữ mẫu</span><span>{mode === 'guided' ? 'Theo mẫu' : 'Nhớ rồi viết'}</span></div>
         <StrokeCanvas key={index + mode + hint} template={template} settings={settings} onPracticed={() => onPracticed(item.text)} />
+        {onComplete && <button type="button" disabled={complete} onClick={onComplete}>{complete ? 'Đã hoàn thành' : 'Xác nhận đã luyện'}</button>}
         {mode === 'memory' && <button type="button" className="secondary" onClick={() => setHint(!hint)}>{hint ? 'Ẩn gợi ý' : 'Xem gợi ý'}</button>}
         <div className="hangul-step-actions"><button type="button" className="secondary" disabled={index === 0} onClick={() => choose(index - 1)}>← Chữ trước</button><button type="button" onClick={() => choose((index + 1) % letters.length)}>{index === letters.length - 1 ? 'Luyện lại từ đầu' : 'Chữ tiếp theo →'}</button></div>
       </div>
