@@ -1,4 +1,5 @@
 import { getJson } from '../../../shared/services/apiClient.js'
+import { getAuthSession } from '../../auth/api/authApi.js'
 
 const base = '/api/v1/learning-catalog'
 const resources = { hangul: '/api/v1/hangul', shadowing: '/api/v1/video/lessons', topik: '/api/v1/topik/tests' }
@@ -9,7 +10,7 @@ function resource(kind) {
 }
 
 export function getCatalogSession(signal) {
-  return getJson(base + '/session', { signal, cache: 'no-store' })
+  return getAuthSession(signal)
 }
 
 export function getPublishedCatalog(kind, signal) {

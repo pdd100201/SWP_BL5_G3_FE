@@ -4,6 +4,7 @@ import { demoRoles } from '../services/demoRoles.js'
 
 export default function Shell({ path, role, setRole, managedModuleIds = [], apiEnabled, signOut, children }) {
   const [logoutFailed, setLogoutFailed] = useState(false)
+  const [logoutPending, setLogoutPending] = useState(false)
   const studentGroups = [
     { title: '', items: [['/study', 'Trang chính', '⌂'], ['/settings', 'Cài đặt', '⚙']] },
     { title: 'LUYỆN TẬP & THI CỬ', items: [
@@ -77,10 +78,13 @@ export default function Shell({ path, role, setRole, managedModuleIds = [], apiE
               {Object.entries(demoRoles).map(([key, { label }]) => <option value={key} key={key}>{label}</option>)}
             </select>
           </label>}
-          {signOut ? <><LinkButton to="/account" secondary>Tài khoản</LinkButton><button type="button" className="secondary" onClick={async () => {
+          {signOut ? <><LinkButton to="/account" secondary>Tài khoản</LinkButton><button type="button" className="secondary" disabled={logoutPending} onClick={async () => {
+            if (logoutPending) return
+            setLogoutPending(true)
             setLogoutFailed(false)
             try { await signOut() } catch { setLogoutFailed(true) }
-          }}>Đăng xuất</button></> : <>
+            finally { setLogoutPending(false) }
+          }}>{logoutPending ? 'Đang đăng xuất…' : 'Đăng xuất'}</button></> : <>
             <LinkButton to="/login" secondary>Đăng nhập</LinkButton>
             <LinkButton to="/register">Đăng ký</LinkButton>
           </>}

@@ -10,7 +10,7 @@ export default function CatalogGrantsPage({ grants, save }) {
 
   return <Page title="Phân quyền học liệu" description="Quyền quản lý của tài khoản Manager được áp dụng từ máy chủ.">
     <Panel className="exercise">
-      <h2>{grants.username}</h2>
+      <h2>{grants.username || 'Chưa có tài khoản Manager'}</h2>
       <form onSubmit={async event => {
         event.preventDefault()
         setPending(true)
@@ -35,7 +35,7 @@ export default function CatalogGrantsPage({ grants, save }) {
             }} />{section.title}
           </label>)}
         </fieldset>
-        <button type="submit" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu quyền'}</button>
+        <button type="submit" disabled={pending || !grants.username}>{pending ? 'Đang lưu…' : 'Lưu quyền'}</button>
         {status && <p role="status">{status}</p>}
       </form>
     </Panel>

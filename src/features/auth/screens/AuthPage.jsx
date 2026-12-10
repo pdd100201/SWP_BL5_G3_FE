@@ -10,6 +10,7 @@ export default function AuthPage({ register, onLogin, onRegister }) {
 
   async function submit(event) {
     event.preventDefault()
+    if (pending) return
     const fields = new FormData(event.currentTarget)
     const handle = register ? onRegister : onLogin
     if (handle) {
@@ -22,8 +23,9 @@ export default function AuthPage({ register, onLogin, onRegister }) {
           setNotice('Đã tiếp nhận yêu cầu. Bạn có thể thử đăng nhập bằng thông tin vừa nhập.')
         } else await onLogin(email, password)
       } catch (error) {
-        setNotice(error.status === 401 ? 'Email hoặc mật khẩu không đúng.'
-          : error.status === 400 ? 'Kiểm tra lại thông tin. Mật khẩu cần từ 12 ký tự và tối đa 72 byte.'
+        setNotice(error.status === 401 ? 'Email hoặc mật khẩu không đúng, hoặc tài khoản không được phép đăng nhập.'
+          : error.status === 400 ? (register ? 'Kiểm tra lại thông tin. Mật khẩu cần từ 12 ký tự và tối đa 72 byte.' : 'Kiểm tra email và mật khẩu đã nhập.')
+          : error.status === 403 ? 'Phiên yêu cầu đã hết hạn. Hãy thử lại.'
             : 'Không xử lý được yêu cầu. Hãy thử lại.')
       } finally {
         setPending(false)
@@ -78,7 +80,7 @@ export default function AuthPage({ register, onLogin, onRegister }) {
               <button type="button" className="auth-toggle" aria-controls="auth-password" aria-pressed={showPassword} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Ẩn' : 'Hiện'}</button>
             </div>
             {!(register ? onRegister : onLogin) && <p className="auth-availability">Biểu mẫu hiện ở chế độ xem trước. Tính năng tài khoản sẽ mở khi dịch vụ xác thực sẵn sàng.</p>}
-            {notice && <p className="auth-notice" role="status">{notice} <a href="#/study">Vào học →</a></p>}
+            {notice && <p className="auth-notice" role="status">{notice}</p>}
             <button className="auth-submit" type="submit" disabled={pending}>{pending ? 'Đang xử lý…' : register ? 'Tạo tài khoản' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
           </form>
           <p className="auth-switch">{register ? 'Đã có tài khoản?' : 'Lần đầu đến với Dami?'}{' '}<a href={register ? '#/login' : '#/register'}>{register ? 'Đăng nhập' : 'Tạo tài khoản'}</a></p>

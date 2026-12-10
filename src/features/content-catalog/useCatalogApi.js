@@ -5,6 +5,7 @@ import {
   getCatalogGrants, replaceCatalogGrants,
 } from './api/catalogApi.js'
 import { accountRequest } from '../auth/api/accountAuthApi.js'
+import { login, logout } from '../auth/api/authApi.js'
 
 const kinds = Object.keys(catalogSections)
 const readKinds = (keys, load) => Promise.all(keys.map(async key => [key, await load(key)])).then(Object.fromEntries)
@@ -42,9 +43,7 @@ export function useCatalogApi(enabled) {
   }
 
   async function authenticate(email, password) {
-    const session = await getCatalogSession()
-    await accountRequest('/auth/login', session, 'POST', { email, password })
-    const current = await getCatalogSession()
+    const current = await login(email, password)
     refresh()
     return current.role
   }
@@ -55,7 +54,7 @@ export function useCatalogApi(enabled) {
   }
 
   async function signOut() {
-    await accountRequest('/auth/session', data.session, 'DELETE')
+    await logout()
     refresh()
   }
 
