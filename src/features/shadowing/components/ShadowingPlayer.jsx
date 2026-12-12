@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Panel } from '../../../shared/components/UI.jsx'
+import { Panel } from '../../../shared/ui/UI.jsx'
 import { activeCueAt, formatTime } from '../lesson.js'
 import { loadYouTubePlayer } from '../youtubePlayer.js'
 

@@ -1,3 +1,5 @@
+> Đặc tả lịch sử của nền tảng ban đầu. Bản base hiện hành đã tích hợp upstream ngày 12/12/2026; xem `docs/feature-based-architecture.md`, `docs/use-case-decisions.md` và README cho quyền/đường dẫn hiện tại.
+
 # Frontend foundation · Dami Korean
 
 ## Phạm vi và mục tiêu

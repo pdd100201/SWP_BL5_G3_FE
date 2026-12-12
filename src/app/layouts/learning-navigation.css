@@ -1,0 +1,31 @@
+.learning-navigation {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.learning-navigation ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learning-navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  text-underline-offset: 3px;
+}
+
+.learning-navigation a[aria-current] {
+  background: var(--accent);
+  color: white;
+  text-decoration: none;
+}

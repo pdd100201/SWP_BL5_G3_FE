@@ -48,7 +48,7 @@ Trang giới thiệu, Trang chính, menu, Tiến độ và nút **Xem màn Stude
 | UC-C01 | Người học vào Tài nguyên & Cộng đồng | Mở Thư viện, Podcast, Sách, Blog hoặc Gia sư → lọc hay chọn mục → đi tới bài luyện hoặc đích được hiển thị. | Danh mục API có trạng thái tải và thử lại. Hồ sơ gia sư hiện minh họa và biểu mẫu chỉ lưu bản nháp trong phiên. |
 | UC-C02 | Learner có phiên API | Mở Góc học, Nhật ký hoặc Hành trình để xem tài nguyên cá nhân. Nhật ký viết cho phép tạo, đọc, sửa và xóa mục theo phiên đăng nhập. | Mục tập hợp hoặc tiến độ ở đây phụ thuộc nguồn dữ liệu của từng màn. |
 | UC-M01 | Manager được giao mô-đun | Vào `#/manage/catalog` → Hangul, TOPIK hoặc Shadowing → thêm hoặc sửa học liệu → lưu nháp → công bố → mở màn Student kiểm tra. | Có thể ngừng công bố. Tài khoản thiếu quyền bị chặn cả khi truy cập URL trực tiếp. Bản đang công bố vẫn hiện trong lúc sửa nháp. |
-| UC-A01 | Admin có phiên | Mở `#/admin/catalog` xem danh mục → `#/accounts` sửa quyền Manager theo mô-đun → lưu. | Khi chưa có quyền mô-đun, Manager bị máy chủ từ chối truy cập danh mục đó. |
+| UC-A01 | Admin đăng nhập thành công | Hệ thống mở `#/accounts` để sửa quyền Manager theo mô-đun. Admin có thể mở `#/admin/catalog` để xem danh mục. | Khi chưa có quyền mô-đun, Manager bị máy chủ từ chối truy cập danh mục đó. |
 | UC-D01 | Expert hoặc Manager trong demo dev | Expert dùng `#/workspace` để xem trước và gửi bản mẫu. Manager dùng `#/review` để duyệt hoặc trả sửa kèm lý do. | Vai trò hoặc trạng thái sai chặn thao tác. Khi bật API, Manager dùng danh mục học liệu được cấp quyền. |
 
 ## Đối chiếu hợp đồng backend
@@ -66,6 +66,10 @@ Các mục trong OpenAPI có trạng thái `planned` vẫn là hợp đồng d�
 ## Kiểm tra theo vai trò
 
 Chạy `npm run dev` ở frontend. Đặt `VITE_LEARNING_CATALOG_API=false` trước khi chạy để thử bộ chọn vai trò demo. Chế độ mặc định dùng API. Khi thử với dữ liệu thật, chạy backend và xác thực bằng tài khoản tương ứng.
+
+Trong phiên demo mới, chọn Manager để mở `#/review`. Hàng chờ có hai bài mẫu, bộ lọc yêu cầu chỉnh sửa và đã công bố có một bài mỗi mục. Manager có thể duyệt hoặc trả sửa bài đang chờ. Chọn Admin để mở `#/accounts` và thử cấp quyền cho các tài khoản mẫu. Danh mục học liệu có dữ liệu Hangul, Shadowing và TOPIK.
+
+Khi bật API, đăng nhập bằng tài khoản Manager sẽ mở `#/manage/catalog` và hiển thị các danh mục đã được cấp quyền. Tài khoản Admin sẽ mở `#/accounts`. Tài khoản Student sẽ mở `#/study`.
 
 1. Từ Trang chính, lần lượt mở bốn mô-đun bằng thẻ, thanh điều hướng và Tiến độ. Kiểm tra mỗi đường vào mở đúng màn.
 2. Vẽ một nét Hangul, xác nhận hoàn thành rồi mở Tiến độ. Nút học tiếp ở Trang chính chuyển sang mô-đun chưa hoàn thành.

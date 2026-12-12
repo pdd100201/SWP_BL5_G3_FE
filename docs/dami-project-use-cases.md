@@ -662,4 +662,4 @@ Có **265 thao tác**. OpenAPI đánh dấu **48 implemented** và **217 planned
 - API hồ sơ hiện trả `displayName`, `role` và ID số. Schema `Account` trong OpenAPI mô tả `name`, `roles` và ID chuỗi. API tùy chọn cũng đọc và ghi theo cách của AccountService. Cần đối chiếu payload trực tiếp trước khi tích hợp client khác.
 - Tài liệu này kiểm tra mã nguồn và cấu hình. Chưa chạy kiểm thử đầu cuối trong lần lập tài liệu.
 
-Nguồn đối chiếu nội bộ: [Router](../src/routes/AppRoutes.jsx), [Menu](../src/shared/components/Shell.jsx), [Điểm vào mô-đun](../src/features/learning/modules.js), [OpenAPI](../../SWP_BL5_G3_BE/docs/api/openapi.json), [Ánh xạ mã UC và API](../../SWP_BL5_G3_BE/docs/api/README.md).
+Nguồn đối chiếu nội bộ: [Router](../src/app/router/AppRoutes.jsx), [Menu](../src/app/layouts/Shell.jsx), [Điểm vào mô-đun](../src/shared/lib/learningModules.js), [OpenAPI](../../SWP_BL5_G3_BE/docs/api/openapi.json), [Ánh xạ mã UC và API](../../SWP_BL5_G3_BE/docs/api/README.md).

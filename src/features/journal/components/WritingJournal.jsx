@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { accountRequest } from '../../auth/api/accountAuthApi.js'
-import { Panel } from '../../../shared/components/UI.jsx'
+import { accountRequest } from '../../../shared/api/accountRequest.js'
+import { Panel } from '../../../shared/ui/UI.jsx'
 
 export default function WritingJournal({ session }) {
   const [entries, setEntries] = useState(null)
