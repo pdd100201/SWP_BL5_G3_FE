@@ -11,7 +11,7 @@ function Editor({ module, role, entry, onSave, listPath }) {
   const [description, setDescription] = useState(entry.description)
   const [reason, setReason] = useState('')
   const [feedback, setFeedback] = useState('')
-  const editable = role === 'expert' && ['draft', 'changes'].includes(entry.status)
+  const editable = role === 'manager' && ['draft', 'changes'].includes(entry.status)
   const reviewing = role === 'manager' && entry.status === 'pending'
 
   function apply(action) {
@@ -44,8 +44,8 @@ function Editor({ module, role, entry, onSave, listPath }) {
   </Page>
 }
 
-export default function Workspace({ role, module, drafts, saveDrafts, moduleIds, storageError }) {
-  const manager = role === 'manager'
+export default function Workspace({ role, module, drafts, saveDrafts, moduleIds, storageError, area = 'workspace' }) {
+  const manager = area === 'review'
   const listPath = manager ? '/review' : '/workspace'
   const [status, setStatus] = useState(manager ? 'pending' : '')
   const entries = modules.filter(item => moduleIds.includes(item.id)).map(item => ({
@@ -60,7 +60,7 @@ export default function Workspace({ role, module, drafts, saveDrafts, moduleIds,
       entry={drafts[module.id] ?? initialDraft(module.title)}
       onSave={entry => saveDrafts({ ...drafts, [module.id]: entry })} /> :
       <Page title={manager ? 'Kiểm duyệt nội dung' : 'Nội dung của tôi'}
-        description={manager ? 'Duyệt các bản Expert đã gửi trong mô-đun được giao.' : 'Soạn bài, xem trước và gửi duyệt theo mô-đun được giao.'}>
+        description={manager ? 'Duyệt các nội dung đã gửi trong mô-đun được giao.' : 'Soạn bài, xem trước và gửi duyệt theo mô-đun được giao.'}>
         <div className="workspace-filters" role="group" aria-label="Lọc trạng thái">
           {[['', 'Tất cả'], ...options].map(([id, label]) => <button key={id} type="button" className="secondary"
             aria-pressed={status === id} onClick={() => setStatus(id)}>

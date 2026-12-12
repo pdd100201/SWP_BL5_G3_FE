@@ -15,7 +15,7 @@ import { useCommunityCatalog } from '../features/content-catalog/useCommunityCat
 import { learningPaths, modules } from '../features/learning/modules.js'
 import Workspace from '../features/workspace/screens/Workspace.jsx'
 import AccountsPage from '../features/admin/screens/AccountsPage.jsx'
-import CatalogGrantsPage from '../features/admin/screens/CatalogGrantsPage.jsx'
+import AccountManagementPage from '../features/admin/screens/AccountManagementPage.jsx'
 import RecognitionPage from '../features/hangul/screens/RecognitionPage.jsx'
 import TopikPage from '../features/topik/TopikPage.jsx'
 import GrammarPage from '../features/grammar/GrammarPage.jsx'
@@ -40,7 +40,7 @@ import { useDemoSession } from '../shared/services/session.js'
 import { activeDemoRole, canOpenManagement, demoRoles } from '../shared/services/demoRoles.js'
 
 const moduleIds = modules.map(module => module.id)
-const defaultGrants = { expert: moduleIds, manager: moduleIds }
+const defaultGrants = { manager: moduleIds }
 const catalogApiEnabled = import.meta.env.VITE_LEARNING_CATALOG_API !== 'false'
 
 function catalogHome(role) {
@@ -212,10 +212,9 @@ export default function AppRoutes() {
   }} />
   else if (catalogRoute) {
     const [, area, kind] = catalogRoute
-    const editable = area === 'manage'
-    const permissionArea = editable ? 'review' : 'accounts'
-    const permitted = editable ? managerModules : Object.keys(catalogSections)
-    const allowed = canOpenManagement(role, permissionArea, kind, { manager: managerModules }, demoEnabled || catalogApiEnabled)
+    const editable = role === 'manager' || role === 'admin'
+    const permitted = Object.keys(catalogSections)
+    const allowed = editable && (area !== 'admin' || role === 'admin')
     const staffCatalog = catalogApiEnabled
       ? Object.fromEntries(Object.entries(api.data.staff).map(([section, snapshot]) => [section, snapshot.records]))
       : catalog
@@ -231,13 +230,13 @@ export default function AppRoutes() {
     const canOpen = canOpenManagement(role, area, workModule?.id, grants, demoEnabled)
     const missingSubmission = area === 'review' && workModule && (!drafts[workModule.id] || drafts[workModule.id].status === 'draft')
     screen = canOpen && !missingSubmission
-      ? <Workspace key={role} module={workModule} role={role} drafts={drafts} saveDrafts={saveDrafts}
+      ? <Workspace key={role + area} area={area} module={workModule} role={role} drafts={drafts} saveDrafts={saveDrafts}
         moduleIds={grants[role] ?? []} storageError={draftsError} />
       : <Status to={home} title={canOpen ? 'Chưa có bản gửi duyệt' : 'Không có quyền truy cập'}
-        description={canOpen ? 'Expert cần gửi bài trước khi Manager mở bản duyệt.' : 'Hãy kiểm tra vai trò và quyền theo mô-đun.'} />
+        description={canOpen ? 'Chưa có nội dung được gửi duyệt trong mô-đun này.' : 'Hãy kiểm tra vai trò và quyền theo mô-đun.'} />
   } else if (path === '/accounts') {
     screen = catalogApiEnabled && role === 'admin'
-      ? <CatalogGrantsPage grants={api.data.grants} save={api.saveGrants} />
+      ? <AccountManagementPage />
       : canOpenManagement(role, 'accounts', undefined, grants, demoEnabled)
       ? <AccountsPage grants={grants} saveGrants={saveGrants} storageError={grantsError} />
       : <Status to={home} title="Không có quyền truy cập" description="Khu tài khoản dành cho Admin." />

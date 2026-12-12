@@ -4,6 +4,19 @@
   gap: 14px;
 }
 
+.management-hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 28px; border: 1px solid var(--line); border-radius: 18px; background: #edf1e8; margin: 24px 0; }
+.management-hero h2 { font-size: clamp(1.3rem, 2vw, 1.8rem); }
+.management-hero p { max-width: 60ch; color: var(--muted); margin-bottom: 0; font-size: .9rem; }
+.management-hero > .button { flex-shrink: 0; }
+.management-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.management-stats .panel { display: grid; gap: 8px; }
+.management-stats span { color: var(--muted); font-size: .8rem; }
+.management-stats strong { font-size: 2rem; font-weight: 600; color: var(--accent); }
+.management-section-heading { margin-top: 30px; }
+.management-category-icon { display: grid; place-items: center; width: 48px; height: 48px; background: #e4eee4; color: var(--accent); border-radius: 12px; font-size: 1.5rem; margin-bottom: 18px; }
+.management-category .button { margin-top: 8px; }
+@media(max-width: 750px) { .management-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .management-hero { align-items: start; flex-direction: column; } }
+
 .catalog-search { display: grid; gap: 6px; max-width: 420px; margin-bottom: 16px; }
 .catalog-card h2 { margin-top: 10px; overflow-wrap: anywhere; }
 .catalog-actions { display: flex; flex-wrap: wrap; gap: 8px; }

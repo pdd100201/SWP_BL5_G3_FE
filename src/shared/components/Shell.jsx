@@ -3,7 +3,7 @@ import { LinkButton } from './UI.jsx'
 import { demoRoles } from '../services/demoRoles.js'
 import { learningPaths } from '../../features/learning/modules.js'
 
-export default function Shell({ path, role, setRole, managedModuleIds = [], apiEnabled, signOut, children }) {
+export default function Shell({ path, role, setRole, apiEnabled, signOut, children }) {
   const [logoutFailed, setLogoutFailed] = useState(false)
   const [logoutPending, setLogoutPending] = useState(false)
   const studentGroups = [
@@ -34,17 +34,21 @@ export default function Shell({ path, role, setRole, managedModuleIds = [], apiE
     ] },
   ]
   const managementItems = {
-    expert: [['/workspace', 'Nội dung của tôi', '✎']],
     manager: [
-      ...(!apiEnabled ? [['/review', 'Kiểm duyệt nội dung', '▤']] : []),
       ['/manage/catalog', 'Danh mục học liệu', '▥'],
       ...[
         ['hangul', 'Ngân hàng chữ', '한'],
         ['shadowing', 'Video Shadowing', '▷'],
         ['topik', 'Bộ đề TOPIK', '▣'],
-      ].filter(([id]) => managedModuleIds.includes(id)).map(([id, label, icon]) => ['/manage/catalog/' + id, label, icon]),
+      ].map(([id, label, icon]) => ['/manage/catalog/' + id, label, icon]),
     ],
-    admin: [['/accounts', apiEnabled ? 'Phân quyền học liệu' : 'Tài khoản & phân quyền', '⚑'], ['/admin/catalog', 'Tổng quan học liệu', '▥']],
+    admin: [
+      ['/admin/catalog', 'Quản lý học liệu', '▥'],
+      ['/admin/catalog/hangul', 'Ngân hàng chữ', '한'],
+      ['/admin/catalog/shadowing', 'Video Shadowing', '▷'],
+      ['/admin/catalog/topik', 'Bộ đề TOPIK', '▣'],
+      ['/accounts', 'Quản lý tài khoản', '⚑'],
+    ],
   }
   const groups = role === 'learner' ? studentGroups : [
     { title: demoRoles[role].label.toUpperCase(), items: managementItems[role] },

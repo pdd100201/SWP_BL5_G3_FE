@@ -5,7 +5,7 @@ import { modules } from '../../learning/modules.js'
 import './accounts.css'
 
 export default function AccountsPage({ grants, saveGrants, storageError }) {
-  const [account, setAccount] = useState('expert')
+  const [account, setAccount] = useState('manager')
   const [feedback, setFeedback] = useState('')
   const selected = grants[account] ?? []
 
@@ -29,8 +29,8 @@ export default function AccountsPage({ grants, saveGrants, storageError }) {
       </Panel>
       <Panel>
         <h2>Quyền của {demoRoles[account].label}</h2>
-        {account === 'expert' || account === 'manager' ? <>
-          <p>{account === 'expert' ? 'Cho phép soạn và gửi duyệt trong các mô-đun đã chọn.' : 'Cho phép xem và duyệt bài trong các mô-đun đã chọn.'}</p>
+        {account === 'manager' ? <>
+          <p>Cho phép quản lý nội dung trong các mô-đun đã chọn.</p>
           <fieldset className="admin-module-grants">
             <legend>Mô-đun được giao</legend>
             {modules.map(module => <label key={module.id}>

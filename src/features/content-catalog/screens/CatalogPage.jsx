@@ -18,12 +18,20 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
   const base = '/' + area + '/catalog'
   const sections = Object.entries(catalogSections).filter(([id]) => permitted.includes(id))
 
-  if (!kind) return <Page title="Danh mục học liệu" description="Theo dõi học liệu dùng trong các màn Student.">
+  const totalRecords = sections.flatMap(([id]) => catalog[id] ?? [])
+  const publishedCount = totalRecords.filter(record => record.published).length
+  const draftCount = totalRecords.filter(record => record.draft).length
+
+  if (!kind) return <Page category={area === 'admin' ? 'KHÔNG GIAN ADMIN' : 'KHÔNG GIAN MANAGER'} title="Quản lý học liệu" description="Soạn nội dung, lưu bản nháp và công bố học liệu cho người học.">
+    <div className="management-hero"><div><span className="eyebrow">TRUNG TÂM NỘI DUNG</span><h2>Nội dung tốt, hành trình học tốt hơn.</h2><p>Admin và Manager cùng quản lý học liệu. Admin có thêm quyền quản lý tài khoản.</p></div>{area === 'admin' && <LinkButton to="/accounts" secondary>Quản lý tài khoản →</LinkButton>}</div>
+    <div className="management-stats"><Panel><span>Danh mục</span><strong>{sections.length}</strong></Panel><Panel><span>Tổng học liệu</span><strong>{totalRecords.length}</strong></Panel><Panel><span>Đang công bố</span><strong>{publishedCount}</strong></Panel><Panel><span>Bản nháp</span><strong>{draftCount}</strong></Panel></div>
+    <h2 className="management-section-heading">Danh mục học liệu</h2>
     <div className="catalog-grid">
-      {sections.map(([id, section]) => <Panel key={id}>
+      {sections.map(([id, section]) => <Panel key={id} className="management-category">
+        <span className="management-category-icon" aria-hidden="true">{({ hangul: '한', shadowing: '▷', topik: '▣' })[id]}</span>
         <h2>{section.title}</h2>
-        <p>{catalog[id].filter(record => record.published).length} đang công bố · {catalog[id].filter(record => record.draft).length} bản nháp</p>
-        <LinkButton to={base + '/' + id} secondary>Mở danh mục</LinkButton>
+        <p>{(catalog[id] ?? []).filter(record => record.published).length} đang công bố · {(catalog[id] ?? []).filter(record => record.draft).length} bản nháp</p>
+        <LinkButton to={base + '/' + id}>Quản lý danh mục →</LinkButton>
       </Panel>)}
     </div>
     {!sections.length && <p>Bạn chưa được giao mô-đun học liệu nào.</p>}
@@ -64,7 +72,7 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
   }
 
   return <Page title={section.title}
-    description={editable ? 'Lưu bản nháp, kiểm tra nội dung rồi công bố trong phiên demo.' : 'Kiểm tra danh mục và trạng thái học liệu trong phiên demo.'}>
+    description="Thêm học liệu, chỉnh sửa bản nháp và quản lý nội dung đang công bố.">
     <div className="page-tools">
       <LinkButton to={base} secondary>← Danh mục học liệu</LinkButton>
       <LinkButton to={section.student} secondary>Xem màn Student</LinkButton>
