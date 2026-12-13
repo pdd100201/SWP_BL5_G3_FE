@@ -31,6 +31,24 @@
 .catalog-editor-row { min-width: 0; display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
 .catalog-editor-row > button { justify-self: start; }
 
+.shadowing-editor { max-width: 780px; margin-inline: auto; padding: clamp(20px, 3vw, 32px); border-radius: 20px; }
+.shadowing-editor-heading { margin-bottom: 22px; }
+.shadowing-editor-heading h2 { margin: 8px 0; font-family: var(--serif); font-size: clamp(1.4rem, 2.5vw, 1.9rem); }
+.shadowing-editor-heading p, .shadowing-editor small { color: var(--muted); font-size: .82rem; }
+.shadowing-transcript-guide { padding: 18px 20px; margin-bottom: 26px; border: 1px solid var(--line); border-radius: 16px; background: #faf2e4; color: var(--muted); font-size: .82rem; line-height: 1.8; }
+.shadowing-transcript-guide strong { color: #93652f; }
+.shadowing-transcript-guide ol { padding-left: 20px; margin: 8px 0 0; }
+.shadowing-editor-fields { display: grid; gap: 22px; min-width: 0; padding: 0; margin: 0; border: 0; }
+.shadowing-editor-fields > label, .shadowing-editor-fields .catalog-field-grid > label { display: grid; gap: 8px; font-weight: 600; font-size: .88rem; }
+.shadowing-editor-fields input:not([type=file]), .shadowing-editor-fields textarea { width: 100%; padding: 13px 15px; border: 1px solid var(--line); border-radius: 13px; background: #fff; font-weight: 400; }
+.shadowing-editor-fields textarea { resize: vertical; min-height: 160px; line-height: 1.7; }
+.shadowing-transcript-label { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 9px; font-size: .88rem; font-weight: 600; }
+.shadowing-import { position: relative; display: inline-flex; align-items: center; padding: 5px 10px; border: 1px solid var(--line); border-radius: 7px; background: #faf2e4; cursor: pointer; font-size: .72rem; font-weight: 500; }
+.shadowing-import input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+.shadowing-import:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.shadowing-editor-error { padding: 12px 14px; border: 1px solid #dfb9ad; border-radius: 10px; background: #fff2ec; color: #8c3d29; }
+.shadowing-editor .actions { padding-top: 6px; display: flex; flex-wrap: wrap; gap: 10px; }
+
 @media (max-width: 650px) {
   .catalog-grid, .catalog-field-grid, .catalog-overview { grid-template-columns: minmax(0, 1fr); }
 }

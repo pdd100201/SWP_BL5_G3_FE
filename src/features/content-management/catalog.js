@@ -57,9 +57,11 @@ export function parseCatalogItem(kind, fields, rows = []) {
     const [text, sound, word, meaning, note] = ['text', 'sound', 'word', 'meaning', 'note'].map(get)
     const paths = get('paths').split(/\r?\n/).map(value => value.trim()).filter(Boolean)
     const isHangul = /^[\p{Script=Hangul}]+$/u
-    if ([...text].length !== 1 || !isHangul.test(text) || !isHangul.test(sound) || !isHangul.test(word) || !meaning || !note) {
-      return { error: 'Nhập một chữ Hangul, âm đọc, từ ví dụ, nghĩa và hướng dẫn viết.' }
-    }
+    if ([...text].length !== 1 || !isHangul.test(text)) return { error: 'Ô Chữ Hangul cần đúng một chữ Hàn, ví dụ: ㅠ.' }
+    if (!isHangul.test(sound) || sound.length > 80) return { error: 'Ô Âm đọc cần viết bằng chữ Hàn, ví dụ: 유. Không nhập phiên âm Latin như yu.' }
+    if (!isHangul.test(word) || word.length > 80) return { error: 'Ô Từ ví dụ cần một từ viết bằng chữ Hàn, ví dụ: 우유.' }
+    if (!meaning || meaning.length > 140) return { error: 'Nhập nghĩa tiếng Việt, tối đa 140 ký tự.' }
+    if (!note || note.length > 400) return { error: 'Nhập hướng dẫn viết bằng lời, tối đa 400 ký tự. Đường nét SVG nhập ở ô bên dưới.' }
     if (!paths.length || paths.some(path => !/^[Mm]\s*-?\d[MmZzLlHhVvCcSsQqTtAaEe0-9. ,+-]*$/.test(path))) {
       return { error: 'Cần ít nhất một đường dẫn SVG của nét viết, mỗi nét trên một dòng và bắt đầu bằng M.' }
     }
@@ -79,9 +81,10 @@ export function parseCatalogItem(kind, fields, rows = []) {
     const cues = rows.map(row => ({
       start: Number(row.start), korean: row.korean.trim(), romanization: row.romanization.trim(), meaning: row.meaning.trim(),
     }))
-    if (!rows.length || rows.some((row, i) => !integer(row.start, 0, end - 1)
-      || !cues[i].korean || !cues[i].meaning || (i > 0 && cues[i - 1].start >= cues[i].start))) {
-      return { error: 'Thêm ít nhất một câu. Mốc phải tăng dần, nằm trước điểm kết thúc và có lời tiếng Hàn cùng bản dịch.' }
+    if (!rows.length || rows.length > 200 || rows.some((row, i) => !integer(row.start, 0, end - 1)
+      || !cues[i].korean || cues[i].korean.length > 300 || cues[i].meaning.length > 300
+      || cues[i].romanization.length > 300 || (i > 0 && cues[i - 1].start >= cues[i].start))) {
+      return { error: 'Cần 1–200 câu tiếng Hàn. Mốc phải tăng dần và nằm trước điểm kết thúc; nội dung mỗi câu tối đa 300 ký tự.' }
     }
     return { data: { title, author, videoId, end, cues } }
   }
