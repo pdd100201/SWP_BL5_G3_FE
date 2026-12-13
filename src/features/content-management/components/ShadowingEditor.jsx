@@ -67,7 +67,7 @@ export default function ShadowingEditor({ value, onSave, onCancel, saving }) {
     </aside>
     <form className="form" onSubmit={submit}>
       <fieldset className="shadowing-editor-fields" disabled={saving || reading}>
-        <label>Đường dẫn video YouTube <span aria-hidden="true">*</span>
+        <label><span>Đường dẫn video YouTube <span aria-hidden="true">*</span></span>
           <input name="videoUrl" required maxLength={2048} inputMode="url" placeholder="https://www.youtube.com/watch?v=…" defaultValue={value ? `https://www.youtube.com/watch?v=${value.videoId}` : ''} />
         </label>
         <label>Tên bài học
@@ -88,7 +88,7 @@ export default function ShadowingEditor({ value, onSave, onCancel, saving }) {
         </div>
         <div className="catalog-field-grid">
           <label>Kênh hoặc tác giả <small>(tùy chọn)</small><input name="author" maxLength={100} defaultValue={value?.author} placeholder="Để trống để ghi nguồn YouTube" /></label>
-          <label>Kết thúc luyện ở giây <span aria-hidden="true">*</span><input name="end" type="number" required min={1} max={86400} defaultValue={value?.end} placeholder="Ví dụ: 30" /><small>Phải lớn hơn mốc phụ đề cuối cùng.</small></label>
+          <label><span>Kết thúc luyện ở giây <span aria-hidden="true">*</span></span><input name="end" type="number" required min={1} max={86400} defaultValue={value?.end} placeholder="Ví dụ: 30" /><small>Phải lớn hơn mốc phụ đề cuối cùng.</small></label>
         </div>
       </fieldset>
       {reading && <p role="status">Đang đọc phụ đề…</p>}
