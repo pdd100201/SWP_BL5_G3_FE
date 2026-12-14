@@ -16,11 +16,13 @@ test('editing published content preserves the student copy until explicit public
 
 test('validates Hangul stroke input and ordered Shadowing timestamps', () => {
   const letter = new Map(Object.entries({
-    text: 'ㅏ', sound: '아', word: '아기', meaning: 'Em bé', note: 'Nét dọc', paths: 'M130 55 L130 245',
+    text: 'ㅏ', sound: '아', word: '아기', meaning: 'Em bé', note: 'Nét dọc', paths: 'M130 55 L130 245\nM130 150 L205 150',
   }))
-  assert.deepEqual(parseCatalogItem('hangul', letter).data.paths, ['M130 55 L130 245'])
+  assert.deepEqual(parseCatalogItem('hangul', letter).data.paths, ['M130 55 L130 245', 'M130 150 L205 150'])
   letter.set('paths', '<script>')
   assert.ok(parseCatalogItem('hangul', letter).error)
+  letter.set('paths', 'M130 55 L130 245')
+  assert.match(parseCatalogItem('hangul', letter).error, /cần đúng 2 nét/)
   const video = new Map(Object.entries({ title: 'Hội thoại', author: 'Dami', videoId: 'c3lzZkgKZYo', end: '20' }))
   const first = { start: '4', korean: '안녕하세요', romanization: '', meaning: 'Chào bạn' }
   assert.equal(parseCatalogItem('shadowing', video, [first]).data.cues[0].start, 4)

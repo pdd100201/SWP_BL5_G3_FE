@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LinkButton, Page, Panel } from '../../../shared/ui/UI.jsx'
 import CatalogEditor from '../components/CatalogEditor.jsx'
+import HangulBank from '../components/HangulBank.jsx'
 import { catalogSections, updateCatalog } from '../catalog.js'
 import './catalog.css'
 
@@ -83,6 +84,38 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
       setSaving(false)
     }
   }
+
+  async function applyMany(ids, action) {
+    if (!editable || saving || !ids.length) return false
+    setSaving(true)
+    let current = records
+    let completed = 0
+    try {
+      for (const id of ids) {
+        const record = current.find(item => item.id === id)
+        if (!record || (action === 'publish' && !record.draft) || (action === 'archive' && !record.published)) continue
+        if (action === 'publish' && current.some(item => item.id !== id && item.published?.text === record.draft.text)) {
+          throw new Error(`Chữ ${record.draft.text} đã có trong ngân hàng đang công bố.`)
+        }
+        current = updateCatalog(current, id, action)
+        await onChange(kind, id, action, undefined, current)
+        completed += 1
+      }
+      setNotice(`Đã ${action === 'publish' ? 'công bố' : 'ngừng công bố'} ${completed} chữ.`)
+      return true
+    } catch (error) {
+      setNotice(`${completed} chữ đã xử lý. ${error.status === 409 ? 'Danh mục đã thay đổi, hãy tải lại trang.' : error.message || 'Không thể hoàn tất thao tác hàng loạt.'}`)
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (kind === 'hangul') return <HangulBank area={area} records={records} sourceToggle={sourceToggle}
+    studentPath={section.student + (sample ? '?source=sample' : '')} editable={editable} saving={saving}
+    editing={editing} selected={selected} onEdit={setEditing} onCancel={() => setEditing('')}
+    onSave={async data => { if (await apply(selected?.id ?? crypto.randomUUID(), 'draft', data)) setEditing('') }}
+    onTransition={apply} onBulk={applyMany} storageError={storageError} notice={notice} />
 
   return <Page title={section.title}
     description={sample ? 'Dữ liệu mẫu lưu trong phiên trình duyệt.' : editable ? 'Lưu bản nháp, kiểm tra nội dung rồi công bố.' : 'Xem trạng thái và nội dung học liệu.'}>

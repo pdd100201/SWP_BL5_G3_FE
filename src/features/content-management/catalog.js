@@ -1,4 +1,4 @@
-import { practiceLetters } from '../hangul/index.js'
+import { expectedStrokeCount, practiceLetters } from '../hangul/index.js'
 import { learningPaths } from '../../shared/lib/learningModules.js'
 import { topikQuestions } from '../topik/index.js'
 import { lesson } from '../shadowing/index.js'
@@ -64,6 +64,10 @@ export function parseCatalogItem(kind, fields, rows = []) {
     if (!note || note.length > 400) return { error: 'Nhập hướng dẫn viết bằng lời, tối đa 400 ký tự. Đường nét SVG nhập ở ô bên dưới.' }
     if (!paths.length || paths.some(path => !/^[Mm]\s*-?\d[MmZzLlHhVvCcSsQqTtAaEe0-9. ,+-]*$/.test(path))) {
       return { error: 'Cần ít nhất một đường dẫn SVG của nét viết, mỗi nét trên một dòng và bắt đầu bằng M.' }
+    }
+    const expected = expectedStrokeCount(text)
+    if (expected !== null && paths.length !== expected) {
+      return { error: `Chữ ${text} cần đúng ${expected} nét theo mẫu luyện viết.` }
     }
     return { data: { text, sound, word, meaning, note, paths } }
   }

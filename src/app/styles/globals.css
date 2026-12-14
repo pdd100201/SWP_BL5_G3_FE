@@ -1,5 +1,8 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+
 :root {
-  font-family: "Segoe UI", Arial, system-ui, sans-serif;
+  /* Be Vietnam Pro keeps Vietnamese diacritics clear and matches the Dami reference UI. */
+  font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, system-ui, sans-serif;
   color: #24251f;
   background: var(--page);
   font-synthesis: none;
@@ -11,7 +14,7 @@
   --muted: #5f6257;
   --line: #ded8ca;
   --accent: #315d49;
-  --serif: "Segoe UI", Arial, system-ui, sans-serif;
+  --serif: 'Be Vietnam Pro', 'Segoe UI', Arial, system-ui, sans-serif;
 }
 :root[data-dami-theme='mint'] {
   --page: #edf5ee;
@@ -37,7 +40,7 @@ body { margin: 0; min-width: 280px; }
 a { color: var(--accent); }
 p { line-height: 1.65; }
 h1, h2, h3, p { margin-top: 0; }
-h1 { font-family: "Segoe UI", Arial, system-ui, sans-serif; font-size: clamp(2rem, 4.5vw, 3.4rem); font-weight: 500; line-height: 1.3; margin-bottom: 16px; }
+h1 { font-family: var(--serif); font-size: clamp(2rem, 4.5vw, 3.4rem); font-weight: 600; line-height: 1.3; margin-bottom: 16px; }
 h2, h3 { line-height: 1.45; }
 h2 { font-size: 1.23rem; margin-bottom: 12px; }
 h3 { font-size: 1rem; margin-bottom: 8px; }
@@ -73,6 +76,7 @@ input[type="radio"] { accent-color: var(--accent); }
 .sidebar nav a span { min-width: 20px; text-align: center; color: var(--accent); }
 .topbar { min-height: 68px; padding: 10px clamp(16px, 4vw, 48px); display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
 .topbar .eyebrow { margin: 0; }
+.topbar-context { margin-right: auto; color: var(--muted); font-size: .82rem; }
 .top-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .top-actions a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; font-size: .875rem; }
 .role-select { display: flex; align-items: center; gap: 8px; font-size: .8rem; }
@@ -156,5 +160,18 @@ summary { cursor: pointer; min-height: 44px; padding: 10px 0; }
 .sidebar-group button:disabled { opacity: .75; }
 .sidebar-group button > span { min-width: 20px; text-align: center; }
 .sidebar-group small { margin-left: auto; white-space: nowrap; font-size: .55rem; }
+.sidebar-count { padding: 3px 6px; border-radius: 5px; background: #d8e6db; color: var(--accent); font-size: .67rem !important; font-weight: 750; }
+.sidebar-student-link { display: block; margin-top: auto; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--accent); font-size: .78rem; font-weight: 650; text-align: center; text-decoration: none; }
+.sidebar-student-link:hover { background: #e4eadf; }
+@media (min-width: 851px) { .sidebar:has(.sidebar-student-link) { display: flex; flex-direction: column; } .sidebar:has(.sidebar-student-link) nav { flex: 1; min-height: 0; overflow-y: auto; padding-right: 3px; margin-bottom: 12px; } .sidebar:has(.sidebar-student-link) nav a { gap: 8px; min-height: 38px; padding: 7px 8px; font-size: .8rem; white-space: nowrap; } }
 @media (min-width: 851px) { .sidebar { align-self: start; position: sticky; top: 0; max-height: 100dvh; overflow-y: auto; min-height: 100dvh; } }
 @media (max-width: 850px) { .sidebar nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: start; gap: 12px; } .sidebar-heading { margin-top: 12px; } }
+.mobile-menu-button { display: none; min-height: 36px; padding: 7px 11px; }
+.sidebar-backdrop { display: none; }
+@media (max-width: 850px) {
+  .mobile-menu-button { display: inline-flex; }
+  .topbar { flex-wrap: wrap; }
+  .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(310px, 86vw); min-height: 100dvh; max-height: 100dvh; overflow-y: auto; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 12px 0 30px #1a2b2050; }
+  .sidebar.is-open { transform: translateX(0); }
+  .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 29; padding: 0; border: 0; border-radius: 0; background: #16251c66; }
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Panel } from '../../../shared/ui/UI.jsx'
 import { parseCatalogItem } from '../catalog.js'
+import { expectedStrokeCount } from '../../hangul/index.js'
 import ShadowingEditor from './ShadowingEditor.jsx'
 
 export default function CatalogEditor(props) {
@@ -45,7 +46,7 @@ function StructuredCatalogEditor({ kind, value, onSave, onCancel, saving }) {
           <label>Nghĩa tiếng Việt<input name="meaning" required maxLength={140} placeholder="Ví dụ: Sữa" defaultValue={value?.meaning} /></label>
         </div>
         <label>Hướng dẫn viết<textarea name="note" required rows={2} maxLength={400} placeholder="Mô tả bằng lời, ví dụ: Viết nét ngang trước, rồi hai nét dọc từ trên xuống." defaultValue={value?.note} /></label>
-        <label>Nét SVG trên khung 300 × 300, mỗi nét một dòng
+        <label>Nét SVG trên khung 300 × 300, mỗi nét một dòng{expectedStrokeCount(value?.text) !== null && ` · mẫu ${value.text} cần ${expectedStrokeCount(value.text)} nét`}
           <textarea name="paths" required rows={4} maxLength={4000} placeholder="M130 55 L130 245" defaultValue={value?.paths.join('\n')} />
         </label>
       </> : <>

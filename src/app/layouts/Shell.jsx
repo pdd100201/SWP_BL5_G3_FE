@@ -4,7 +4,8 @@ import { demoRoles } from '../../features/administration/index.js'
 import { learningPaths } from '../../shared/lib/learningModules.js'
 import { extendedCatalogs } from '../../features/extended-content-management/index.js'
 
-export default function Shell({ path, role, setRole, apiEnabled, signOut, children }) {
+export default function Shell({ path, role, setRole, apiEnabled, signOut, hangulCount, accountCount, children }) {
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [logoutFailed, setLogoutFailed] = useState(false)
   const [logoutPending, setLogoutPending] = useState(false)
   const studentGroups = [
@@ -34,38 +35,33 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, childr
       ['/blog', 'Blog', '▤'],
     ] },
   ]
-  const managementItems = {
-    manager: [
-      ['/manage/catalog', 'Danh mục học liệu', '▥'],
-      ...[
-        ['hangul', 'Ngân hàng chữ', '한'],
-        ['shadowing', 'Video Shadowing', '▷'],
-        ['topik', 'Bộ đề TOPIK', '▣'],
-      ].map(([id, label, icon]) => ['/manage/catalog/' + id, label, icon]),
-      ['/manage/content', 'Nội dung mở rộng', '▦'],
-      ...extendedCatalogs.map(([id, label, icon]) => ['/manage/content/' + id, label, icon]),
-    ],
-    admin: [
-      ['/admin/catalog', 'Quản lý học liệu', '▥'],
-      ['/admin/catalog/hangul', 'Ngân hàng chữ', '한'],
-      ['/admin/catalog/shadowing', 'Video Shadowing', '▷'],
-      ['/admin/catalog/topik', 'Bộ đề TOPIK', '▣'],
-      ['/admin/content', 'Nội dung mở rộng', '▦'],
-      ...extendedCatalogs.map(([id, label, icon]) => ['/admin/content/' + id, label, icon]),
-      ['/accounts', 'Quản lý tài khoản', '⚑'],
-    ],
-  }
-  const groups = role === 'learner' ? studentGroups : [
-    { title: demoRoles[role].label.toUpperCase(), items: managementItems[role] },
-    { title: '', items: [['/study', 'Xem trang học', '⌂'], ['/settings', 'Cài đặt', '⚙']] },
+  const area = role === 'manager' ? '/manage' : '/admin'
+  const extended = id => extendedCatalogs.find(([key]) => key === id)
+  const managementGroups = [
+    { title: 'HỌC LIỆU', items: [
+      [area + '/catalog', role === 'admin' ? 'Quản lý học liệu' : 'Danh mục học liệu', '▥'],
+      [area + '/catalog/hangul', 'Ngân hàng chữ', '한'],
+      [area + '/catalog/shadowing', 'Video Shadowing', '▷'],
+      [area + '/catalog/topik', 'Bộ đề TOPIK', '▣'],
+      [area + '/content', 'Nội dung mở rộng', '▦'],
+      ...['grammar', 'sounds', 'pronunciation', 'reading'].map(id => [area + '/content/' + id, ...extended(id).slice(1)]),
+    ] },
+    { title: 'TÀI NGUYÊN', items: ['library', 'books', 'podcasts', 'blog'].map(id => [area + '/content/' + id, ...extended(id).slice(1)]) },
+    { title: 'HỆ THỐNG', items: [
+      [area + '/content/tutors', ...extended('tutors').slice(1)],
+      ...(role === 'admin' ? [['/accounts', 'Quản lý tài khoản', '⚑']] : []),
+      ['/settings', 'Cài đặt', '⚙'],
+    ] },
   ]
+  const groups = role === 'learner' ? studentGroups : managementGroups
 
   return <div className="shell">
     <a href="#content" className="skip-link" onClick={event => {
       event.preventDefault()
       document.getElementById('content').focus()
     }}>Đến nội dung chính</a>
-    <aside className="sidebar">
+    {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label="Đóng điều hướng" onClick={() => setSidebarOpen(false)} />}
+    <aside id="main-navigation" className={'sidebar' + (sidebarOpen ? ' is-open' : '')}>
       <a href="#/" className="brand"><span lang="ko">다</span><div>Dami<small>LUYỆN TIẾNG HÀN</small></div></a>
       <nav aria-label="Điều hướng chính">
         {groups.map(group => <div className="sidebar-group" key={group.title}>
@@ -74,15 +70,18 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, childr
             const active = url && (path === url || path.startsWith(url + '/')) && label !== 'Góc học'
               && !group.items.some(([other]) => other?.startsWith(url + '/') && (path === other || path.startsWith(other + '/')))
             return url
-              ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined}><span aria-hidden="true">{icon}</span>{label}</a>
+              ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><span aria-hidden="true">{icon}</span>{label}{label === 'Ngân hàng chữ' && Number.isInteger(hangulCount) && <small className="sidebar-count">{hangulCount}</small>}{label === 'Quản lý tài khoản' && accountCount != null && <small className="sidebar-count">{accountCount}</small>}</a>
               : <button key={label} type="button" disabled title="Chưa triển khai" aria-label={label + ' — chưa triển khai'}><span aria-hidden="true">{icon}</span>{label}<small>Sắp có</small></button>
           })}
         </div>)}
       </nav>
+      {role !== 'learner' && <a className="sidebar-student-link" href="#/study" onClick={() => setSidebarOpen(false)}>⌂ &nbsp;Xem trang học viên ↗</a>}
     </aside>
     <div className="shell-body">
       <header className="topbar">
+        <button type="button" className="mobile-menu-button secondary" aria-expanded={sidebarOpen} aria-controls="main-navigation" onClick={() => setSidebarOpen(previous => !previous)}>☰ <span>Menu</span></button>
         <span className="eyebrow">{role === 'learner' ? 'KHÔNG GIAN HỌC' : 'KHÔNG GIAN ' + demoRoles[role].label.toUpperCase()}</span>
+        {path === '/accounts' && <span className="topbar-context">Hệ thống&nbsp; / &nbsp;Quản lý tài khoản</span>}
         <div className="top-actions">
           {import.meta.env.DEV && !apiEnabled && <label className="role-select">Vai trò demo
             <select value={role} onChange={event => setRole(event.target.value)}>

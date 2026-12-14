@@ -24,3 +24,7 @@ export const practiceLetters = [
   { text: 'ㅍ', sound: '파', word: '파도', meaning: 'Sóng biển', note: 'Viết nét ngang trên, hai nét dọc ở giữa, rồi nét ngang dưới.', paths: ['M70 85 H230', 'M110 85 V215', 'M190 85 V215', 'M65 215 H235'] },
   { text: 'ㅎ', sound: '하', word: '하늘', meaning: 'Bầu trời', note: 'Viết nét ngang ngắn trên cùng, nét ngang dài, rồi vòng tròn ngược chiều kim đồng hồ.', paths: ['M125 60 H175', 'M75 108 H225', 'M150 133 A51 51 0 0 0 150 235 A51 51 0 0 0 150 133'] },
 ]
+
+export function expectedStrokeCount(text) {
+  return practiceLetters.find(letter => letter.text === text)?.paths.length ?? null
+}

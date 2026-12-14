@@ -3,7 +3,7 @@ import { HangulPracticePage } from '../../features/hangul/index.jsx'
 import { LandingPage } from '../../features/home/index.jsx'
 import { HangulListPage } from '../../features/hangul/index.jsx'
 import { HangulWritingPage } from '../../features/hangul/index.jsx'
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { HomePage as Home } from '../../features/dashboard/index.jsx'
 import { Account } from '../../features/account/index.jsx'
 import { LearnerAccountPage } from '../../features/account/index.jsx'
@@ -74,6 +74,7 @@ export default function AppRoutes() {
   const path = pathname.replace(/\/+$/, '') || '/'
   const query = new URLSearchParams(queryStart === -1 ? '' : location.slice(queryStart + 1))
   const [savedRole, setRole] = useDemoSession('role', 'learner')
+  const [accountCount, setAccountCount] = useState(null)
   const [grants, saveGrants, grantsError] = useDemoSession('module-grants', defaultGrants)
   const [drafts, saveDrafts, draftsError] = useDemoSession('drafts', reviewDemo)
   const [demoCatalog, saveCatalog, catalogError] = useDemoSession('learning-catalog', staffDemoCatalog)
@@ -261,13 +262,15 @@ export default function AppRoutes() {
     screen = catalogApiEnabled && role === 'admin'
       ? useStaffSample
         ? <AccountsPage grants={grants} saveGrants={saveGrants} storageError={grantsError} canSwitchSource />
-        : <AccountManagementPage />
+        : <AccountManagementPage onCountChange={setAccountCount} />
       : canOpenManagement(role, 'accounts', undefined, grants, demoEnabled)
       ? <AccountsPage grants={grants} saveGrants={saveGrants} storageError={grantsError} />
       : <Status to={home} title="Không có quyền truy cập" description="Khu tài khoản dành cho Admin." />
   } else screen = <Status title="Không tìm thấy màn hình" description="Hãy chọn lại từ menu hoặc quay về trang học." />
 
   return <Shell path={path} role={role} setRole={switchRole} apiEnabled={catalogApiEnabled}
+    hangulCount={catalogApiEnabled ? api.data?.staff?.hangul?.records.length : catalog.hangul.length}
+    accountCount={accountCount}
     signOut={catalogApiEnabled && api.data?.session.authenticated ? async () => {
       await api.signOut()
       window.location.hash = '/study'

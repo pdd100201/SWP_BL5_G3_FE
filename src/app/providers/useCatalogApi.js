@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { catalogSections } from '../../features/content-management/index.js'
 import {
   getCatalogSession, getPublishedCatalog, getStaffCatalog, gradeCatalogTest, saveCatalogItem,
@@ -13,6 +13,7 @@ export function useCatalogApi(enabled) {
   const [data, setData] = useState(null)
   const [error, setError] = useState(false)
   const [reload, setReload] = useState(0)
+  const staffRef = useRef(null)
 
   useEffect(() => {
     if (!enabled) return
@@ -26,7 +27,7 @@ export function useCatalogApi(enabled) {
         readKinds(kinds, kind => getPublishedCatalog(kind, signal)),
         readKinds(staffKinds, kind => getStaffCatalog(kind, signal)),
       ])
-      if (!signal.aborted) setData({ session, published, staff })
+      if (!signal.aborted) { staffRef.current = staff; setData({ session, published, staff }) }
     }
     load().catch(() => {
       if (!signal.aborted) setError(true)
@@ -36,6 +37,7 @@ export function useCatalogApi(enabled) {
 
   function refresh() {
     setError(false)
+    staffRef.current = null
     setData(null)
     setReload(count => count + 1)
   }
@@ -43,6 +45,7 @@ export function useCatalogApi(enabled) {
   useEffect(() => {
     if (!enabled) return
     const invalidate = () => {
+      staffRef.current = null
       setData(null)
       setError(false)
       setReload(count => count + 1)
@@ -69,7 +72,8 @@ export function useCatalogApi(enabled) {
 
   async function mutate(kind, id, action, item) {
     const { session, staff } = data
-    const snapshot = await saveCatalogItem(session, kind, id, { version: staff[kind].version, action, data: item })
+    const snapshot = await saveCatalogItem(session, kind, id, { version: (staffRef.current?.[kind] ?? staff[kind]).version, action, data: item })
+    staffRef.current = { ...(staffRef.current ?? staff), [kind]: snapshot }
     setData(previous => previous?.session === session
       ? { ...previous, staff: { ...previous.staff, [kind]: snapshot } } : previous)
     try {
