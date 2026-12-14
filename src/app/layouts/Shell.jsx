@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { accountRequest } from '../../shared/api/accountRequest.js'
+import { useLandingLanguage } from '../../features/language-settings/index.js'
 import { LinkButton } from '../../shared/ui/UI.jsx'
 import { demoRoles } from '../../features/administration/index.js'
 import { learningPaths } from '../../shared/lib/learningModules.js'
@@ -8,6 +10,33 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [logoutFailed, setLogoutFailed] = useState(false)
   const [logoutPending, setLogoutPending] = useState(false)
+  const [language, changeLanguage] = useLandingLanguage()
+  const [profile, setProfile] = useState(null)
+  const signedIn = Boolean(signOut)
+  useEffect(() => {
+    let active = true
+    if (!signedIn) { setProfile(null); return }
+    accountRequest('/me').then(value => { if (active) setProfile(value) }).catch(() => {})
+    return () => { active = false }
+  }, [signedIn, path])
+  const name = profile?.displayName || profile?.email || ''
+  const initials = name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => Array.from(word)[0]).join('').toUpperCase()
+  const english = {
+    'Trang chính': 'Home', 'Cài đặt': 'Settings', 'LUYỆN TẬP & THI CỬ': 'PRACTICE & EXAMS',
+    'Luyện viết Hangul': 'Hangul writing', 'Nhận diện': 'Recognition', 'Đọc hiểu': 'Reading',
+    'Luyện phát âm': 'Pronunciation', 'Shadowing video': 'Video shadowing', 'Luyện thi TOPIK': 'TOPIK practice',
+    'Ngữ pháp tiếng Hàn': 'Korean grammar', 'KHÔNG GIAN & TIẾN ĐỘ': 'SPACE & PROGRESS',
+    'Góc học': 'Study room', 'Nhật ký': 'Journal', 'Hành trình': 'Achievements',
+    'TÀI NGUYÊN & CỘNG ĐỒNG': 'RESOURCES & COMMUNITY', 'Thư viện': 'Library',
+    'Kênh & Podcast': 'Channels & podcasts', 'Shadowing cộng đồng': 'Community shadowing',
+    'Gia sư & Lớp học': 'Tutors & classes', 'Chế độ lớp học': 'Classroom', 'Sách bản quyền': 'Books',
+    'Danh mục học liệu': 'Learning catalog', 'Quản lý học liệu': 'Content management',
+    'Ngân hàng chữ': 'Character bank', 'Bộ đề TOPIK': 'TOPIK tests', 'Nội dung mở rộng': 'More content',
+    'Quản lý tài khoản': 'Account management', 'Xem trang học': 'Learning space',
+    'Ngữ pháp': 'Grammar', 'Bảng âm': 'Sound chart', 'Bài phát âm': 'Pronunciation lessons',
+    'Bài đọc hiểu': 'Reading lessons', 'Sách': 'Books', 'Gia sư': 'Tutors',
+  }
+  const t = text => language === 'en' ? english[text] ?? text : text
   const studentGroups = [
     { title: '', items: [['/study', 'Trang chính', '⌂'], ['/settings', 'Cài đặt', '⚙']] },
     { title: 'LUYỆN TẬP & THI CỬ', items: [
@@ -60,17 +89,26 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
       event.preventDefault()
       document.getElementById('content').focus()
     }}>Đến nội dung chính</a>
+<<<<<<< Updated upstream
     {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label="Đóng điều hướng" onClick={() => setSidebarOpen(false)} />}
     <aside id="main-navigation" className={'sidebar' + (sidebarOpen ? ' is-open' : '')}>
       <a href="#/" className="brand"><span lang="ko">다</span><div>Dami<small>LUYỆN TIẾNG HÀN</small></div></a>
+=======
+    <aside className="sidebar">
+      <a href="#/" className="brand"><span lang="ko">다</span><div>Dami<small>{language === 'vi' ? 'LUYỆN TIẾNG HÀN' : 'LEARN KOREAN'}</small></div></a>
+>>>>>>> Stashed changes
       <nav aria-label="Điều hướng chính">
         {groups.map(group => <div className="sidebar-group" key={group.title}>
-          {group.title && <p className="sidebar-heading">{group.title}</p>}
+          {group.title && <p className="sidebar-heading">{t(group.title)}</p>}
           {group.items.map(([url, label, icon]) => {
             const active = url && (path === url || path.startsWith(url + '/')) && label !== 'Góc học'
               && !group.items.some(([other]) => other?.startsWith(url + '/') && (path === other || path.startsWith(other + '/')))
             return url
+<<<<<<< Updated upstream
               ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><span aria-hidden="true">{icon}</span>{label}{label === 'Ngân hàng chữ' && Number.isInteger(hangulCount) && <small className="sidebar-count">{hangulCount}</small>}{label === 'Quản lý tài khoản' && accountCount != null && <small className="sidebar-count">{accountCount}</small>}</a>
+=======
+              ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined}><span aria-hidden="true">{icon}</span>{t(label)}</a>
+>>>>>>> Stashed changes
               : <button key={label} type="button" disabled title="Chưa triển khai" aria-label={label + ' — chưa triển khai'}><span aria-hidden="true">{icon}</span>{label}<small>Sắp có</small></button>
           })}
         </div>)}
@@ -79,24 +117,31 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
     </aside>
     <div className="shell-body">
       <header className="topbar">
+<<<<<<< Updated upstream
         <button type="button" className="mobile-menu-button secondary" aria-expanded={sidebarOpen} aria-controls="main-navigation" onClick={() => setSidebarOpen(previous => !previous)}>☰ <span>Menu</span></button>
         <span className="eyebrow">{role === 'learner' ? 'KHÔNG GIAN HỌC' : 'KHÔNG GIAN ' + demoRoles[role].label.toUpperCase()}</span>
         {path === '/accounts' && <span className="topbar-context">Hệ thống&nbsp; / &nbsp;Quản lý tài khoản</span>}
+=======
+        <span className="eyebrow">{language === 'en' ? (role === 'learner' ? 'LEARNING SPACE' : role.toUpperCase() + ' WORKSPACE') : role === 'learner' ? 'KHÔNG GIAN HỌC' : 'KHÔNG GIAN ' + demoRoles[role].label.toUpperCase()}</span>
+>>>>>>> Stashed changes
         <div className="top-actions">
+          <div className="workspace-languages" role="group" aria-label="Language">
+            {['vi', 'en'].map(value => <button type="button" key={value} aria-pressed={language === value} onClick={() => changeLanguage(value)}>{value.toUpperCase()}</button>)}
+          </div>
           {import.meta.env.DEV && !apiEnabled && <label className="role-select">Vai trò demo
             <select value={role} onChange={event => setRole(event.target.value)}>
               {Object.entries(demoRoles).map(([key, { label }]) => <option value={key} key={key}>{label}</option>)}
             </select>
           </label>}
-          {signOut ? <><LinkButton to="/account" secondary>Tài khoản</LinkButton><button type="button" className="secondary" disabled={logoutPending} onClick={async () => {
+          {signOut ? <><a href="#/account" className="workspace-profile" aria-label={language === 'vi' ? 'Mở hồ sơ cá nhân' : 'Open profile'}><span className="workspace-avatar" aria-hidden="true">{initials || '…'}</span><span className="workspace-profile-name">{name || (language === 'vi' ? 'Đang tải hồ sơ…' : 'Loading profile…')}</span></a><button type="button" className="secondary" disabled={logoutPending} onClick={async () => {
             if (logoutPending) return
             setLogoutPending(true)
             setLogoutFailed(false)
             try { await signOut() } catch { setLogoutFailed(true) }
             finally { setLogoutPending(false) }
-          }}>{logoutPending ? 'Đang đăng xuất…' : 'Đăng xuất'}</button></> : <>
-            <LinkButton to="/login" secondary>Đăng nhập</LinkButton>
-            <LinkButton to="/register">Đăng ký</LinkButton>
+          }}>{logoutPending ? (language === 'vi' ? 'Đang đăng xuất…' : 'Signing out…') : (language === 'vi' ? 'Đăng xuất' : 'Sign out')}</button></> : <>
+            <LinkButton to="/login" secondary>{language === 'vi' ? 'Đăng nhập' : 'Log in'}</LinkButton>
+            <LinkButton to="/register">{language === 'vi' ? 'Đăng ký' : 'Sign up'}</LinkButton>
           </>}
         </div>
       </header>

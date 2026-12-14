@@ -131,7 +131,7 @@ export default function AppRoutes() {
     demoLetters={catalogApiEnabled ? undefined : publishedItems(catalog.hangul)}
     complete={progress.hangul?.complete} onComplete={finishHangul} />
 
-  if (path === '/') return <LandingPage />
+  if (path === '/') return <LandingPage session={api.data?.session} sessionLoading={catalogApiEnabled && !api.data && !api.error} home={home} />
   if (path === '/classroom' || path.startsWith('/classroom/')) {
     return <ClassroomPage key={location} path={path} testId={query.get('test')} />
   }

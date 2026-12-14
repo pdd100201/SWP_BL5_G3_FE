@@ -1,4 +1,5 @@
 import { LinkButton, Page, Panel } from '../../../shared/ui/UI.jsx'
+import { getAuthSession } from '../../authentication/api/authApi.js'
 import ShadowingPlayer from '../components/ShadowingPlayer.jsx'
 import { useEffect, useState } from 'react'
 import './shadowing.css'
@@ -11,13 +12,27 @@ function normalizeCommunity(video) {
   return { ...video, videoId: youtubeId(video.videoUrl), end: 360 }
 }
 
+function parseTranscript(text) {
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+  const cues = []
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = lines[index].match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/)
+    if (!match || !lines[index + 1]) continue
+    const minutes = Number(match[1] ?? 0)
+    const seconds = Number(match[2]) * 60 + Number(match[3])
+    cues.push({ start: minutes * 60 + seconds, korean: lines[index + 1], romanization: '', meaning: '' })
+    index += 1
+  }
+  return cues
+}
+
 export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
   const community = path.startsWith('/community-shadowing')
   const listPath = community ? '/community-shadowing' : '/learn/shadowing'
   const isList = path === listPath
   const [communityVideos, setCommunityVideos] = useState([])
   const [showSubmit, setShowSubmit] = useState(false)
-  const [form, setForm] = useState({ title: '', videoUrl: '', cues: '[{"start":0,"korean":"안녕하세요","romanization":"","meaning":"Xin chào."}]' })
+  const [form, setForm] = useState({ title: '', videoUrl: '', koreanSubtitles: '', vietnameseSubtitles: '' })
   const [message, setMessage] = useState('')
 
   useEffect(() => {
@@ -29,15 +44,22 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
     event.preventDefault()
     setMessage('')
     try {
+      const cues = parseTranscript(form.koreanSubtitles)
+      if (!cues.length) throw new Error('Nhập phụ đề theo mẫu: 0:00 rồi đến câu tiếng Hàn ở dòng kế tiếp.')
+      const translations = parseTranscript(form.vietnameseSubtitles)
+      cues.forEach((cue, index) => { cue.meaning = translations[index]?.korean ?? '' })
+      const session = await getAuthSession()
+      if (!session.authenticated) throw new Error('Vui lòng đăng nhập để gửi video.')
       const response = await fetch('/api/v1/community/shadowing/submissions', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin', body: JSON.stringify({ ...form, cues: JSON.parse(form.cues) })
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', [session.csrfHeader]: session.csrfToken },
+        body: JSON.stringify({ title: form.title, videoUrl: form.videoUrl, cues })
       })
       if (!response.ok) throw new Error(response.status === 401 ? 'Vui lòng đăng nhập để gửi video.' : 'Không thể gửi video.')
-      setForm({ title: '', videoUrl: '', cues: form.cues })
+      setForm({ title: '', videoUrl: '', koreanSubtitles: '', vietnameseSubtitles: '' })
       setShowSubmit(false)
       setMessage('Đã gửi video. Bài đang chờ quản lý duyệt.')
-    } catch (error) { setMessage(error.message === 'Unexpected end of JSON input' ? 'Định dạng phụ đề phải là JSON hợp lệ.' : error.message) }
+    } catch (error) { setMessage(error.message) }
   }
 
   const list = community ? communityVideos : videos
@@ -54,7 +76,9 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
         <form onSubmit={submit}>
           <label>Tên bài<input required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
           <label>Link YouTube<input required type="url" value={form.videoUrl} onChange={event => setForm({ ...form, videoUrl: event.target.value })} /></label>
-          <label>Phụ đề dạng JSON<textarea required rows={5} value={form.cues} onChange={event => setForm({ ...form, cues: event.target.value })} /></label>
+          <label>Phụ đề tiếng Hàn *<textarea required rows={7} placeholder={'0:00\n안녕하세요.\n\n0:03\n만나서 반가워요.'} value={form.koreanSubtitles} onChange={event => setForm({ ...form, koreanSubtitles: event.target.value })} /></label>
+          <label>Bản dịch tiếng Việt<textarea rows={7} placeholder={'0:00\nXin chào.\n\n0:03\nRất vui được gặp bạn.'} value={form.vietnameseSubtitles} onChange={event => setForm({ ...form, vietnameseSubtitles: event.target.value })} /></label>
+          <small>Mỗi mốc thời gian đặt trên một dòng, câu tương ứng đặt ở dòng kế tiếp.</small>
           <button type="submit">Gửi duyệt</button>
         </form>
       </Panel>}

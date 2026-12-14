@@ -1,4 +1,6 @@
 import { useLandingLanguage } from '../../language-settings/index.js'
+import { useEffect, useState } from 'react'
+import { accountRequest } from '../../../shared/api/accountRequest.js'
 import { LinkButton } from '../../../shared/ui/UI.jsx'
 import './landing.css'
 
@@ -48,7 +50,18 @@ const sections = ['landing-updates', 'landing-progress', 'landing-space', 'landi
 const moduleIds = ['hangul', 'reading', 'topik', 'shadowing']
 const marks = ['한', '문', '01', '말']
 
-export default function LandingPage() {
+export default function LandingPage({ session, sessionLoading = false, home = '/study' }) {
+  const [profile, setProfile] = useState(null)
+  useEffect(() => {
+    let active = true
+    setProfile(null)
+    if (session?.authenticated) accountRequest('/me').then(value => {
+      if (active) setProfile(value)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [session])
+  const displayName = profile?.displayName || profile?.email || ''
+  const initials = displayName.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => Array.from(word)[0]).join('').toUpperCase()
   const [language, changeLanguage] = useLandingLanguage()
   const t = content[language]
   function jump(id) {
@@ -65,8 +78,17 @@ export default function LandingPage() {
         {['landing-features', ...sections].map((id, i) => <button type="button" key={id} onClick={() => jump(id)}>{t.nav[i]}</button>)}
       </nav>
       <div className="landing-account">
-        <LinkButton to="/login" secondary>{t.login}</LinkButton>
-        <LinkButton to="/register">{t.register}</LinkButton>
+        {sessionLoading ? <span role="status">{language === 'vi' ? 'Đang tải tài khoản…' : 'Loading account…'}</span>
+          : session?.authenticated ? <>
+            <a href="#/account" className="landing-profile" aria-label={language === 'vi' ? 'Mở hồ sơ cá nhân' : 'Open profile'}>
+              <span className="landing-profile-avatar" aria-hidden="true">{initials || '…'}</span>
+              <span className="landing-profile-name">{displayName || (language === 'vi' ? 'Đang tải hồ sơ…' : 'Loading profile…')}</span>
+            </a>
+            <LinkButton to={home}>{language === 'vi' ? 'Vào không gian của bạn' : 'Open your workspace'}</LinkButton>
+          </> : <>
+            <LinkButton to="/login" secondary>{t.login}</LinkButton>
+            <LinkButton to="/register">{t.register}</LinkButton>
+          </>}
         <div className="landing-languages" role="group" aria-label={language === 'vi' ? 'Ngôn ngữ' : 'Language'}>
           {['vi', 'en'].map(value => <button type="button" key={value} aria-pressed={language === value} onClick={() => changeLanguage(value)}>{value.toUpperCase()}</button>)}
         </div>

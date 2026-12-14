@@ -78,6 +78,12 @@ input[type="radio"] { accent-color: var(--accent); }
 .topbar .eyebrow { margin: 0; }
 .topbar-context { margin-right: auto; color: var(--muted); font-size: .82rem; }
 .top-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.workspace-profile { gap: 9px; padding: 5px 12px 5px 5px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel, white); color: var(--ink); text-decoration: none; }
+.workspace-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; background: var(--accent); color: white; font-size: .8rem; font-weight: 700; }
+.workspace-profile-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.workspace-languages { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; }
+.workspace-languages button { min-height: 34px; padding: 6px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); }
+.workspace-languages button[aria-pressed=true] { background: var(--accent); color: white; }
 .top-actions a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; font-size: .875rem; }
 .role-select { display: flex; align-items: center; gap: 8px; font-size: .8rem; }
 .role-select select { width: auto; }
