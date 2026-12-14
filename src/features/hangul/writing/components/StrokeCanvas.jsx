@@ -30,22 +30,28 @@ function clearInk(canvas) {
   context.clearRect(0, 0, canvas.width, canvas.height)
 }
 
-export default function StrokeCanvas({ template, settings = defaultSettings, step, showGuide, highlightNext, replayStep, disabled, onStroke }) {
+export default function StrokeCanvas({ template, settings = defaultSettings, step, showGuide, replayStep, disabled, onStroke }) {
   const canvasRef = useRef(null)
   const inkRef = useRef(null)
   const previewRef = useRef(null)
+  const boardRef = useRef(null)
   const active = useRef(null)
   const frame = useRef(null)
+  const settling = useRef(null)
   const { canvasWidth, canvasHeight, strokes } = template
   const [pixelRatio] = useState(() => Math.min(2, globalThis.devicePixelRatio || 1))
-  const brushWidth = Math.max(3, Math.min(canvasWidth, canvasHeight) / 38)
+  const brushWidth = Math.max(3, Math.min(canvasWidth, canvasHeight) / 75)
 
-  useEffect(() => () => window.cancelAnimationFrame(frame.current), [])
+  useEffect(() => () => {
+    window.cancelAnimationFrame(frame.current)
+    settling.current?.cancel()
+  }, [])
   useEffect(() => {
     if (!disabled || !active.current) return
     const canvas = canvasRef.current
     const pointer = active.current.pointer
     active.current = null
+    boardRef.current.dataset.writing = 'false'
     if (canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer)
     clearInk(canvas)
   }, [disabled])
@@ -59,12 +65,19 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
   }
 
   function draw(canvas, points, finished) {
-    if (points.length < 2) return
+    if (!points.length) return
     const context = canvas.getContext('2d')
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
-    context.strokeStyle = inkColors[settings.ink]
+    context.strokeStyle = '#6694ae'
+    context.fillStyle = '#6694ae'
     context.lineCap = 'round'
     context.lineJoin = 'round'
+    if (points.length === 1) {
+      context.beginPath()
+      context.arc(points[0][0], points[0][1], brushWidth * .3, 0, Math.PI * 2)
+      context.fill()
+      return
+    }
     for (const { from, control, to, diameter } of inkSegments(points, brushWidth, finished)) {
       context.beginPath()
       context.lineWidth = diameter
@@ -87,7 +100,9 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
   function startStroke(event) {
     if (disabled || event.button !== 0 || active.current || step >= strokes.length) return
     active.current = { pointer: event.pointerId, points: [point(event, event.currentTarget.getBoundingClientRect())] }
+    boardRef.current.dataset.writing = 'true'
     event.currentTarget.setPointerCapture(event.pointerId)
+    queuePreview()
   }
 
   function collectPoints(event) {
@@ -111,6 +126,9 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
   function finishStroke(event) {
     if (event.pointerId !== active.current?.pointer) return
     active.current = null
+    boardRef.current.dataset.writing = 'false'
+    window.cancelAnimationFrame(frame.current)
+    frame.current = null
     clearInk(canvasRef.current)
   }
 
@@ -119,25 +137,41 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
     collectPoints(event)
     const { points } = active.current
     active.current = null
-    clearInk(canvasRef.current)
-    if (disabled || points.length < 2) return
+    boardRef.current.dataset.writing = 'false'
+    window.cancelAnimationFrame(frame.current)
+    frame.current = null
+    if (disabled || points.length < 2) { clearInk(canvasRef.current); return }
     const sample = previewRef.current.querySelector(`[data-stroke="${step}"]`)
     const boardSize = Math.min(canvasWidth, canvasHeight)
     const aligns = isOutline(strokes[step].svgPath)
       ? matchesOutline(points, sample.getBBox(), ([x, y]) => sample.isPointInFill(new DOMPoint(x, y)))
       : matchesPath(points, sample, boardSize)
-    if (!onStroke(aligns)) return
+    if (!onStroke(aligns)) { clearInk(canvasRef.current); return }
+    settling.current?.cancel()
+    clearInk(inkRef.current)
     draw(inkRef.current, points, true)
+    clearInk(canvasRef.current)
+    if (settings.reducedMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      clearInk(inkRef.current)
+    } else {
+      const animation = inkRef.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 340, easing: 'ease-out', fill: 'forwards' })
+      settling.current = animation
+      animation.onfinish = () => {
+        clearInk(inkRef.current)
+        animation.cancel()
+        if (settling.current === animation) settling.current = null
+      }
+    }
     if (settings.vibration) navigator.vibrate?.(18)
     if (settings.sound) void playStrokeSound().catch(() => {})
   }
 
   return (
     <div className="stroke-practice">
-      <div className="stroke-board" data-grid={settings.grid} data-disabled={disabled} data-replaying={replayStep !== null}>
+      <div ref={boardRef} className="stroke-board" data-grid={settings.grid} data-disabled={disabled} data-replaying={replayStep !== null} data-complete={step === strokes.length} style={{ '--stroke-finished-ink': inkColors[settings.ink] }}>
         <StrokePreview svgRef={previewRef} template={template}
           visible={showGuide ? strokes.length : 0}
-          active={highlightNext && replayStep === null ? step : -1} replayStep={replayStep} />
+          completed={step} replayStep={replayStep} />
         <canvas className="stroke-ink" ref={inkRef} width={canvasWidth * pixelRatio} height={canvasHeight * pixelRatio} aria-hidden="true" />
         <canvas
           ref={canvasRef}

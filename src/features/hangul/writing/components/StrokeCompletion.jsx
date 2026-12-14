@@ -1,13 +1,15 @@
 import { useEffect, useId, useRef } from 'react'
 
-export default function StrokeCompletion({ letter, strokes, errors, confirmed, onConfirm, onReturn, onRestart, onNext }) {
+export default function StrokeCompletion({ letter, strokes, errors, confirmed, reducedMotion, onConfirm, onReturn, onRestart, onNext }) {
   const dialog = useRef(null)
   const headingId = useId()
 
   useEffect(() => {
     const modal = dialog.current
-    if (!modal.open) modal.showModal()
-  }, [])
+    const instant = reducedMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const timer = window.setTimeout(() => { if (!modal.open) modal.showModal() }, instant ? 0 : 520)
+    return () => window.clearTimeout(timer)
+  }, [reducedMotion])
 
   function leave(action) {
     dialog.current.close()

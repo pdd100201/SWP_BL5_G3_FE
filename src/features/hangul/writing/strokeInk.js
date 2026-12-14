@@ -22,7 +22,8 @@ export function inkSegments(points, width, finished) {
     const to = i === samples.length - 2 ? [point[0], point[1]] : midpoint(control, point)
     const position = (lengths[i] + lengths[i + 1]) / 2
     const start = Math.min(1, position / (width * 1.5))
-    const end = finished ? Math.min(1, (total - position) / (width * 2)) : 1
+    const tail = Math.min(1, (total - position) / (width * 2))
+    const end = finished ? tail : .35 + .65 * tail
     pressure = pressure * .65 + ((control[2] ?? .5) + (point[2] ?? .5)) * .175
     const diameter = width * (.72 + pressure * .56) * (.55 + .45 * Math.min(start, end))
     const segment = { from, control, to, diameter }

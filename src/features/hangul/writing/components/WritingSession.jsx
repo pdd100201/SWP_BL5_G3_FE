@@ -15,7 +15,7 @@ const instructions = {
   dictation: 'Nghe âm rồi viết chữ tương ứng. Mẫu sẽ hiện sau khi viết đủ nét.',
 }
 
-export default function WritingSession({ letter, template, mode, settings, onPracticed, onConfirm, confirmed, onNext }) {
+export default function WritingSession({ letter, template, mode, settings, onPracticed, onConfirm, confirmed, onNext, catalog }) {
   const pad = useRef(null)
   const [step, setStep] = useState(0)
   const [errors, setErrors] = useState(0)
@@ -86,6 +86,7 @@ export default function WritingSession({ letter, template, mode, settings, onPra
       {sound && (reveal || mode === 'dictation') && <Listen phrase={sound} label={mode === 'dictation' ? (started ? 'Nghe lại âm' : 'Nghe âm để bắt đầu') : 'Nghe phát âm'}
         onStart={mode === 'dictation' ? start : undefined} />}
       {!sound && mode === 'dictation' && <p>Chữ này chưa có âm mẫu.</p>}
+      {catalog}
     </aside>
 
     <section ref={pad} className="panel hangul-pad" aria-label="Bài luyện" tabIndex={-1}>
@@ -100,7 +101,6 @@ export default function WritingSession({ letter, template, mode, settings, onPra
         {mode === 'challenge' && <p className="hangul-time"><strong role="timer" aria-label="Thời gian còn lại">{remaining} giây</strong></p>}
         <StrokeCanvas key={canvasVersion} template={template} settings={settings} step={step}
           showGuide={mode === 'guided' || preview || done || timedOut}
-          highlightNext={mode === 'guided' && settings.hints && step > 0 && !done}
           replayStep={replay.step} disabled={locked || replaying} onStroke={recordStroke} />
         <p className="hangul-feedback" role="status">{replaying ? 'Đang xem thứ tự nét mẫu…' : timedOut ? 'Hết giờ. Luyện lại để thử lần nữa.' : note}</p>
         <div className="hangul-actions">
@@ -115,6 +115,7 @@ export default function WritingSession({ letter, template, mode, settings, onPra
     </section>
 
     <aside className="hangul-help">
+      <section className="panel hangul-coach" aria-label="Hướng dẫn luyện nét"><span aria-hidden="true">🐼</span><p>{done ? 'Bạn đã hoàn thành chữ này!' : errors ? 'Chậm lại một chút và thử nét hiện tại.' : 'Cứ chậm rãi tô theo nét mờ.'}</p></section>
       {mode !== 'pronunciation' && <section className="panel hangul-progress" aria-labelledby="stroke-progress-title">
         <div className="hangul-pad-heading"><h2 id="stroke-progress-title">Tiến độ nét</h2><strong>{mode === 'dictation' && !done ? step : `${step}/${total}`}</strong></div>
         {(mode !== 'dictation' || done) && total > 0 && <>
@@ -130,13 +131,13 @@ export default function WritingSession({ letter, template, mode, settings, onPra
         </>}
         <dl className="stroke-facts"><div><dt>Lỗi</dt><dd>{errors}</dd></div><div><dt>Nét đúng liên tiếp</dt><dd>{streak}</dd></div></dl>
       </section>}
-      {reveal && <div className="panel">
-        <h2>Mẫu nét</h2>
-        <p>Xem thứ tự và hình dạng của từng nét trước khi viết.</p>
+      {reveal && <div className="panel hangul-tip">
+        <h2>Mẹo viết</h2>
+        <p>{letter.note || 'Xem thứ tự và hình dạng của từng nét trước khi viết.'}</p>
         <StrokeDetails letter={letter} template={template} />
       </div>}
     </aside>
-    {done && <StrokeCompletion letter={letter} strokes={total} errors={errors} confirmed={confirmed}
+    {done && <StrokeCompletion letter={letter} strokes={total} errors={errors} confirmed={confirmed} reducedMotion={settings.reducedMotion}
       onConfirm={onConfirm} onReturn={() => pad.current?.focus()} onRestart={restart} onNext={onNext} />}
   </div>
 }
