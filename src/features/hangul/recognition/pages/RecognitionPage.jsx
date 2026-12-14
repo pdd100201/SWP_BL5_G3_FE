@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LinkButton, Panel } from '../../../../shared/ui/UI.jsx'
+import { Panel } from '../../../../shared/ui/UI.jsx'
 import ApiStatus from '../../../../shared/ui/ApiStatus.jsx'
 import { useApiData } from '../../../../shared/hooks/useApiData.js'
 import { getCatalogSession } from '../../../content-management/index.js'
@@ -7,7 +7,7 @@ import { accountRequest } from '../../../../shared/api/accountRequest.js'
 import { demoConfig, demoGroups, demoQuestions } from '../recognitionDemo.js'
 import './recognition.css'
 
-export default function RecognitionPage({ apiEnabled, canSwitchSource }) {
+export default function RecognitionPage({ apiEnabled }) {
   const config = useApiData(apiEnabled ? '/api/v1/writing/recognition/config' : null)
   const options = apiEnabled ? config.data : demoConfig
   const [mode, setMode] = useState('MEANING')
@@ -21,7 +21,6 @@ export default function RecognitionPage({ apiEnabled, canSwitchSource }) {
   const [pending, setPending] = useState(false)
   const question = attempt?.questions[index]
   return <section className="recognition-page"><h1>Nhận diện</h1><p className="lede">Nhìn chữ chọn nghĩa · Nghe âm chọn chữ</p>
-    {canSwitchSource && <div className="page-tools"><LinkButton secondary to={apiEnabled ? '/recognize?source=sample' : '/recognize'}>{apiEnabled ? 'Phiên mẫu' : 'Câu hỏi đã công bố'}</LinkButton></div>}
     {apiEnabled && <ApiStatus error={config.error} retry={config.retry} loading={!config.data && !config.error} />}
     {notice && <p role="status">{notice}</p>}
     {!apiEnabled && !attempt && <div className="page-tools" role="group" aria-label="Nhóm từ">
@@ -46,14 +45,30 @@ export default function RecognitionPage({ apiEnabled, canSwitchSource }) {
     {attempt && !result && question && <Panel className="recognition-session">
       <p>Câu {index + 1}/{attempt.questions.length}</p>
       <div className="recognition-question">{attempt.mode === 'LISTENING'
-        ? question.audioUrl ? <audio controls src={question.audioUrl} /> : !apiEnabled ? <button onClick={() => {
-          if (!window.speechSynthesis) { setNotice('Thiết bị không hỗ trợ đọc mẫu.'); return }
-          const phrase = new SpeechSynthesisUtterance(question.prompt)
-          phrase.lang = 'ko-KR'
-          phrase.onerror = () => setNotice('Không phát được âm mẫu.')
-          window.speechSynthesis.speak(phrase)
-        }}>Nghe từ mẫu</button> : <p>Chưa có âm thanh mẫu.</p>
-        : <strong lang="ko">{question.prompt}</strong>}</div>
+        ? question.audioUrl ? <audio controls src={question.audioUrl} /> : <button onClick={() => {
+          if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { setNotice('Trình duyệt không hỗ trợ phát âm.'); return }
+          const speak = () => {
+            const voices = window.speechSynthesis.getVoices()
+            const voice = voices.find(item => item.lang.toLowerCase().startsWith('ko'))
+            const phrase = new SpeechSynthesisUtterance(question.prompt)
+            phrase.lang = 'ko-KR'
+            phrase.voice = voice ?? null
+            phrase.rate = 0.8
+            phrase.volume = 1
+            phrase.onstart = () => setNotice('Đang phát âm tiếng Hàn…')
+            phrase.onend = () => setNotice('')
+            phrase.onerror = () => setNotice('Không phát được âm. Kiểm tra âm lượng và giọng đọc tiếng Hàn của trình duyệt.')
+            window.speechSynthesis.cancel()
+            window.speechSynthesis.resume()
+            window.speechSynthesis.speak(phrase)
+          }
+          if (window.speechSynthesis.getVoices().length) speak()
+          else {
+            window.speechSynthesis.addEventListener('voiceschanged', speak, { once: true })
+            window.setTimeout(speak, 800)
+          }
+        }}>Nghe âm tiếng Hàn</button>
+        : <strong className={question.prompt.length > 3 ? 'is-text' : 'is-glyph'} lang="ko">{question.prompt}</strong>}</div>
       <div className="recognition-answers">{question.choices.map(choice => <button key={choice.id} aria-pressed={answers[question.id] === choice.id} onClick={() => setAnswers({ ...answers, [question.id]: choice.id })}>{choice.text}</button>)}</div>
       <div className="recognition-session-actions"><button disabled={index === 0 || pending} className="secondary" onClick={() => setIndex(index - 1)}>Câu trước</button>
         {index < attempt.questions.length - 1 ? <button disabled={!answers[question.id]} onClick={() => setIndex(index + 1)}>Câu tiếp</button>

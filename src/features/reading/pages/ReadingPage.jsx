@@ -63,7 +63,7 @@ function ReadingAttempt({ passage, onComplete, reload }) {
   </div>
 }
 
-export default function ReadingPage({ code = '', onComplete, canSwitchSource }) {
+export default function ReadingPage({ code = '', onComplete }) {
   const [page, setPage] = useState(0)
   const [selected, setSelected] = useState(code)
   const list = useApiData('/api/v1/reading/passages?page=' + page + '&size=12')
@@ -73,7 +73,6 @@ export default function ReadingPage({ code = '', onComplete, canSwitchSource }) 
   function changePage(next) { setSelected(''); setPage(next) }
 
   return <Page title="Đọc hiểu tiếng Hàn" description="Đọc bài đã công bố và kiểm tra câu trả lời.">
-    {canSwitchSource && <div className="page-tools"><LinkButton secondary to="/learn/reading/practice?source=sample">Bài đọc mẫu</LinkButton></div>}
     <ApiStatus error={list.error} loading={!list.data && !list.error} retry={list.retry} empty={list.data?.items.length === 0} />
     <div className="page-tools">{list.data?.items.map(item => <button key={item.code} type="button"
       className={current === item.code ? '' : 'secondary'} aria-pressed={current === item.code}

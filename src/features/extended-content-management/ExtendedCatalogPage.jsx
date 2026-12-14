@@ -14,6 +14,7 @@ export function ExtendedCatalogOverview({ area = 'manage' }) {
       <nav className="extended-actions" aria-label="Danh mục gốc">
         <LinkButton to={base + '/catalog'} secondary>Danh mục học liệu gốc</LinkButton>
         {['hangul', 'shadowing', 'topik'].map(kind => <LinkButton key={kind} to={base + '/catalog/' + kind} secondary>{kind === 'hangul' ? 'Hangul' : kind === 'shadowing' ? 'Shadowing' : 'TOPIK'}</LinkButton>)}
+        <LinkButton to={base + '/community-shadowing'} secondary>Duyệt Shadowing cộng đồng</LinkButton>
       </nav>
       <div className="extended-card-grid">{Object.entries(catalogKinds).map(([kind, section]) => <Panel key={kind} className="extended-card">
         <span className="eyebrow">NỘI DUNG MỞ RỘNG</span><h2>{section.title}</h2>

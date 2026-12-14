@@ -1,34 +1,39 @@
-.library-search {
-  display: grid;
-  gap: 8px;
-}
+.library-content { max-width: 940px; }
 
-.library-search label {
-  font-weight: 650;
-}
+.library-search { display: grid; gap: 8px; margin: 24px 0 12px; }
+
+.library-search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .library-search input[type='search'] {
+  width: 100%;
+  min-height: 46px;
   padding-inline: 16px;
   border-radius: 999px;
 }
 
-.library-results {
-  margin: 14px 0;
+.library-meta {
+  min-height: 30px;
+  margin: 4px 0 14px;
   color: var(--muted);
   font-size: .9rem;
 }
 
+.library-meta p { margin: 0; }
+
 .library-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 12px;
 }
 
 .library-card {
   display: flex;
   flex-direction: column;
+  min-height: 190px;
   height: 100%;
   background: var(--surface);
+  border-radius: 14px;
+  padding: 18px;
 }
 
 .library-category {
@@ -44,16 +49,23 @@
 
 .library-card h2 {
   margin-bottom: 8px;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
+
+.library-card p { margin-bottom: 14px; font-size: .86rem; line-height: 1.5; }
 
 .library-card a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   align-self: flex-start;
-  min-height: 44px;
+  min-height: 30px;
   margin-top: auto;
+  color: var(--accent);
+  font-size: .82rem;
   font-weight: 650;
   text-underline-offset: 3px;
 }

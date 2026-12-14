@@ -1,4 +1,8 @@
 .pronunciation-page { max-width: 940px; }
+.pronunciation-study-title { margin: 24px 0 4px; font-family: var(--serif); font-size: 1.8rem; }
+.pronunciation-study-title em { color: var(--accent); font-weight: 400; }
+.pronunciation-study-copy, .pronunciation-path-copy { color: var(--muted); }
+.pronunciation-path-copy { margin: 16px 0; }
 .pronunciation-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 24px; }
 .pronunciation-heading h1 { margin-bottom: 8px; }
 .pronunciation-heading .lede { margin-bottom: 0; }
@@ -8,6 +12,21 @@
 .pronunciation-tabs button.selected { background: var(--accent); color: white; }
 .pronunciation-description { color: var(--muted); }
 .pronunciation-stages { display: grid; gap: 14px; margin-top: 20px; }
+.pronunciation-stage-detail, .pronunciation-lesson-detail { display: grid; gap: 14px; margin-top: 28px; scroll-margin-top: 24px; }
+.pronunciation-back { justify-self: start; padding: 4px 0; color: var(--muted); background: none; border: 0; }
+.pronunciation-stage-summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.pronunciation-stage-summary h2, .pronunciation-stage-summary p { margin: 0; }
+.pronunciation-stage-summary p { flex: 1; color: var(--muted); }
+.pronunciation-lesson-grid { display: grid; grid-template-columns: repeat(8, minmax(70px, 1fr)); gap: 8px; }
+.pronunciation-lesson-card { display: grid; gap: 3px; min-height: 62px; padding: 10px 6px; color: var(--text); background: #edf3f7; border: 1px solid #d3dde5; border-radius: 12px; }
+.pronunciation-lesson-card:hover, .pronunciation-lesson-card:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px #6b9f8755; }
+.pronunciation-lesson-card small { color: var(--muted); }
+.pronunciation-lesson-progress { margin: 0; color: var(--muted); }
+.pronunciation-sound-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 16px 8px; border-bottom: 1px solid var(--line); }
+.pronunciation-sound-row p { margin: 0; }
+.pronunciation-sound-row p[lang="ko"] { font-size: 2rem; color: var(--accent); }
+.pronunciation-sound-row button { margin-left: 8px; white-space: nowrap; }
+.pronunciation-lesson-detail .panel > button:last-child { margin-top: 20px; }
 .pronunciation-stage { padding: 20px; }
 .pronunciation-stage.locked { opacity: .78; }
 .pronunciation-stage-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
@@ -22,4 +41,5 @@
 .pronunciation-chart h2 { margin-bottom: 14px; }
 .pronunciation-chart > .panel > div { display: flex; flex-wrap: wrap; gap: 10px; }
 .pronunciation-chart span { display: grid; place-items: center; width: 58px; height: 58px; color: var(--accent); background: #f3efe5; border: 1px solid var(--line); border-radius: 12px; font: 1.7rem system-ui, sans-serif; }
+@media (max-width: 700px) { .pronunciation-stage-summary { align-items: start; flex-direction: column; } .pronunciation-lesson-grid { grid-template-columns: repeat(4, 1fr); } .pronunciation-sound-row { grid-template-columns: 1fr; gap: 8px; padding-inline: 0; } .pronunciation-sound-row button { margin-left: 0; justify-self: start; } }
 @media (max-width: 520px) { .pronunciation-heading { align-items: start; } .pronunciation-mark { display: none; } .pronunciation-tabs { display: flex; flex-direction: column; width: 100%; border-radius: 12px; } .pronunciation-stage-top h2 { display: block; margin: 4px 0 0; } }

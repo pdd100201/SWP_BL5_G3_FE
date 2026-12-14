@@ -33,9 +33,12 @@
 .recognition-session-placeholder p { max-width: 48ch; }
 .recognition-question { display: grid; justify-items: center; gap: 16px; margin: 48px 0 24px; text-align: center; }
 .recognition-question-label { color: var(--muted); font-size: .85rem; }
-.recognition-question strong { color: var(--accent); font: 500 clamp(5rem, 14vw, 8rem)/1 system-ui, sans-serif; }
+.recognition-question strong { color: var(--accent); font-family: system-ui, sans-serif; font-weight: 500; }
+.recognition-question strong.is-glyph { font-size: clamp(4rem, 10vw, 6rem); line-height: 1; }
+.recognition-question strong.is-text { max-width: 100%; color: var(--ink); font-size: clamp(1.35rem, 3vw, 2rem); line-height: 1.35; }
 .recognition-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .recognition-answers button { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.recognition-answers button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(49 102 77 / 18%); }
 .recognition-answers button.correct { background: #e4eee4; color: #235a40; border-color: #5e9b78; }
 .recognition-answers button.incorrect { background: #f5e4df; color: #9a443b; border-color: #c8796e; }
 .recognition-feedback { margin: 18px 0; color: var(--accent); font-weight: 650; text-align: center; }

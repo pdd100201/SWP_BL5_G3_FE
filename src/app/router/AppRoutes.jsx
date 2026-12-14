@@ -9,7 +9,7 @@ import { Account } from '../../features/account/index.jsx'
 import { LearnerAccountPage } from '../../features/account/index.jsx'
 import { AuthPage } from '../../features/authentication/index.jsx'
 import { ReadingPage } from '../../features/reading/index.jsx'
-import { ExtendedCatalogPage, ExtendedCatalogOverview } from '../../features/extended-content-management/index.jsx'
+import { ExtendedCatalogPage, ExtendedCatalogOverview, CommunityShadowingReviewPage } from '../../features/extended-content-management/index.jsx'
 import Learn from './LearningPage.jsx'
 import { Topik } from '../../features/topik/index.jsx'
 import { CatalogPage } from '../../features/content-management/index.jsx'
@@ -88,6 +88,7 @@ export default function AppRoutes() {
   const workspace = path.match(/^\/(workspace|review)(?:\/([^/]+))?$/)
   const catalogRoute = path.match(/^\/(manage|admin)\/catalog(?:\/(hangul|shadowing|topik))?$/)
   const extendedRoute = path.match(/^\/(manage|admin)\/content(?:\/(grammar|sounds|pronunciation|reading|library|books|podcasts|blog|tutors))?$/)
+  const communityReviewRoute = path.match(/^\/(manage|admin)\/community-shadowing$/)
   const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)
   const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
   const catalog = demoEnabled ? demoCatalog : initialCatalog
@@ -151,7 +152,6 @@ export default function AppRoutes() {
     screen = <Page title="Học liệu" description={api.error ? 'Không tải được học liệu từ máy chủ.' : 'Đang tải học liệu…'}>
       {api.error && <button type="button" onClick={api.refresh}>Thử lại</button>}
       {hangulPractice && <LinkButton to={hangulSampleLink} secondary>Thử bộ chữ mẫu</LinkButton>}
-      {usePublishedPractice && (topikPractice || path === '/learn/topik') && <LinkButton to="/learn/topik" secondary>Bộ đề mẫu</LinkButton>}
     </Page>
   } else if (path === '/study') screen = <Home progress={progress} settings={settings}
     published={demoEnabled ? drafts : undefined} lettersToday={practiceToday(settings.practice).letters.length} />
@@ -197,12 +197,13 @@ export default function AppRoutes() {
   else if (path === '/blog') screen = <BlogPage apiEnabled={catalogApiEnabled} />
   else if (blog) screen = <BlogPage key={location} slug={blog[1]} apiEnabled={catalogApiEnabled} />
   else if (shadowingRoute) {
+    const communityShadowing = shadowingRoute[1] === 'community-shadowing'
     const videos = published('shadowing')
     const videoId = shadowingRoute[2] === 'practice' ? 'greetings' : shadowingRoute[2]
     const video = videos.find(item => item.id === videoId)
     const progressKey = 'shadowing:' + videoId
     const legacy = videoId === 'greetings' && progress.shadowing?.videoId === video?.videoId ? progress.shadowing : undefined
-    screen = !videoId || video ? <ShadowingPage key={path} path={path} videos={videos} lesson={video}
+    screen = communityShadowing || !videoId || video ? <ShadowingPage key={path} path={path} videos={videos} lesson={video}
       saved={progress[progressKey] ?? legacy} onSave={data => {
         const next = { ...progress, [progressKey]: progress[progressKey]?.complete ? progress[progressKey] : data }
         if (data.complete) next.shadowing = { ...(next.shadowing ?? {}), complete: true }
@@ -219,6 +220,9 @@ export default function AppRoutes() {
   else if (learnModule) screen = <Learn key={location} module={learnModule} lesson={Boolean(learn[2])} sampleId={query.get('lesson')} saved={progress[learnModule.id]} onSave={data => {
     saveProgress({ ...progress, [learnModule.id]: progress[learnModule.id]?.complete ? progress[learnModule.id] : data })
   }} />
+  else if (communityReviewRoute) {
+    screen = <CommunityShadowingReviewPage area={communityReviewRoute[1]} />
+  }
   else if (extendedRoute) {
     const [, area, kind] = extendedRoute
     const allowed = catalogApiEnabled && (role === 'manager' || role === 'admin') && (area !== 'admin' || role === 'admin')
