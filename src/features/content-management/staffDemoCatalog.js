@@ -11,8 +11,8 @@ export const staffDemoCatalog = {
       draft: { ...record.published, note: record.published.note + ' Viết lại một lần theo trí nhớ.' },
     } : record),
     {
-      id: 'sample-hangul-i',
-      draft: { text: 'ㅣ', sound: '이', word: '이름', meaning: 'Tên', note: 'Viết nét dọc từ trên xuống.', paths: ['M150 55 L150 245'] },
+      id: 'sample-hangul-ae',
+      draft: { text: 'ㅐ', sound: '애', word: '애벌레', meaning: 'Ấu trùng', note: 'Viết ㅏ rồi thêm nét dọc bên phải.', paths: ['M100 55 L100 245', 'M100 150 L180 150', 'M180 55 L180 245'] },
     },
   ],
   shadowing: [...initialCatalog.shadowing, {

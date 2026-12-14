@@ -1,31 +1,41 @@
 import { useEffect, useState } from 'react'
-import { getHangulStrokes } from '../../catalog/api/hangulApi.js'
-import StrokeCanvas from '../components/StrokeCanvas.jsx'
+import { getHangulLetter } from '../../catalog/api/hangulApi.js'
+import HangulPracticePage from './HangulPracticePage.jsx'
 import '../../styles/hangul.css'
 
-export default function HangulWritingPage({ code, settings, onPracticed }) {
-  const [template, setTemplate] = useState(null)
-  const [error, setError] = useState(false)
+export default function HangulWritingPage({ code, settings, onPracticed, demoLetters, complete, onComplete }) {
+  const [letter, setLetter] = useState()
+  const [error, setError] = useState(null)
+  const [retry, setRetry] = useState(0)
+  const demo = demoLetters !== undefined
 
   useEffect(() => {
+    if (demo) return
     const controller = new AbortController()
-    getHangulStrokes(code, controller.signal)
+    getHangulLetter(code, controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) setTemplate(data)
+        if (!controller.signal.aborted) setLetter(data)
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setError(true)
+      .catch((failure) => {
+        if (!controller.signal.aborted) setError(failure)
       })
     return () => controller.abort()
-  }, [code])
+  }, [code, demo, retry])
+
+  const current = demo ? demoLetters.find(item => item.id === code) : letter
 
   return (
     <main className="hangul-page">
-      <a href="/hangul">Danh mục Hangul</a>
-      <h1>Luyện viết Hangul</h1>
-      {error && <p role="alert">Không tải được mẫu nét của mục này.</p>}
-      {!error && !template && <p role="status">Đang tải mẫu nét…</p>}
-      {template && <StrokeCanvas template={template} settings={settings} onPracticed={() => onPracticed(code)} />}
+      {current ? <HangulPracticePage letters={[current]} settings={settings} onPracticed={onPracticed} complete={complete} onComplete={onComplete} /> : <>
+        <a href="/hangul">← Danh mục Hangul</a>
+        <h1>Luyện viết Hangul</h1>
+        {(demo || letter === null) && <p role="alert">Không tìm thấy chữ Hangul này.</p>}
+        {error && <>
+          <p role="alert">Không tải được mẫu nét.</p>
+          <button type="button" onClick={() => { setError(null); setRetry(value => value + 1) }}>Thử lại</button>
+        </>}
+        {!demo && !error && letter === undefined && <p role="status">Đang tải mẫu nét…</p>}
+      </>}
     </main>
   )
 }

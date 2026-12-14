@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { getHangulPage } from '../api/hangulApi.js'
 import '../../styles/hangul.css'
 
-export default function HangulListPage() {
+export default function HangulListPage({ demoLetters }) {
   const [page, setPage] = useState(0)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(false)
 
   useEffect(() => {
+    if (demoLetters) return
     const controller = new AbortController()
     getHangulPage(page, controller.signal)
       .then((data) => {
@@ -17,7 +18,9 @@ export default function HangulListPage() {
         if (!controller.signal.aborted) setError(true)
       })
     return () => controller.abort()
-  }, [page])
+  }, [page, demoLetters])
+
+  const catalog = demoLetters ? { items: demoLetters.map(letter => ({ code: letter.id, text: letter.text })) } : result
 
   function goToPage(nextPage) {
     setError(false)
@@ -30,11 +33,11 @@ export default function HangulListPage() {
       <a href="/">Trang chủ</a>
       <h1>Danh mục Hangul</h1>
       {error && <p role="alert">Không tải được danh mục Hangul.</p>}
-      {!error && !result && <p role="status">Đang tải danh mục…</p>}
-      {result?.items.length === 0 && <p>Chưa có mục Hangul.</p>}
-      {result?.items.length > 0 && (
+      {!error && !catalog && <p role="status">Đang tải danh mục…</p>}
+      {catalog?.items.length === 0 && <p>Chưa có mục Hangul.</p>}
+      {catalog?.items.length > 0 && (
         <ul className="hangul-list">
-          {result.items.map(({ code, text }) => (
+          {catalog.items.map(({ code, text }) => (
             <li key={code}>
               <a href={`/hangul/${encodeURIComponent(code)}/writing`} lang="ko">{text}</a>
             </li>

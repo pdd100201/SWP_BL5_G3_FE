@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export default function Listen({ phrase }) {
+export default function Listen({ phrase, label = 'Nghe mẫu', onStart, rate = 1 }) {
   const [notice, setNotice] = useState('')
   function speak() {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
@@ -16,11 +16,13 @@ export default function Listen({ phrase }) {
     const utterance = new SpeechSynthesisUtterance(phrase)
     utterance.voice = voice
     utterance.lang = 'ko-KR'
+    utterance.rate = rate
+    utterance.onstart = onStart ?? null
     utterance.onerror = event => {
       if (event.error !== 'interrupted' && event.error !== 'canceled') setNotice('Không thể phát âm thanh. Hãy thử lại.')
     }
     setNotice('')
     speechSynthesis.speak(utterance)
   }
-  return <div><button className="secondary" onClick={speak}>Nghe mẫu</button>{notice && <p role="status">{notice}</p>}</div>
+  return <div><button type="button" className="secondary" onClick={speak}>{label}</button>{notice && <p role="status">{notice}</p>}</div>
 }

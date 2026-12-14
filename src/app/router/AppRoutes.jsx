@@ -92,6 +92,8 @@ export default function AppRoutes() {
   const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
   const catalog = demoEnabled ? demoCatalog : initialCatalog
   const hangulPractice = path === learningPaths.hangul || path === '/learn/hangul' || path === '/learn/hangul/practice'
+  const useHangulSamples = hangulPractice && query.get('source') === 'sample'
+  const hangulSampleLink = path + '?source=sample'
   const topikPractice = testRoute || path === '/learn/topik/practice'
   const usePublishedPractice = catalogApiEnabled && query.get('source') !== 'sample'
   const useStaffSample = catalogApiEnabled && query.get('source') === 'sample'
@@ -100,7 +102,7 @@ export default function AppRoutes() {
   const workModule = workspace && modules.find(module => module.id === workspace[2])
   const writing = /^\/hangul\/([A-Za-z0-9_-]+)\/writing$/.exec(path)
   const blog = /^\/blog\/([^/]+)$/.exec(path)
-  if (path === '/hangul') return <HangulListPage />
+  if (path === '/hangul') return <HangulListPage demoLetters={catalogApiEnabled ? undefined : publishedItems(catalog.hangul)} />
   function startLearning(id) {
     if (!progress[id]?.complete && !progress[id]?.step) {
       saveProgress({ ...progress, [id]: { step: 1 } })
@@ -113,13 +115,19 @@ export default function AppRoutes() {
     startLearning('hangul')
   }
 
+  function finishHangul() {
+    saveProgress({ ...progress, hangul: { complete: true } })
+  }
+
   function switchRole(nextRole) {
     if (!demoEnabled || !Object.hasOwn(demoRoles, nextRole)) return
     setRole(nextRole)
     window.location.hash = demoRoles[nextRole].home
   }
 
-  if (writing) return <HangulWritingPage key={writing[1]} code={writing[1]} settings={settings} onPracticed={markLetter} />
+  if (writing) return <HangulWritingPage key={writing[1]} code={writing[1]} settings={settings} onPracticed={markLetter}
+    demoLetters={catalogApiEnabled ? undefined : publishedItems(catalog.hangul)}
+    complete={progress.hangul?.complete} onComplete={finishHangul} />
 
   if (path === '/') return <LandingPage />
   if (path === '/classroom' || path.startsWith('/classroom/')) {
@@ -138,10 +146,11 @@ export default function AppRoutes() {
 
   let screen
 
-  if (catalogApiEnabled && !api.data && (catalogRoute || extendedRoute || hangulPractice || shadowingRoute || path === '/accounts'
+  if (catalogApiEnabled && !api.data && (catalogRoute || extendedRoute || (hangulPractice && !useHangulSamples) || shadowingRoute || path === '/accounts'
     || usePublishedPractice && (topikPractice || path === '/learn/topik'))) {
     screen = <Page title="Học liệu" description={api.error ? 'Không tải được học liệu từ máy chủ.' : 'Đang tải học liệu…'}>
       {api.error && <button type="button" onClick={api.refresh}>Thử lại</button>}
+      {hangulPractice && <LinkButton to={hangulSampleLink} secondary>Thử bộ chữ mẫu</LinkButton>}
       {usePublishedPractice && (topikPractice || path === '/learn/topik') && <LinkButton to="/learn/topik" secondary>Bộ đề mẫu</LinkButton>}
     </Page>
   } else if (path === '/study') screen = <Home progress={progress} settings={settings}
@@ -155,11 +164,16 @@ export default function AppRoutes() {
   else if (path === '/progress') screen = <Progress progress={progress} />
   else if (path === '/achievements') screen = <AchievementsPage />
   else if (hangulPractice) {
-    const letters = published('hangul')
+    const letters = useHangulSamples ? publishedItems(initialCatalog.hangul) : published('hangul')
+    const sourceLink = catalogApiEnabled ? (useHangulSamples
+      ? { to: path, label: 'Về chữ đã công bố' }
+      : { to: hangulSampleLink, label: 'Thử bộ chữ mẫu' }) : undefined
     screen = letters.length
-      ? <HangulPracticePage settings={settings} onPracticed={markLetter} letters={letters}
-        complete={progress.hangul?.complete} onComplete={() => saveProgress({ ...progress, hangul: { complete: true } })} />
-      : <Page title="Luyện viết Hangul" description="Chưa có chữ được công bố." />
+      ? <HangulPracticePage key={useHangulSamples} settings={settings} onPracticed={markLetter} letters={letters} sourceLink={sourceLink}
+        complete={progress.hangul?.complete} onComplete={finishHangul} />
+      : <Page title="Luyện viết Hangul" description="Chưa có chữ được công bố.">
+        <LinkButton to={hangulSampleLink} secondary>Thử bộ chữ mẫu</LinkButton>
+      </Page>
   }
   else if (path === '/recognize') screen = <RecognitionPage key={usePublishedPractice} apiEnabled={usePublishedPractice} canSwitchSource={catalogApiEnabled} />
   else if (path === '/learn/topik') screen = <TopikPage key={location} initialLevel={query.get('level') === 'II' ? 'TOPIK II' : query.get('level') === 'I' ? 'TOPIK I' : settings.topik} tests={usePublishedPractice ? published('topik') : publishedItems(catalog.topik)} demo={!usePublishedPractice} canSwitchSource={catalogApiEnabled} />
