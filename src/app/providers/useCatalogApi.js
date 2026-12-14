@@ -70,12 +70,15 @@ export function useCatalogApi(enabled) {
     refresh()
   }
 
-  async function mutate(kind, id, action, item) {
+  async function mutate(kind, id, action, item, optimisticRecords) {
     const { session, staff } = data
     const snapshot = await saveCatalogItem(session, kind, id, { version: (staffRef.current?.[kind] ?? staff[kind]).version, action, data: item })
-    staffRef.current = { ...(staffRef.current ?? staff), [kind]: snapshot }
+    const visibleSnapshot = optimisticRecords && Array.isArray(optimisticRecords)
+      ? { ...snapshot, records: optimisticRecords }
+      : snapshot
+    staffRef.current = { ...(staffRef.current ?? staff), [kind]: visibleSnapshot }
     setData(previous => previous?.session === session
-      ? { ...previous, staff: { ...previous.staff, [kind]: snapshot } } : previous)
+      ? { ...previous, staff: { ...previous.staff, [kind]: visibleSnapshot } } : previous)
     try {
       const items = await getPublishedCatalog(kind)
       setData(previous => previous?.session === session

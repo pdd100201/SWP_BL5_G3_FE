@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { Panel } from '../../../shared/ui/UI.jsx'
+import { useCatalogMessages } from '../catalogMessages.js'
 
 const pageSize = 8
-
-const statusLabel = { draft: 'Bản nháp mới', published: 'Đang công bố', revision: 'Có bản sửa nháp' }
 
 function statusOf(record) {
   return record.draft ? (record.published ? 'revision' : 'draft') : 'published'
 }
 
 export default function RecognitionBank({ records, sourceToggle, sample, editable, saving, editing, onEdit, onAdd, onTransition, notice, search, setSearch, statusFilter, setStatusFilter }) {
+  const { copy } = useCatalogMessages()
   const [page, setPage] = useState(0)
   const visible = records.filter(record => {
     const item = record.draft ?? record.published
@@ -24,48 +24,48 @@ export default function RecognitionBank({ records, sourceToggle, sample, editabl
   return <>
     <div className="page-tools recognition-page-tools">
       {sourceToggle}
-      {!sample && <a className="button secondary" href="#/recognize">Xem màn Student</a>}
-      {editable && !editing && <button type="button" onClick={onAdd}>+ Thêm câu hỏi</button>}
+      {!sample && <a className="button secondary" href="#/recognize">{copy.common.student}</a>}
+      {editable && !editing && <button type="button" onClick={onAdd}>+ {copy.recognition.add}</button>}
     </div>
     {notice && <p role="status">{notice}</p>}
     <Panel className="recognition-toolbar">
-      <label className="catalog-search">⌕ Tìm câu hỏi
-        <input type="search" placeholder="Tìm chữ, âm hoặc nội dung..." value={search} onChange={event => changeSearch(event.target.value)} />
+      <label className="catalog-search">⌕ {copy.recognition.search}
+        <input type="search" placeholder={copy.recognition.placeholder} value={search} onChange={event => changeSearch(event.target.value)} />
       </label>
-      <label className="catalog-search">Trạng thái
+      <label className="catalog-search">{copy.common.status}
         <select value={statusFilter} onChange={event => changeStatus(event.target.value)}>
-          <option value="">Tất cả</option><option value="published">Đang công bố</option><option value="draft">Bản nháp</option><option value="revision">Có bản sửa nháp</option>
+          <option value="">{copy.common.all}</option><option value="published">{copy.common.published}</option><option value="draft">{copy.common.draft}</option><option value="revision">{copy.common.revision}</option>
         </select>
       </label>
-      <span className="recognition-result-count">Hiển thị {visible.length} / {records.length} câu</span>
+      <span className="recognition-result-count">{copy.common.showing} {visible.length} / {records.length} {copy.recognition.questions}</span>
     </Panel>
     <Panel className="recognition-table-panel">
       <div className="recognition-table-wrap"><table className="recognition-table"><thead><tr>
-        <th>CÂU HỎI</th><th>KIỂU</th><th>NỘI DUNG</th><th>LỰA CHỌN</th><th>TRẠNG THÁI</th><th>THAO TÁC</th>
+        <th>{copy.recognition.question}</th><th>{copy.recognition.mode}</th><th>{copy.recognition.content}</th><th>{copy.recognition.options}</th><th>{copy.common.status.toUpperCase()}</th><th>{copy.common.actions.toUpperCase()}</th>
       </tr></thead><tbody>
         {pageRecords.map(record => {
           const item = record.draft ?? record.published
           const status = statusOf(record)
           return <tr key={record.id}>
             <td><strong>{item.title}</strong><small>{record.id}</small></td>
-            <td><span className="recognition-type">{item.mode === 'LISTENING' ? 'Nghe âm' : 'Nhìn chữ'}</span></td>
+            <td><span className="recognition-type">{item.mode === 'LISTENING' ? copy.recognition.listen : copy.recognition.look}</span></td>
             <td><strong className="recognition-prompt" lang="ko">{item.prompt}</strong><small>{item.explanation}</small></td>
-            <td>{item.options?.length ?? 0} đáp án</td>
-            <td><span className={'recognition-status ' + status}>{statusLabel[status]}</span></td>
+            <td>{item.options?.length ?? 0} {copy.recognition.answers}</td>
+            <td><span className={'recognition-status ' + status}>{copy.common[status]}</span></td>
             <td><div className="recognition-actions">
-              {editable && <button type="button" className="secondary" disabled={saving} onClick={() => onEdit(record.id)}>Sửa</button>}
-              {editable && record.draft && <button type="button" disabled={saving} onClick={() => onTransition(record.id, 'publish')}>Công bố</button>}
-              {editable && record.published && <button type="button" className="secondary" disabled={saving} onClick={() => onTransition(record.id, 'archive')}>Ngừng</button>}
+              {editable && <button type="button" className="secondary" disabled={saving} onClick={() => onEdit(record.id)}>{copy.common.edit}</button>}
+              {editable && record.draft && <button type="button" disabled={saving} onClick={() => onTransition(record.id, 'publish')}>{copy.common.publish}</button>}
+              {editable && record.published && <button type="button" className="secondary" disabled={saving} onClick={() => onTransition(record.id, 'archive')}>{copy.recognition.stop}</button>}
             </div></td>
           </tr>
         })}
       </tbody></table></div>
-      {!visible.length && <p className="recognition-empty">Không tìm thấy câu hỏi.</p>}
-      {!!visible.length && <nav className="recognition-pagination" aria-label="Phân trang câu hỏi nhận diện">
-        <span>Trang <strong>{currentPage + 1}</strong> trên <strong>{pageCount}</strong> · Mỗi trang {pageSize} câu · {visible.length} kết quả</span>
-        <div><button type="button" className="secondary" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>← Trước</button>
+      {!visible.length && <p className="recognition-empty">{copy.recognition.noResults}</p>}
+      {!!visible.length && <nav className="recognition-pagination" aria-label={copy.recognition.pagination}>
+        <span>{copy.common.page} <strong>{currentPage + 1}</strong> {copy.common.of} <strong>{pageCount}</strong> · {copy.common.perPage} {pageSize} {copy.recognition.questions} · {visible.length} {copy.common.results}</span>
+        <div><button type="button" className="secondary" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>← {copy.common.previous}</button>
           {Array.from({ length: pageCount }, (_, index) => <button type="button" className="secondary" key={index} aria-current={index === currentPage ? 'page' : undefined} onClick={() => setPage(index)}>{index + 1}</button>)}
-          <button type="button" className="secondary" disabled={currentPage + 1 >= pageCount} onClick={() => setPage(currentPage + 1)}>Sau →</button></div>
+          <button type="button" className="secondary" disabled={currentPage + 1 >= pageCount} onClick={() => setPage(currentPage + 1)}>{copy.common.next} →</button></div>
       </nav>}
     </Panel>
   </>

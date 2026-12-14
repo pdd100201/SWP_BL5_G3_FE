@@ -1,4 +1,32 @@
 .recognition-page { max-width: 920px; }
+.recognition-intro { margin-bottom: 34px; }
+.recognition-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; }
+.recognition-title-row h1 { margin: 0; }
+.recognition-quick-badge { padding: 6px 12px; border-radius: 999px; background: #e4eee5; color: var(--accent); font-size: .82rem; font-weight: 650; }
+.recognition-intro .lede { max-width: none; margin: 0; font-size: .9rem; }
+.recognition-setup .recognition-mode { position: relative; min-height: 248px; align-content: start; gap: 14px; padding: 24px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 2px 4px #233e2910; color: var(--ink); transition: border-color .15s, background .15s, box-shadow .15s; }
+.recognition-setup .recognition-mode:hover { border-color: var(--accent); }
+.recognition-setup .recognition-mode:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.recognition-setup .recognition-mode.selected { background: #e4eee8; border-color: #6f9983; box-shadow: 0 5px 14px #234b3520; }
+.recognition-mode-top { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; color: var(--accent); }
+.recognition-mode-check { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: transparent; }
+.recognition-mode.selected .recognition-mode-check { background: #4d8c70; color: white; font-size: .85rem; }
+.recognition-mode-title { font-size: 1.16rem; line-height: 1.4; }
+.recognition-mode-description { max-width: 36ch; color: var(--muted); font-size: .87rem; font-weight: 400; line-height: 1.7; }
+.recognition-setup .recognition-mode-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 2px; }
+.recognition-setup .recognition-mode-tags > span { border: 1px solid #cdd9ce; border-radius: 6px; padding: 4px 8px; color: #45614e; background: #ffffff50; font-size: .73rem; font-weight: 400; }
+.recognition-settings { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px; margin-top: 32px; padding: 24px; }
+.recognition-settings-fields { min-width: 0; }
+.recognition-settings .eyebrow { margin-bottom: 16px; }
+.recognition-count-options { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; }
+.recognition-count-options legend { padding: 0; margin-bottom: 10px; font-size: .87rem; font-weight: 600; }
+.recognition-count-options button { min-height: 36px; border-radius: 999px; padding: 7px 13px; border: 1px solid var(--line); color: var(--ink); background: var(--surface); font-size: .84rem; font-weight: 400; }
+.recognition-count-options button.selected { color: white; background: var(--accent); border-color: var(--accent); }
+.recognition-demo-groups { margin-top: 18px; }
+.recognition-start-area { display: grid; gap: 8px; text-align: center; width: 275px; max-width: 100%; }
+.recognition-start-button { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 46px; border-radius: 10px; }
+.recognition-start-area small { color: var(--muted); font-size: .75rem; }
+@media (max-width: 600px) { .recognition-settings { align-items: stretch; flex-direction: column; padding: 20px; } .recognition-start-area { width: 100%; } .recognition-setup .recognition-mode { min-height: 220px; } }
 .recognition-demo-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 16px; align-items: start; }
 .recognition-demo-layout .recognition-summary { min-width: 0; grid-column: 2; grid-row: 1 / span 2; }
 .recognition-demo-layout .recognition-mode-grid { grid-column: 1; grid-row: 1; }
@@ -43,5 +71,29 @@
 .recognition-answers button.incorrect { background: #f5e4df; color: #9a443b; border-color: #c8796e; }
 .recognition-feedback { margin: 18px 0; color: var(--accent); font-weight: 650; text-align: center; }
 .recognition-session-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; }
+.recognition-result { padding: 28px; }
+.recognition-result-header { display: flex; align-items: center; gap: 18px; }
+.recognition-result-score { display: flex; flex: 0 0 92px; width: 92px; height: 92px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 7px solid #4c9272; border-radius: 50%; color: var(--accent); text-align: center; }
+.recognition-result-score strong { display: block; font-size: 1.45rem; line-height: 1; }
+.recognition-result-score span { display: block; font-size: .56rem; line-height: 1.15; text-transform: uppercase; }
+.recognition-result-message { min-width: 0; }
+.recognition-result-message h2 { margin: 0 0 6px; font-size: 1.25rem; }
+.recognition-result-message p { margin: 0; color: var(--muted); font-size: .88rem; }
+.recognition-result-divider { height: 1px; margin: 24px 0 18px; background: var(--line); }
+.recognition-result-detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: var(--muted); font-size: .75rem; }
+.recognition-result-detail-heading strong { color: var(--ink); font-size: .72rem; letter-spacing: .08em; }
+.recognition-result-item { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #faf8f1; }
+.recognition-result-item.is-correct { border-color: #d9e4d9; }
+.recognition-result-item.is-wrong { border-color: #ead5ce; background: #fff9f7; }
+.recognition-result-glyph { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border: 1px solid #6d9c83; border-radius: 7px; color: var(--accent); font-family: system-ui, sans-serif; font-size: 1.1rem; }
+.recognition-result-item-copy { display: grid; min-width: 0; gap: 2px; flex: 1; }
+.recognition-result-item-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; }
+.recognition-result-item-copy small { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; font-size: .73rem; }
+.recognition-result-status { flex: 0 0 auto; padding: 4px 8px; border-radius: 999px; background: #e5f0e7; color: #397052; font-size: .72rem; }
+.is-wrong .recognition-result-status { background: #f5e1dc; color: #a34f43; }
+.recognition-result-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.recognition-result-actions a { display: inline-flex; align-items: center; text-decoration: none; }
+.recognition-result-actions button:disabled { cursor: not-allowed; opacity: .48; }
+@media (max-width: 600px) { .recognition-result { padding: 20px; } .recognition-result-header { align-items: flex-start; flex-direction: column; } .recognition-result-item { align-items: flex-start; } .recognition-result-status { margin-left: auto; } .recognition-result-actions { align-items: stretch; flex-direction: column; } .recognition-result-actions > * { justify-content: center; } }
 @media (max-width: 700px) { .recognition-heading, .recognition-controls { display: grid; } .recognition-summary { min-width: 0; } .recognition-mode-grid { grid-template-columns: 1fr; } .recognition-controls fieldset { flex-wrap: wrap; } }
 @media (max-width: 520px) { .recognition-answers { grid-template-columns: 1fr; } .recognition-session-actions { align-items: stretch; flex-direction: column; } }

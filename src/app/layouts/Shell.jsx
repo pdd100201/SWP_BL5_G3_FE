@@ -36,6 +36,12 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
     'Quản lý tài khoản': 'Account management', 'Xem trang học': 'Learning space',
     'Ngữ pháp': 'Grammar', 'Bảng âm': 'Sound chart', 'Bài phát âm': 'Pronunciation lessons',
     'Bài đọc hiểu': 'Reading lessons', 'Sách': 'Books', 'Gia sư': 'Tutors',
+    'HỌC LIỆU': 'LEARNING CONTENT', 'TÀI NGUYÊN': 'RESOURCES', 'HỆ THỐNG': 'SYSTEM',
+    'Câu hỏi nhận diện': 'Recognition questions', 'Xem trang học viên': 'View learner screen',
+    'Hệ thống': 'System', 'Đến nội dung chính': 'Skip to main content',
+    'Đóng điều hướng': 'Close navigation', 'Điều hướng chính': 'Main navigation',
+    'Chưa triển khai': 'Coming soon', 'Sắp có': 'Coming soon',
+    'Vai trò demo': 'Demo role', 'Không đăng xuất được. Hãy thử lại.': 'Could not sign out. Please try again.',
   }
   const t = text => language === 'en' ? english[text] ?? text : text
   const studentGroups = [
@@ -89,11 +95,11 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
     <a href="#content" className="skip-link" onClick={event => {
       event.preventDefault()
       document.getElementById('content').focus()
-    }}>Đến nội dung chính</a>
-    {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label="Đóng điều hướng" onClick={() => setSidebarOpen(false)} />}
+    }}>{t('Đến nội dung chính')}</a>
+    {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={t('Đóng điều hướng')} onClick={() => setSidebarOpen(false)} />}
     <aside id="main-navigation" className={'sidebar' + (sidebarOpen ? ' is-open' : '')}>
       <a href="#/" className="brand"><span lang="ko">다</span><div>Dami<small>{language === 'vi' ? 'LUYỆN TIẾNG HÀN' : 'LEARN KOREAN'}</small></div></a>
-      <nav aria-label="Điều hướng chính">
+      <nav aria-label={t('Điều hướng chính')}>
         {groups.map(group => <div className="sidebar-group" key={group.title}>
           {group.title && <p className="sidebar-heading">{t(group.title)}</p>}
           {group.items.map(([url, label, icon]) => {
@@ -113,22 +119,22 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
               && !group.items.some(([other]) => other?.startsWith(url + '/') && (path === other || path.startsWith(other + '/')))
             return url
               ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><span aria-hidden="true">{icon}</span>{t(label)}{label === 'Ngân hàng chữ' && Number.isInteger(hangulCount) && <small className="sidebar-count">{hangulCount}</small>}{label === 'Quản lý tài khoản' && accountCount != null && <small className="sidebar-count">{accountCount}</small>}</a>
-              : <button key={label} type="button" disabled title="Chưa triển khai" aria-label={label + ' — chưa triển khai'}><span aria-hidden="true">{icon}</span>{label}<small>Sắp có</small></button>
+              : <button key={label} type="button" disabled title={t('Chưa triển khai')} aria-label={t(label) + ' — ' + t('Chưa triển khai')}><span aria-hidden="true">{icon}</span>{t(label)}<small>{t('Sắp có')}</small></button>
           })}
         </div>)}
       </nav>
-      {role !== 'learner' && <a className="sidebar-student-link" href="#/study" onClick={() => setSidebarOpen(false)}>⌂ &nbsp;Xem trang học viên ↗</a>}
+      {role !== 'learner' && <a className="sidebar-student-link" href="#/study" onClick={() => setSidebarOpen(false)}>⌂ &nbsp;{t('Xem trang học viên')} ↗</a>}
     </aside>
     <div className="shell-body">
       <header className="topbar">
         <button type="button" className="mobile-menu-button secondary" aria-expanded={sidebarOpen} aria-controls="main-navigation" onClick={() => setSidebarOpen(previous => !previous)}>☰ <span>Menu</span></button>
         <span className="eyebrow">{language === 'en' ? (role === 'learner' ? 'LEARNING SPACE' : role.toUpperCase() + ' WORKSPACE') : role === 'learner' ? 'KHÔNG GIAN HỌC' : 'KHÔNG GIAN ' + demoRoles[role].label.toUpperCase()}</span>
-        {path === '/accounts' && <span className="topbar-context">Hệ thống&nbsp; / &nbsp;Quản lý tài khoản</span>}
+        {path === '/accounts' && <span className="topbar-context">{t('Hệ thống')}&nbsp; / &nbsp;{t('Quản lý tài khoản')}</span>}
         <div className="top-actions">
           <div className="workspace-languages" role="group" aria-label="Language">
             {['vi', 'en'].map(value => <button type="button" key={value} aria-pressed={language === value} onClick={() => changeLanguage(value)}>{value.toUpperCase()}</button>)}
           </div>
-          {import.meta.env.DEV && !apiEnabled && <label className="role-select">Vai trò demo
+          {import.meta.env.DEV && !apiEnabled && <label className="role-select">{t('Vai trò demo')}
             <select value={role} onChange={event => setRole(event.target.value)}>
               {Object.entries(demoRoles).map(([key, { label }]) => <option value={key} key={key}>{label}</option>)}
             </select>
@@ -146,7 +152,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
         </div>
       </header>
       <main id="content" tabIndex={-1} className="content">
-        {logoutFailed && <p role="alert">Không đăng xuất được. Hãy thử lại.</p>}
+        {logoutFailed && <p role="alert">{t('Không đăng xuất được. Hãy thử lại.')}</p>}
         {children}
       </main>
     </div>

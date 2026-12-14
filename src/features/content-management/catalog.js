@@ -118,15 +118,18 @@ export function parseCatalogItem(kind, fields, rows = []) {
     return { error: 'Chọn cấp độ và nhập thời lượng từ 1 đến 300 phút.' }
   }
   const questions = rows.map(row => ({
-    section: row.section, prompt: row.prompt.trim(), options: row.options.split(/\r?\n/).map(value => value.trim()),
-    correct: Number(row.correct) - 1,
+    section: row.section, prompt: row.prompt.trim(), options: (Array.isArray(row.options) ? row.options : row.options.split(/\r?\n/)).map(value => value.trim()).filter(Boolean),
+    correct: Array.isArray(row.options) ? Number(row.correct) : Number(row.correct) - 1,
     ...(row.section === 'Nghe' ? { audio: row.source.trim() } : { korean: row.source.trim() }),
   }))
   if (!rows.length || rows.some((row, i) => {
     const item = questions[i]
     return !['Nghe', 'Đọc'].includes(item.section) || !item.prompt || !row.source.trim() || item.options.length < 2
       || item.options.length > 4 || item.options.some(option => !option)
-      || new Set(item.options).size !== item.options.length || !integer(row.correct, 1, item.options.length)
+      || new Set(item.options).size !== item.options.length
+      || (Array.isArray(row.options)
+        ? !Number.isInteger(Number(row.correct)) || Number(row.correct) < 0 || Number(row.correct) >= item.options.length
+        : !integer(row.correct, 1, item.options.length))
   })) return { error: 'Mỗi câu cần đề bài, nội dung tiếng Hàn, 2–4 lựa chọn khác nhau và số thứ tự đáp án hợp lệ.' }
 
   return { data: { title, level, duration: Number(duration), questions } }

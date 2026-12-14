@@ -30,6 +30,15 @@
 .catalog-editor .form > button { justify-self: start; }
 .catalog-editor-row { min-width: 0; display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
 .catalog-editor-row > button { justify-self: start; }
+.catalog-question-meta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: end; }
+.catalog-question-kind { align-self: center; color: var(--muted); font-size: .82rem; }
+.catalog-field-label { display: grid; gap: 4px; font-weight: 600; font-size: .88rem; }
+.catalog-field-label small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.catalog-options-field { display: grid; gap: 8px; }
+.catalog-option-row { display: grid; grid-template-columns: 18px 24px minmax(0, 1fr); align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 10px; }
+.catalog-option-row > input[type="radio"] { accent-color: var(--accent); }
+.catalog-option-row > span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #f0ede5; color: var(--muted); font-size: .75rem; font-weight: 700; }
+.catalog-option-row > input[type="text"] { min-width: 0; }
 .stroke-template-notice { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #f3f7f1; color: var(--muted); }
 .stroke-template-notice strong { color: var(--accent); }
 .stroke-drawing-fieldset { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
@@ -64,7 +73,7 @@
 .shadowing-editor .actions { padding-top: 6px; display: flex; flex-wrap: wrap; gap: 10px; }
 
 @media (max-width: 650px) {
-  .catalog-grid, .catalog-field-grid, .catalog-overview { grid-template-columns: minmax(0, 1fr); }
+  .catalog-grid, .catalog-field-grid, .catalog-overview, .catalog-question-meta { grid-template-columns: minmax(0, 1fr); }
 }
 .recognition-toolbar {
   display: grid;
@@ -105,3 +114,27 @@
 .management-breadcrumb strong { color: #1e2420; font-weight: 650; }
 .management-page-tools { justify-content: flex-start; gap: 8px; }
 .management-page-tools > button:last-child { margin-left: auto; }
+
+.topik-page-heading { display: flex; justify-content: space-between; margin: 18px 0 22px; }
+.topik-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+.topik-overview .panel { display: grid; gap: 7px; min-height: 104px; }
+.topik-overview span, .topik-overview small { color: var(--muted); font-size: .82rem; }
+.topik-overview strong { color: #1e2b3b; font-size: 1.65rem; }
+.topik-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.topik-tabs button { border: 0; border-radius: 0; padding: 10px 2px; background: transparent !important; color: var(--muted) !important; box-shadow: none; }
+.topik-tabs button.active { color: var(--accent) !important; background: transparent !important; border-bottom: 2px solid var(--accent); }
+.topik-toolbar { display: flex; gap: 12px; align-items: end; margin-bottom: 18px; }
+.topik-toolbar .catalog-search { margin: 0; max-width: none; }
+.topik-toolbar .catalog-search:first-child { flex: 1; }
+.topik-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.topik-card { min-height: 176px; display: flex; flex-direction: column; align-items: flex-start; }
+.topik-card h2 { margin: 12px 0 6px; font-size: 1.08rem; }
+.topik-card p { margin: 0 0 6px; color: var(--muted); }
+.topik-card > small { color: var(--muted); font-size: .76rem; }
+.topik-card .catalog-actions { margin-top: auto; padding-top: 18px; }
+.topik-pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; color: var(--muted); font-size: .82rem; }
+.topik-pagination > div { display: flex; gap: 6px; }
+.topik-pagination button { min-width: 32px; padding: 7px 9px; }
+.topik-pagination button.active { color: white; background: var(--accent); border-color: var(--accent); }
+@media (max-width: 900px) { .topik-overview, .topik-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 650px) { .topik-overview, .topik-card-grid { grid-template-columns: 1fr; } .topik-toolbar { flex-direction: column; align-items: stretch; } .topik-tabs { gap: 12px; overflow-x: auto; } .topik-pagination { align-items: flex-start; flex-direction: column; } }

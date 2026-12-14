@@ -1,0 +1,40 @@
+.reading-navigation { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 24px 0 16px; }
+.reading-navigation > strong { color: var(--ink); font-size: .92rem; }
+.reading-navigation > div { display: flex; gap: 8px; }
+.reading-list-heading { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 14px; color: var(--muted); }
+.reading-list-heading strong { color: var(--ink); font-size: 1.1rem; }
+.reading-list-toolbar { display: flex; justify-content: flex-end; gap: 10px; margin: 22px 0 16px; }
+.reading-list-toolbar input { width: min(100%, 300px); }
+.reading-list-toolbar select { width: 150px; }
+.reading-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0 24px; }
+.reading-summary .panel { display: grid; gap: 6px; }
+.reading-summary span, .reading-summary small { color: var(--muted); font-size: .78rem; }
+.reading-summary strong { font-size: 1.25rem; }
+.reading-status-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
+.reading-status-tabs button { border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 10px 2px; }
+.reading-status-tabs button.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+.reading-topic-tabs { display: flex; gap: 8px; margin: 14px 0 24px; }
+.reading-topic-tabs button { padding: 6px 10px; border-radius: 999px; font-size: .78rem; }
+.reading-list-title { margin: 18px 0 12px; font-size: 1.05rem; }
+.reading-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; }
+.reading-list-item { display: flex; justify-content: space-between; align-items: center; gap: 20px; width: 100%; min-height: 74px; padding: 15px 18px; text-align: left; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.reading-list-item:hover { border-color: var(--accent); background: #f3f8f3; }
+.reading-list-item div { min-width: 0; }
+.reading-list-item strong { display: block; margin: 7px 0 5px; }
+.reading-list-item p { margin: 0 0 5px; color: var(--muted); font-size: .78rem; }
+.reading-list-item small { color: var(--muted); font-size: .72rem; }
+.reading-list-item b { color: var(--accent); white-space: nowrap; font-size: .78rem; }
+.reading-item-badge { display: inline-block; padding: 4px 7px; border-radius: 999px; color: var(--accent); background: #e7f2e9; font-size: .7rem; }
+.reading-practice-grid { gap: 18px; }
+.reading-passage-panel, .reading-question-panel { border-radius: 16px; }
+.reading-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--line); color: var(--accent); font-size: .76rem; letter-spacing: .05em; }
+.reading-panel-heading span { color: var(--muted); font-size: .78rem; letter-spacing: 0; font-weight: 400; }
+.reading-passage-panel h2 { margin-bottom: 14px; }
+.reading-passage-panel .korean-text { line-height: 1.65; }
+.reading-passage-panel details { margin: 24px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #faf9f3; }
+.reading-passage-panel details p { margin: 10px 0 0; color: var(--muted); font-style: italic; line-height: 1.6; }
+.reading-question-panel .options > fieldset { margin-top: 18px; padding: 0; }
+.reading-question-panel .options > fieldset legend { font-size: .95rem; }
+.reading-question-panel .options label { background: #fff; }
+.reading-question-panel .options label:has(input:checked) { border-color: var(--accent); background: #edf6f0; }
+@media (max-width: 750px) { .reading-navigation { align-items: stretch; flex-direction: column; } .reading-navigation > div { justify-content: space-between; } .reading-panel-heading { align-items: flex-start; flex-direction: column; } .reading-list, .reading-summary { grid-template-columns: 1fr; } .reading-list-toolbar { justify-content: stretch; } .reading-list-toolbar input { flex: 1; } .reading-status-tabs { gap: 12px; overflow-x: auto; } .reading-topic-tabs { overflow-x: auto; } }
