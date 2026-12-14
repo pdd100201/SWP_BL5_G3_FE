@@ -87,7 +87,7 @@ export default function AppRoutes() {
   const [settings, saveSettings, settingsError] = useSettings()
   const learn = path.match(/^\/learn\/([^/]+)(\/practice)?$/)
   const workspace = path.match(/^\/(workspace|review)(?:\/([^/]+))?$/)
-  const catalogRoute = path.match(/^\/(manage|admin)\/catalog(?:\/(hangul|shadowing|topik))?$/)
+  const catalogRoute = path.match(/^\/(manage|admin)\/catalog(?:\/(hangul|recognition|shadowing|topik))?$/)
   const extendedRoute = path.match(/^\/(manage|admin)\/content(?:\/(grammar|sounds|pronunciation|reading|library|books|podcasts|blog|tutors))?$/)
   const communityReviewRoute = path.match(/^\/(manage|admin)\/community-shadowing$/)
   const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)

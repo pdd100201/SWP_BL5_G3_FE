@@ -14,10 +14,12 @@ export function getCatalogSession(signal) {
 }
 
 export function getPublishedCatalog(kind, signal) {
+  if (kind === 'recognition') return getJson(base + '/published/recognition', { signal, cache: 'no-store' })
   return getJson(resource(kind), { signal, cache: 'no-store' })
 }
 
 export function getStaffCatalog(kind, signal) {
+  if (kind === 'recognition') return getJson(base + '/staff/recognition', { signal, cache: 'no-store' })
   return getJson(resource(kind) + '/management', { signal, cache: 'no-store' })
 }
 
@@ -30,6 +32,7 @@ export function replaceCatalogGrants(session, modules) {
 }
 
 export function saveCatalogItem(session, kind, id, body) {
+  if (kind === 'recognition') return sendCatalogJson(session, base + '/staff/recognition/' + encodeURIComponent(id), 'PUT', body)
   return sendCatalogJson(session, resource(kind) + '/management/' + encodeURIComponent(id), 'PUT', body)
 }
 

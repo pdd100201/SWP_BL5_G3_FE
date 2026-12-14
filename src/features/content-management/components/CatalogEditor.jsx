@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { Panel } from '../../../shared/ui/UI.jsx'
 import { parseCatalogItem } from '../catalog.js'
-import { expectedStrokeCount } from '../../hangul/index.js'
+import { practiceLetters } from '../../hangul/index.js'
 import ShadowingEditor from './ShadowingEditor.jsx'
+
+function canonicalLetter(text) {
+  return practiceLetters.find(letter => letter.text === text)
+}
 
 export default function CatalogEditor(props) {
   return props.kind === 'shadowing' ? <ShadowingEditor {...props} /> : <StructuredCatalogEditor {...props} />
@@ -13,12 +17,15 @@ function initialRows(kind, value) {
     section: question.section, prompt: question.prompt, source: question.audio ?? question.korean,
     options: question.options.join('\n'), correct: question.correct + 1,
   })) ?? [{ section: 'Đọc', prompt: '', source: '', options: '', correct: 1 }]
+  if (kind === 'recognition') return []
   return []
 }
 
 function StructuredCatalogEditor({ kind, value, onSave, onCancel, saving }) {
   const [rows, setRows] = useState(() => initialRows(kind, value))
   const [error, setError] = useState('')
+  const [hangulText, setHangulText] = useState(value?.text ?? '')
+  const [hangulPaths, setHangulPaths] = useState(() => value?.paths ?? [])
 
   function field(index, name) {
     return {
@@ -40,15 +47,32 @@ function StructuredCatalogEditor({ kind, value, onSave, onCancel, saving }) {
     }}>
       {kind === 'hangul' ? <>
         <div className="catalog-field-grid">
-          <label>Chữ Hangul<input name="text" required maxLength={1} placeholder="Ví dụ: ㅠ" defaultValue={value?.text} /></label>
+          <label>Chữ Hangul<input name="text" required maxLength={1} placeholder="Ví dụ: ㅠ" value={hangulText} onChange={event => {
+            const text = event.target.value
+            setHangulText(text)
+            const sample = canonicalLetter(text)
+            setHangulPaths(sample?.paths ?? [])
+          }} /></label>
           <label>Âm đọc (viết bằng Hangul)<input name="sound" required maxLength={80} placeholder="Ví dụ: 유, không nhập yu" defaultValue={value?.sound} /></label>
           <label>Từ ví dụ (tiếng Hàn)<input name="word" required maxLength={80} placeholder="Ví dụ: 우유" defaultValue={value?.word} /></label>
           <label>Nghĩa tiếng Việt<input name="meaning" required maxLength={140} placeholder="Ví dụ: Sữa" defaultValue={value?.meaning} /></label>
         </div>
         <label>Hướng dẫn viết<textarea name="note" required rows={2} maxLength={400} placeholder="Mô tả bằng lời, ví dụ: Viết nét ngang trước, rồi hai nét dọc từ trên xuống." defaultValue={value?.note} /></label>
-        <label>Nét SVG trên khung 300 × 300, mỗi nét một dòng{expectedStrokeCount(value?.text) !== null && ` · mẫu ${value.text} cần ${expectedStrokeCount(value.text)} nét`}
-          <textarea name="paths" required rows={4} maxLength={4000} placeholder="M130 55 L130 245" defaultValue={value?.paths.join('\n')} />
-        </label>
+        <div className="stroke-template-notice" role="status">
+          {canonicalLetter(hangulText)
+            ? <>Đã tự điền mẫu nét chuẩn cho <strong lang="ko">{hangulText}</strong> ({hangulPaths.length} nét).</>
+            : 'Nhập một chữ Hangul có trong thư viện mẫu để tự điền nét chuẩn.'}
+          <input type="hidden" name="paths" value={hangulPaths.join('\n')} />
+        </div>
+      </> : kind === 'recognition' ? <>
+        <label>Tiêu đề<input name="title" required maxLength={140} defaultValue={value?.title} placeholder="Ví dụ: Nhận diện chữ ㅏ" /></label>
+        <div className="catalog-field-grid">
+          <label>Kiểu câu hỏi<select name="mode" defaultValue={value?.mode ?? 'MEANING'}><option value="MEANING">Nhìn chữ, chọn âm/ý nghĩa</option><option value="LISTENING">Nghe âm, chọn chữ</option></select></label>
+          <label>Đáp án đúng (số thứ tự)<input name="correct" type="number" min={1} max={6} required defaultValue={(value?.correct ?? 0) + 1} /></label>
+        </div>
+        <label>Chữ hoặc âm tiếng Hàn<input name="prompt" required maxLength={120} defaultValue={value?.prompt} placeholder="Ví dụ: ㅏ hoặc 아" /></label>
+        <label>Giải thích<textarea name="explanation" required rows={2} maxLength={400} defaultValue={value?.explanation} placeholder="Ví dụ: ㅏ phát âm là a." /></label>
+        <label>Lựa chọn, mỗi đáp án một dòng<textarea name="options" required rows={5} maxLength={800} defaultValue={value?.options?.join('\n')} placeholder={'ㅏ\nㅓ\nㅗ'} /></label>
       </> : <>
         <label>Tiêu đề<input name="title" required maxLength={140} defaultValue={value?.title} /></label>
         <div className="catalog-field-grid">

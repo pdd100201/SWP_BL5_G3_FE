@@ -1,0 +1,32 @@
+/* Match learner typography across both management roles. */
+.shell-management .content h1 {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 4.5vw, 3.4rem);
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 16px;
+}
+.shell-management .content :is(.lede, .extended-heading p, .hangul-bank-heading p, .management-hero p) {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.shell-management .sidebar nav a,
+.shell-management .sidebar-content-dropdown > summary {
+  font-size: .875rem;
+  min-height: 44px;
+  white-space: normal;
+}
+.shell-management .content :is(td, .extended-field, input, select, textarea, .button, button:not(.hangul-bank-glyph):not(.hangul-bank-sort):not(.extended-sort)) {
+  font-size: 1rem;
+}
+.shell-management .content :is(.extended-grid-card h2) { font-size: 1.23rem; }
+.shell-management .content :is(th, .extended-tag, .extended-status, .hangul-bank-type, .hangul-bank-status, .recognition-status, .recognition-type, .extended-count, .badge) {
+  font-size: .8rem;
+}
+.shell-management .content :is(td small, .extended-code, .extended-footer, .hangul-bank-pagination, .recognition-pagination, .extended-breadcrumb, .management-breadcrumb, .hangul-bank-breadcrumb, .extended-grid-card code, .hangul-bank-count, .recognition-result-count) {
+  font-size: .875rem;
+}
+.shell-management .content :is(.extended-heading, .hangul-bank-heading) { gap: 20px; flex-wrap: wrap; }
+.shell-management .content :is(.extended-heading-actions, .hangul-bank-heading-actions) { flex-wrap: wrap; }
+.shell-management .content :is(.extended-toolbar, .hangul-bank-toolbar) { flex-wrap: wrap; }
+.shell-management .content .extended-table-wrap { overflow-x: auto; }

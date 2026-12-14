@@ -5,6 +5,7 @@ import { LinkButton } from '../../shared/ui/UI.jsx'
 import { demoRoles } from '../../features/administration/index.js'
 import { learningPaths } from '../../shared/lib/learningModules.js'
 import { extendedCatalogs } from '../../features/extended-content-management/index.js'
+import '../styles/management-typography.css'
 
 export default function Shell({ path, role, setRole, apiEnabled, signOut, hangulCount, accountCount, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -70,10 +71,10 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
     { title: 'HỌC LIỆU', items: [
       [area + '/catalog', role === 'admin' ? 'Quản lý học liệu' : 'Danh mục học liệu', '▥'],
       [area + '/catalog/hangul', 'Ngân hàng chữ', '한'],
+      [area + '/catalog/recognition', 'Câu hỏi nhận diện', '◉'],
       [area + '/catalog/shadowing', 'Video Shadowing', '▷'],
       [area + '/catalog/topik', 'Bộ đề TOPIK', '▣'],
       [area + '/content', 'Nội dung mở rộng', '▦'],
-      ...['grammar', 'sounds', 'pronunciation', 'reading'].map(id => [area + '/content/' + id, ...extended(id).slice(1)]),
     ] },
     { title: 'TÀI NGUYÊN', items: ['library', 'books', 'podcasts', 'blog'].map(id => [area + '/content/' + id, ...extended(id).slice(1)]) },
     { title: 'HỆ THỐNG', items: [
@@ -84,31 +85,34 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
   ]
   const groups = role === 'learner' ? studentGroups : managementGroups
 
-  return <div className="shell">
+  return <div className={'shell' + (role !== 'learner' ? ' shell-management' : '')}>
     <a href="#content" className="skip-link" onClick={event => {
       event.preventDefault()
       document.getElementById('content').focus()
     }}>Đến nội dung chính</a>
-<<<<<<< Updated upstream
     {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label="Đóng điều hướng" onClick={() => setSidebarOpen(false)} />}
     <aside id="main-navigation" className={'sidebar' + (sidebarOpen ? ' is-open' : '')}>
-      <a href="#/" className="brand"><span lang="ko">다</span><div>Dami<small>LUYỆN TIẾNG HÀN</small></div></a>
-=======
-    <aside className="sidebar">
       <a href="#/" className="brand"><span lang="ko">다</span><div>Dami<small>{language === 'vi' ? 'LUYỆN TIẾNG HÀN' : 'LEARN KOREAN'}</small></div></a>
->>>>>>> Stashed changes
       <nav aria-label="Điều hướng chính">
         {groups.map(group => <div className="sidebar-group" key={group.title}>
           {group.title && <p className="sidebar-heading">{t(group.title)}</p>}
           {group.items.map(([url, label, icon]) => {
+            if (role !== 'learner' && url === area + '/content') return <details className="sidebar-content-dropdown" key={path + label}
+              open={path === url || ['grammar', 'sounds', 'pronunciation', 'reading'].some(id => path === url + '/' + id)}>
+              <summary><span aria-hidden="true">{icon}</span>{t(label)}<span className="sidebar-dropdown-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span></summary>
+              <div className="sidebar-content-submenu">
+                {['grammar', 'sounds', 'pronunciation', 'reading'].map(id => {
+                  const [, childLabel, childIcon] = extended(id)
+                  const target = url + '/' + id
+                  return <a key={id} href={'#' + target} aria-current={path === target ? 'page' : undefined}
+                    onClick={() => setSidebarOpen(false)}><span aria-hidden="true">{childIcon}</span>{t(childLabel)}</a>
+                })}
+              </div>
+            </details>
             const active = url && (path === url || path.startsWith(url + '/')) && label !== 'Góc học'
               && !group.items.some(([other]) => other?.startsWith(url + '/') && (path === other || path.startsWith(other + '/')))
             return url
-<<<<<<< Updated upstream
-              ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><span aria-hidden="true">{icon}</span>{label}{label === 'Ngân hàng chữ' && Number.isInteger(hangulCount) && <small className="sidebar-count">{hangulCount}</small>}{label === 'Quản lý tài khoản' && accountCount != null && <small className="sidebar-count">{accountCount}</small>}</a>
-=======
-              ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined}><span aria-hidden="true">{icon}</span>{t(label)}</a>
->>>>>>> Stashed changes
+              ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><span aria-hidden="true">{icon}</span>{t(label)}{label === 'Ngân hàng chữ' && Number.isInteger(hangulCount) && <small className="sidebar-count">{hangulCount}</small>}{label === 'Quản lý tài khoản' && accountCount != null && <small className="sidebar-count">{accountCount}</small>}</a>
               : <button key={label} type="button" disabled title="Chưa triển khai" aria-label={label + ' — chưa triển khai'}><span aria-hidden="true">{icon}</span>{label}<small>Sắp có</small></button>
           })}
         </div>)}
@@ -117,13 +121,9 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
     </aside>
     <div className="shell-body">
       <header className="topbar">
-<<<<<<< Updated upstream
         <button type="button" className="mobile-menu-button secondary" aria-expanded={sidebarOpen} aria-controls="main-navigation" onClick={() => setSidebarOpen(previous => !previous)}>☰ <span>Menu</span></button>
-        <span className="eyebrow">{role === 'learner' ? 'KHÔNG GIAN HỌC' : 'KHÔNG GIAN ' + demoRoles[role].label.toUpperCase()}</span>
-        {path === '/accounts' && <span className="topbar-context">Hệ thống&nbsp; / &nbsp;Quản lý tài khoản</span>}
-=======
         <span className="eyebrow">{language === 'en' ? (role === 'learner' ? 'LEARNING SPACE' : role.toUpperCase() + ' WORKSPACE') : role === 'learner' ? 'KHÔNG GIAN HỌC' : 'KHÔNG GIAN ' + demoRoles[role].label.toUpperCase()}</span>
->>>>>>> Stashed changes
+        {path === '/accounts' && <span className="topbar-context">Hệ thống&nbsp; / &nbsp;Quản lý tài khoản</span>}
         <div className="top-actions">
           <div className="workspace-languages" role="group" aria-label="Language">
             {['vi', 'en'].map(value => <button type="button" key={value} aria-pressed={language === value} onClick={() => changeLanguage(value)}>{value.toUpperCase()}</button>)}

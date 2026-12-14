@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LinkButton, Page, Panel } from '../../../shared/ui/UI.jsx'
 import CatalogEditor from '../components/CatalogEditor.jsx'
 import HangulBank from '../components/HangulBank.jsx'
+import RecognitionBank from '../components/RecognitionBank.jsx'
 import { catalogSections, updateCatalog } from '../catalog.js'
 import './catalog.css'
 
@@ -33,14 +34,14 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
   const publishedCount = totalRecords.filter(record => record.published).length
   const draftCount = totalRecords.filter(record => record.draft).length
 
-  if (!kind) return <Page category={area === 'admin' ? 'KHÔNG GIAN ADMIN' : 'KHÔNG GIAN MANAGER'} title="Quản lý học liệu" description="Soạn nội dung, lưu bản nháp và công bố học liệu cho người học.">
+  if (!kind) return <Page className="management-page" category={area === 'admin' ? 'KHÔNG GIAN ADMIN' : 'KHÔNG GIAN MANAGER'} title="Quản lý học liệu" description="Soạn nội dung, lưu bản nháp và công bố học liệu cho người học.">
     <div className="page-tools">{sourceToggle}</div>
     <div className="management-hero"><div><span className="eyebrow">TRUNG TÂM NỘI DUNG</span><h2>Nội dung tốt, hành trình học tốt hơn.</h2><p>Admin và Manager cùng quản lý học liệu. Admin có thêm quyền quản lý tài khoản.</p></div>{area === 'admin' && <LinkButton to="/accounts" secondary>Quản lý tài khoản →</LinkButton>}</div>
     <div className="management-stats"><Panel><span>Danh mục</span><strong>{sections.length}</strong></Panel><Panel><span>Tổng học liệu</span><strong>{totalRecords.length}</strong></Panel><Panel><span>Đang công bố</span><strong>{publishedCount}</strong></Panel><Panel><span>Bản nháp</span><strong>{draftCount}</strong></Panel></div>
     <h2 className="management-section-heading">Danh mục học liệu</h2>
     <div className="catalog-grid">
       {sections.map(([id, section]) => <Panel key={id} className="management-category">
-        <span className="management-category-icon" aria-hidden="true">{({ hangul: '한', shadowing: '▷', topik: '▣' })[id]}</span>
+        <span className="management-category-icon" aria-hidden="true">{({ hangul: '한', recognition: '◉', shadowing: '▷', topik: '▣' })[id]}</span>
         <h2>{section.title}</h2>
         <p>{(catalog[id] ?? []).filter(record => record.published).length} đang công bố · {(catalog[id] ?? []).filter(record => record.draft).length} bản nháp</p>
         <LinkButton to={base + '/' + id + sampleQuery}>Quản lý danh mục →</LinkButton>
@@ -117,10 +118,18 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
     onSave={async data => { if (await apply(selected?.id ?? crypto.randomUUID(), 'draft', data)) setEditing('') }}
     onTransition={apply} onBulk={applyMany} storageError={storageError} notice={notice} />
 
-  return <Page title={section.title}
-    description={sample ? 'Dữ liệu mẫu lưu trong phiên trình duyệt.' : editable ? 'Lưu bản nháp, kiểm tra nội dung rồi công bố.' : 'Xem trạng thái và nội dung học liệu.'}>
-    <div className="page-tools">
-      <LinkButton to={base + sampleQuery} secondary>← Danh mục học liệu</LinkButton>
+  if (kind === 'recognition' && !editing) return <Page className="management-page" title={section.title}
+    description="Soạn câu hỏi, kiểm tra đáp án rồi công bố cho học viên."
+    breadcrumb={<ManagementBreadcrumb area={area} title={section.title} />}>
+    <RecognitionBank records={records} sourceToggle={sourceToggle} sample={sample}
+      editable={editable} saving={saving} editing={editing} onEdit={setEditing} onAdd={() => setEditing('new')}
+      onTransition={apply} notice={notice} search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} />
+  </Page>
+
+  return <Page className="management-page" title={section.title}
+    description={sample ? 'Dữ liệu mẫu lưu trong phiên trình duyệt.' : editable ? 'Lưu bản nháp, kiểm tra nội dung rồi công bố.' : 'Xem trạng thái và nội dung học liệu.'}
+    breadcrumb={<ManagementBreadcrumb area={area} title={section.title} />}>
+    <div className="page-tools management-page-tools">
       {sourceToggle}
       {!sampleQuery && <LinkButton to={section.student + (!sample && kind === 'topik' ? '?source=published' : '')} secondary>Xem màn Student</LinkButton>}
       {editable && !editing && <button type="button" onClick={() => setEditing('new')}>Thêm {section.item}</button>}
@@ -152,6 +161,7 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
             {kind === 'hangul' && <p>{item.word} · {item.meaning} · {item.paths.length} nét</p>}
             {kind === 'shadowing' && <p>{item.author} · {item.cues.length} mốc phụ đề</p>}
             {kind === 'topik' && <p>{item.level} · {item.questions.length} câu · {item.duration} phút</p>}
+            {kind === 'recognition' && <p>{item.mode === 'LISTENING' ? 'Nghe âm' : 'Nhìn chữ'} · {item.options.length} lựa chọn</p>}
             {editable && <div className="catalog-actions">
               <button type="button" className="secondary" disabled={saving} onClick={() => setEditing(record.id)}>Chỉnh sửa</button>
               {record.draft && <button type="button" disabled={saving} onClick={() => apply(record.id, 'publish')}>Công bố</button>}
@@ -163,4 +173,10 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
       {!visible.length && <p role="status">Không tìm thấy học liệu.</p>}
     </>}
   </Page>
+}
+
+function ManagementBreadcrumb({ area, title }) {
+  return <nav className="management-breadcrumb" aria-label="Đường dẫn">
+    <a href={'#/' + area + '/catalog'}>← Danh mục học liệu</a><span aria-hidden="true">/</span><strong>{title}</strong>
+  </nav>
 }
