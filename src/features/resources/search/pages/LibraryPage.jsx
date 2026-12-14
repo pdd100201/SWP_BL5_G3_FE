@@ -1,7 +1,8 @@
-import { useState } from 'react'
 import { Page } from '../../../../shared/ui/UI.jsx'
 import LibrarySearch from '../components/LibrarySearch.jsx'
 import ResourceCard from '../components/ResourceCard.jsx'
+import { usePublicCatalog } from '../../hooks/usePublicCatalog.js'
+import { PublicCatalogPagination, PublicCatalogStatus } from '../../components/PublicCatalog.jsx'
 import './library.css'
 
 const resources = [
@@ -19,20 +20,21 @@ function searchText(text) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
 }
 
-export default function LibraryPage({ items = resources }) {
-  const [query, setQuery] = useState('')
+export default function LibraryPage({ items = resources, apiEnabled = true }) {
+  const catalog = usePublicCatalog('library', { apiEnabled })
+  const { query, setQuery } = catalog
   const keyword = searchText(query.trim())
-  const results = items.filter(({ title, description, category }) =>
+  const results = apiEnabled ? catalog.items : items.filter(({ title, description, category }) =>
     searchText([title, description, category].join(' ')).includes(keyword),
   )
 
   return <Page title="Thư viện" description="Tài liệu tham khảo và bài học tiếng Hàn.">
     <LibrarySearch query={query} onQueryChange={setQuery} />
-    <p className="library-results" role="status">
-      {results.length ? `${results.length} tài liệu` : 'Không tìm thấy tài liệu phù hợp. Hãy thử từ khóa khác.'}
-    </p>
-    <div className="library-grid">
-      {results.map(resource => <ResourceCard key={resource.path} resource={resource} />)}
+    <PublicCatalogStatus catalog={apiEnabled ? catalog : null} count={results.length}
+      empty="Không tìm thấy tài liệu phù hợp. Hãy thử từ khóa khác." />
+    <div className="library-grid" aria-busy={apiEnabled && catalog.loading}>
+      {results.map(resource => <ResourceCard key={resource.code ?? resource.path ?? resource.url} resource={resource} />)}
     </div>
+    <PublicCatalogPagination catalog={apiEnabled ? catalog : null} />
   </Page>
 }

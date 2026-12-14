@@ -1,3 +1,5 @@
 export * from './blog/posts.js'
 export * from './books/books.js'
 export * from './podcasts/podcasts.js'
+export { usePublicCatalog, usePublicRequest } from './hooks/usePublicCatalog.js'
+export { safeWebUrl, safeInternalPath } from './safeLinks.js'

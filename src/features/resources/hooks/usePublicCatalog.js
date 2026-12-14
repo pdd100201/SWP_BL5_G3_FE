@@ -1,0 +1,82 @@
+import { useEffect, useState } from 'react'
+import { getJson } from '../../../shared/api/apiClient.js'
+
+const endpoints = {
+  library: '/api/v1/resources/library',
+  books: '/api/v1/resources/books',
+  podcasts: '/api/v1/resources/podcasts',
+  blog: '/api/v1/blog/articles',
+  tutors: '/api/v1/tutors',
+}
+
+export function usePublicRequest(path, validate) {
+  const [revision, setRevision] = useState(0)
+  const [state, setState] = useState(null)
+  const requestKey = path ? `${path}:${revision}` : null
+
+  useEffect(() => {
+    if (!path) return
+    const controller = new AbortController()
+    let active = true
+    getJson(path, { signal: controller.signal, cache: 'no-store' })
+      .then(data => {
+        if (validate && !validate(data)) throw new Error('Invalid public API response')
+        if (active) setState({ requestKey, data, error: null })
+      })
+      .catch(error => {
+        if (active) setState({ requestKey, data: null, error })
+      })
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [path, requestKey, validate])
+
+  const current = path && state?.requestKey === requestKey ? state : null
+  return {
+    data: current?.data ?? null,
+    error: current?.error ?? null,
+    loading: Boolean(path && !current),
+    retry: () => setRevision(value => value + 1),
+  }
+}
+
+function isCatalogPage(data) {
+  return data && Array.isArray(data.items) && Number.isInteger(data.page) && data.page >= 0
+    && Number.isInteger(data.size) && data.size > 0 && typeof data.hasNext === 'boolean'
+}
+
+export function usePublicCatalog(kind, { apiEnabled = true, initialQuery = '', size = 12 } = {}) {
+  const [filters, setFilters] = useState({ q: initialQuery, category: '', location: '', subject: '', order: 'newest', page: 0, size })
+  const params = new URLSearchParams({ q: filters.q, page: filters.page, size: filters.size })
+  if (kind === 'podcasts') params.set('order', filters.order)
+  if (kind === 'blog') params.set('category', filters.category)
+  if (kind === 'tutors') {
+    params.set('location', filters.location)
+    params.set('subject', filters.subject)
+  }
+  const path = apiEnabled && endpoints[kind] ? `${endpoints[kind]}?${params}` : null
+  const request = usePublicRequest(path, isCatalogPage)
+  const update = patch => setFilters(previous => ({ ...previous, ...patch, page: 0 }))
+
+  return {
+    ...request,
+    items: request.data?.items ?? [],
+    page: request.data?.page ?? filters.page,
+    size: request.data?.size ?? filters.size,
+    hasNext: request.data?.hasNext ?? false,
+    query: filters.q,
+    category: filters.category,
+    location: filters.location,
+    subject: filters.subject,
+    order: filters.order,
+    setQuery: q => update({ q }),
+    setCategory: category => update({ category }),
+    setLocation: location => update({ location }),
+    setSubject: subject => update({ subject }),
+    setOrder: order => update({ order }),
+    setPage: page => setFilters(previous => ({ ...previous, page: Math.max(0, page) })),
+    setSize: size => update({ size }),
+    reset: () => update({ q: '', category: '', location: '', subject: '', order: 'newest' }),
+  }
+}

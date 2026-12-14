@@ -14,7 +14,7 @@ function statusOf(record) {
   return record.draft ? (record.published ? 'revision' : 'draft') : 'published'
 }
 
-export default function CatalogPage({ area, kind, catalog, editable, permitted, onChange, storageError, sample, canSwitchSource }) {
+export default function CatalogPage({ area, kind, catalog, editable, permitted, onChange, storageError, sample, canSwitchSource, extension }) {
   const [editing, setEditing] = useState('')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -46,6 +46,7 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
       </Panel>)}
     </div>
     {!sections.length && <p>Bạn chưa được giao mô-đun học liệu nào.</p>}
+    {extension}
   </Page>
 
   const section = catalogSections[kind]

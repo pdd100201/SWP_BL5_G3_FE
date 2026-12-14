@@ -14,7 +14,7 @@ export default function TopikPage({ initialLevel = 'TOPIK I', tests, demo, canSw
 
   return <section className="topik-page">
     <div className="topik-titlebar"><div><p className="eyebrow">TOPIK · LUYỆN THI</p><h1>Luyện thi TOPIK</h1><p className="lede">Thi thử các bộ đề TOPIK tiếng Hàn, chọn chế độ luyện hoặc thi có giới hạn thời gian.</p></div><div className="topik-mark" aria-hidden="true">♧</div></div>
-    {canSwitchSource && <div className="page-tools"><LinkButton secondary to={demo ? '/learn/topik?source=published' : '/learn/topik'}>{demo ? 'Đề đã công bố' : 'Bộ đề mẫu'}</LinkButton></div>}
+    {canSwitchSource && <div className="page-tools"><LinkButton secondary to={demo ? '/learn/topik' : '/learn/topik?source=sample'}>{demo ? 'Đề đã công bố' : 'Bộ đề mẫu'}</LinkButton></div>}
     <div className="topik-level-heading"><h2>Chọn cấp độ TOPIK</h2>{demo && <span>Dữ liệu mẫu</span>}</div>
     <div className="topik-levels">{levels.map(item => <button key={item} type="button" className={level === item ? 'selected' : ''} aria-pressed={level === item} onClick={() => setLevel(item)}>{item}{level === item && <span aria-hidden="true"> ✓</span>}</button>)}</div>
     <h2 className="topik-section-title">Chế độ làm bài</h2>
@@ -24,7 +24,7 @@ export default function TopikPage({ initialLevel = 'TOPIK I', tests, demo, canSw
       const listening = item.questions.filter(question => question.section === 'Nghe').length
       return <Panel key={item.id} className="topik-set">
         <div><h3>{item.title}</h3><p>{listening} câu nghe · {item.questions.length - listening} câu đọc · {item.duration} phút khi thi</p></div>
-        <LinkButton to={'/learn/topik/set/' + item.id + '?mode=' + mode + (demo ? '' : '&source=published')}>{mode === 'exam' ? 'Vào thi' : 'Luyện tập'} →</LinkButton>
+        <LinkButton to={'/learn/topik/set/' + item.id + '?mode=' + mode + (demo ? '&source=sample' : '')}>{mode === 'exam' ? 'Vào thi' : 'Luyện tập'} →</LinkButton>
       </Panel>
     })}</div>
     {!sets.length && <p>Chưa có bộ đề {level} được công bố.</p>}

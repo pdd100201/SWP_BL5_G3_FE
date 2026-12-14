@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LinkButton } from '../../shared/ui/UI.jsx'
 import { demoRoles } from '../../features/administration/index.js'
 import { learningPaths } from '../../shared/lib/learningModules.js'
+import { extendedCatalogs } from '../../features/extended-content-management/index.js'
 
 export default function Shell({ path, role, setRole, apiEnabled, signOut, children }) {
   const [logoutFailed, setLogoutFailed] = useState(false)
@@ -41,12 +42,16 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, childr
         ['shadowing', 'Video Shadowing', '▷'],
         ['topik', 'Bộ đề TOPIK', '▣'],
       ].map(([id, label, icon]) => ['/manage/catalog/' + id, label, icon]),
+      ['/manage/content', 'Nội dung mở rộng', '▦'],
+      ...extendedCatalogs.map(([id, label, icon]) => ['/manage/content/' + id, label, icon]),
     ],
     admin: [
       ['/admin/catalog', 'Quản lý học liệu', '▥'],
       ['/admin/catalog/hangul', 'Ngân hàng chữ', '한'],
       ['/admin/catalog/shadowing', 'Video Shadowing', '▷'],
       ['/admin/catalog/topik', 'Bộ đề TOPIK', '▣'],
+      ['/admin/content', 'Nội dung mở rộng', '▦'],
+      ...extendedCatalogs.map(([id, label, icon]) => ['/admin/content/' + id, label, icon]),
       ['/accounts', 'Quản lý tài khoản', '⚑'],
     ],
   }

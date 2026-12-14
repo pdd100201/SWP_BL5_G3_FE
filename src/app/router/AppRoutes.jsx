@@ -8,13 +8,14 @@ import { HomePage as Home } from '../../features/dashboard/index.jsx'
 import { Account } from '../../features/account/index.jsx'
 import { LearnerAccountPage } from '../../features/account/index.jsx'
 import { AuthPage } from '../../features/authentication/index.jsx'
+import { ReadingPage } from '../../features/reading/index.jsx'
+import { ExtendedCatalogPage, ExtendedCatalogOverview } from '../../features/extended-content-management/index.jsx'
 import Learn from './LearningPage.jsx'
 import { Topik } from '../../features/topik/index.jsx'
 import { CatalogPage } from '../../features/content-management/index.jsx'
 import { catalogSections, initialCatalog, publishedItems } from '../../features/content-management/index.js'
 import { staffDemoCatalog } from '../../features/content-management/index.js'
 import { useCatalogApi } from '../providers/useCatalogApi.js'
-import { useCommunityCatalog } from '../providers/useCommunityCatalog.js'
 import { learningPaths, modules } from '../../shared/lib/learningModules.js'
 import { Workspace } from '../../features/content-review/index.jsx'
 import { reviewDemo } from '../../features/content-review/index.js'
@@ -29,7 +30,6 @@ import { BooksPage } from '../../features/resources/index.jsx'
 import { BlogPage } from '../../features/resources/index.jsx'
 import { TutorsPage } from '../../features/tutors/index.jsx'
 import { TutorApplicationPage } from '../../features/tutors/index.jsx'
-import { findPost } from '../../features/resources/index.js'
 import { ShadowingPage } from '../../features/shadowing/index.jsx'
 import { SettingsPage } from '../../features/learning-settings/index.jsx'
 import { practiceToday, recordLetter } from '../../features/learning-settings/index.js'
@@ -87,22 +87,19 @@ export default function AppRoutes() {
   const learn = path.match(/^\/learn\/([^/]+)(\/practice)?$/)
   const workspace = path.match(/^\/(workspace|review)(?:\/([^/]+))?$/)
   const catalogRoute = path.match(/^\/(manage|admin)\/catalog(?:\/(hangul|shadowing|topik))?$/)
+  const extendedRoute = path.match(/^\/(manage|admin)\/content(?:\/(grammar|sounds|pronunciation|reading|library|books|podcasts|blog|tutors))?$/)
   const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)
   const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
   const catalog = demoEnabled ? demoCatalog : initialCatalog
   const hangulPractice = path === learningPaths.hangul || path === '/learn/hangul' || path === '/learn/hangul/practice'
   const topikPractice = testRoute || path === '/learn/topik/practice'
-  const usePublishedPractice = catalogApiEnabled && query.get('source') === 'published'
+  const usePublishedPractice = catalogApiEnabled && query.get('source') !== 'sample'
   const useStaffSample = catalogApiEnabled && query.get('source') === 'sample'
   const published = kind => catalogApiEnabled ? api.data.published[kind] : publishedItems(catalog[kind])
   const learnModule = learn && modules.find(module => module.id === learn[1])
   const workModule = workspace && modules.find(module => module.id === workspace[2])
   const writing = /^\/hangul\/([A-Za-z0-9_-]+)\/writing$/.exec(path)
   const blog = /^\/blog\/([^/]+)$/.exec(path)
-  const publicKind = blog ? 'blog' : ({
-    '/library': 'library', '/podcasts': 'podcasts', '/books': 'books', '/blog': 'blog', '/tutors': 'tutors',
-  })[path]
-  const community = useCommunityCatalog(catalogApiEnabled ? publicKind : undefined)
   if (path === '/hangul') return <HangulListPage />
   function startLearning(id) {
     if (!progress[id]?.complete && !progress[id]?.step) {
@@ -129,6 +126,11 @@ export default function AppRoutes() {
     return <ClassroomPage key={location} path={path} testId={query.get('test')} />
   }
   if (path === '/login' || path === '/register') return <AuthPage key={path} register={path === '/register'}
+    apiEnabled={catalogApiEnabled}
+    onGoogleLogin={catalogApiEnabled ? session => {
+      api.refresh()
+      window.location.hash = catalogHome(session.role)
+    } : undefined}
     onRegister={catalogApiEnabled ? api.register : undefined}
     onLogin={catalogApiEnabled ? async (email, password) => {
       window.location.hash = catalogHome(await api.authenticate(email, password))
@@ -136,15 +138,11 @@ export default function AppRoutes() {
 
   let screen
 
-  if (catalogApiEnabled && !api.data && (catalogRoute || hangulPractice || shadowingRoute || path === '/accounts'
+  if (catalogApiEnabled && !api.data && (catalogRoute || extendedRoute || hangulPractice || shadowingRoute || path === '/accounts'
     || usePublishedPractice && (topikPractice || path === '/learn/topik'))) {
     screen = <Page title="Học liệu" description={api.error ? 'Không tải được học liệu từ máy chủ.' : 'Đang tải học liệu…'}>
       {api.error && <button type="button" onClick={api.refresh}>Thử lại</button>}
       {usePublishedPractice && (topikPractice || path === '/learn/topik') && <LinkButton to="/learn/topik" secondary>Bộ đề mẫu</LinkButton>}
-    </Page>
-  } else if (catalogApiEnabled && publicKind && community.loading) {
-    screen = <Page title="Tài nguyên & Cộng đồng" description={community.error ? 'Không tải được danh mục từ máy chủ.' : 'Đang tải danh mục…'}>
-      {community.error && <button type="button" onClick={community.retry}>Thử lại</button>}
     </Page>
   } else if (path === '/study') screen = <Home progress={progress} settings={settings}
     published={demoEnabled ? drafts : undefined} lettersToday={practiceToday(settings.practice).letters.length} />
@@ -177,18 +175,13 @@ export default function AppRoutes() {
     </Page> : <Status title="Không tìm thấy bộ đề" description="Chọn một bộ đề đang mở để tiếp tục." to={'/learn/topik' + (usePublishedPractice ? '?source=published' : '')} />
   }
   else if (path === '/grammar') screen = <GrammarPage key={usePublishedPractice} apiEnabled={usePublishedPractice} canSwitchSource={catalogApiEnabled} />
-  else if (path === '/library') screen = <LibraryPage items={community.items} />
-  else if (path === '/podcasts') screen = <PodcastPage items={community.items} />
-  else if (path === '/books') screen = <BooksPage key={location} initialQuery={query.get('q') ?? ''} items={community.items} />
-  else if (path === '/tutors') screen = <TutorsPage items={community.items} />
+  else if (path === '/library') screen = <LibraryPage apiEnabled={catalogApiEnabled} />
+  else if (path === '/podcasts') screen = <PodcastPage apiEnabled={catalogApiEnabled} />
+  else if (path === '/books') screen = <BooksPage key={location} initialQuery={query.get('q') ?? ''} apiEnabled={catalogApiEnabled} />
+  else if (path === '/tutors') screen = <TutorsPage apiEnabled={catalogApiEnabled} />
   else if (path === '/tutors/apply') screen = <TutorApplicationPage />
-  else if (path === '/blog') screen = <BlogPage items={community.items} />
-  else if (blog) {
-    const post = findPost(blog[1], community.items)
-    screen = post
-      ? <BlogPage post={post} />
-      : <Page title="Không tìm thấy bài viết" description="Bài viết này không có trong Blog Dami."><LinkButton to="/blog">Về Blog</LinkButton></Page>
-  }
+  else if (path === '/blog') screen = <BlogPage apiEnabled={catalogApiEnabled} />
+  else if (blog) screen = <BlogPage key={location} slug={blog[1]} apiEnabled={catalogApiEnabled} />
   else if (shadowingRoute) {
     const videos = published('shadowing')
     const videoId = shadowingRoute[2] === 'practice' ? 'greetings' : shadowingRoute[2]
@@ -205,10 +198,20 @@ export default function AppRoutes() {
   }
   else if (path === '/pronunciation') screen = <PronunciationPage key={usePublishedPractice} apiEnabled={usePublishedPractice} canSwitchSource={catalogApiEnabled} />
   else if (path === '/study-room') screen = <StudyRoomPage key={usePublishedPractice} name={settings.name} apiEnabled={usePublishedPractice} canSwitchSource={catalogApiEnabled} />
+  else if (learnModule?.id === 'reading' && usePublishedPractice) screen = <ReadingPage key={location}
+    code={query.get('code') ?? query.get('lesson') ?? ''} canSwitchSource={catalogApiEnabled}
+    onComplete={() => saveProgress({ ...progress, reading: { complete: true } })} />
   else if (path === '/journal') screen = <JournalPage apiEnabled={catalogApiEnabled} session={api.data?.session} progress={progress} lettersToday={practiceToday(settings.practice).letters.length} />
   else if (learnModule) screen = <Learn key={location} module={learnModule} lesson={Boolean(learn[2])} sampleId={query.get('lesson')} saved={progress[learnModule.id]} onSave={data => {
     saveProgress({ ...progress, [learnModule.id]: progress[learnModule.id]?.complete ? progress[learnModule.id] : data })
   }} />
+  else if (extendedRoute) {
+    const [, area, kind] = extendedRoute
+    const allowed = catalogApiEnabled && (role === 'manager' || role === 'admin') && (area !== 'admin' || role === 'admin')
+    screen = allowed ? kind ? <ExtendedCatalogPage key={location} area={area} kind={kind} />
+      : <Page title="Quản lý học liệu mở rộng"><ExtendedCatalogOverview area={area} /></Page>
+      : <Status to={role === 'learner' ? '/login' : home} title="Không có quyền truy cập" description="Đăng nhập bằng tài khoản Manager hoặc Admin." />
+  }
   else if (catalogRoute) {
     const [, area, kind] = catalogRoute
     const editable = role === 'manager' || role === 'admin'
@@ -219,6 +222,7 @@ export default function AppRoutes() {
       : catalog
     screen = allowed
       ? <CatalogPage key={location} area={area} kind={kind} catalog={staffCatalog} editable={editable} permitted={permitted}
+        extension={catalogApiEnabled && !useStaffSample ? <ExtendedCatalogOverview area={area} /> : null}
         sample={useStaffSample || !catalogApiEnabled} canSwitchSource={catalogApiEnabled}
         storageError={useStaffSample ? sampleCatalogError : !catalogApiEnabled && catalogError}
         onChange={useStaffSample ? (section, _id, _action, _data, records) => saveSampleCatalog({ ...sampleCatalog, [section]: records })

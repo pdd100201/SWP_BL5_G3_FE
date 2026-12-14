@@ -21,7 +21,7 @@ export default function RecognitionPage({ apiEnabled, canSwitchSource }) {
   const [pending, setPending] = useState(false)
   const question = attempt?.questions[index]
   return <section className="recognition-page"><h1>Nhận diện</h1><p className="lede">Nhìn chữ chọn nghĩa · Nghe âm chọn chữ</p>
-    {canSwitchSource && <div className="page-tools"><LinkButton secondary to={apiEnabled ? '/recognize' : '/recognize?source=published'}>{apiEnabled ? 'Phiên mẫu' : 'Câu hỏi đã công bố'}</LinkButton></div>}
+    {canSwitchSource && <div className="page-tools"><LinkButton secondary to={apiEnabled ? '/recognize?source=sample' : '/recognize'}>{apiEnabled ? 'Phiên mẫu' : 'Câu hỏi đã công bố'}</LinkButton></div>}
     {apiEnabled && <ApiStatus error={config.error} retry={config.retry} loading={!config.data && !config.error} />}
     {notice && <p role="status">{notice}</p>}
     {!apiEnabled && !attempt && <div className="page-tools" role="group" aria-label="Nhóm từ">

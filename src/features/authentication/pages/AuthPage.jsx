@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { modules } from '../../../shared/lib/learningModules.js'
+import GoogleSignIn from '../components/GoogleSignIn.jsx'
 import './auth.css'
 
-export default function AuthPage({ register, onLogin, onRegister }) {
+export default function AuthPage({ register, onLogin, onRegister, onGoogleLogin, apiEnabled = false }) {
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
@@ -83,6 +84,7 @@ export default function AuthPage({ register, onLogin, onRegister }) {
             {notice && <p className="auth-notice" role="status">{notice}</p>}
             <button className="auth-submit" type="submit" disabled={pending}>{pending ? 'Đang xử lý…' : register ? 'Tạo tài khoản' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
           </form>
+          <GoogleSignIn apiEnabled={apiEnabled} onGoogleLogin={onGoogleLogin} />
           <p className="auth-switch">{register ? 'Đã có tài khoản?' : 'Lần đầu đến với Dami?'}{' '}<a href={register ? '#/login' : '#/register'}>{register ? 'Đăng nhập' : 'Tạo tài khoản'}</a></p>
         </section>
       </main>

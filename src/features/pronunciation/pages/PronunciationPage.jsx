@@ -30,7 +30,7 @@ export default function PronunciationPage({ apiEnabled, canSwitchSource, embedde
   }
   return <section className="pronunciation-page">
     {!embedded && <><h1>Luyện phát âm</h1><p className="lede">Lộ trình phát âm và bảng âm tiếng Hàn.</p></>}
-    {canSwitchSource && <div className="page-tools"><LinkButton secondary to={apiEnabled ? '/pronunciation' : '/pronunciation?source=published'}>{apiEnabled ? 'Lộ trình mẫu' : 'Bài đã công bố'}</LinkButton></div>}
+    {canSwitchSource && <div className="page-tools"><LinkButton secondary to={apiEnabled ? '/pronunciation?source=sample' : '/pronunciation'}>{apiEnabled ? 'Lộ trình mẫu' : 'Bài đã công bố'}</LinkButton></div>}
     <div className="pronunciation-tabs">{[['path','Lộ trình phát âm'],['chart','Bảng âm Hangul']].map(([id,label]) => <button key={id} aria-pressed={section === id} className={section === id ? 'selected' : ''} onClick={() => setSection(id)}>{label}</button>)}</div>
     {apiEnabled ? <ApiStatus error={current.error} retry={current.retry} loading={!current.data && !current.error} empty={section === 'path' ? stageItems?.length === 0 : soundItems?.length === 0} /> : <p>Dữ liệu mẫu · {completed.length}/{demoStages.length} chặng đã luyện</p>}
     {section === 'chart' ? <div className="pronunciation-chart">{soundItems?.map(sound => <Panel key={sound.code}><h2 lang="ko">{sound.hangul}</h2><p>{sound.guidance}</p>{sound.audioUrl ? <audio controls src={sound.audioUrl} /> : <button onClick={() => speak(sound)}>Nghe mẫu</button>}</Panel>)}</div>

@@ -40,6 +40,17 @@ export function useCatalogApi(enabled) {
     setReload(count => count + 1)
   }
 
+  useEffect(() => {
+    if (!enabled) return
+    const invalidate = () => {
+      setData(null)
+      setError(false)
+      setReload(count => count + 1)
+    }
+    window.addEventListener('dami:session-changed', invalidate)
+    return () => window.removeEventListener('dami:session-changed', invalidate)
+  }, [enabled])
+
   async function authenticate(email, password) {
     const current = await login(email, password)
     refresh()

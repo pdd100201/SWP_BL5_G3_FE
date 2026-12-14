@@ -20,3 +20,20 @@ export async function logout() {
     if (error.status !== 401) throw error
   }
 }
+
+export function getAuthProviders(signal) {
+  return getJson('/api/v1/auth/providers', { signal, cache: 'no-store', credentials: 'same-origin' })
+}
+
+export function getGoogleSignInChallenge(signal) {
+  return getJson('/api/v1/auth/google/challenge', { signal, cache: 'no-store', credentials: 'same-origin' })
+}
+
+export async function loginWithGoogle(credential, currentPassword) {
+  const session = await getAuthSession()
+  await accountRequest('/auth/google', session, 'POST', {
+    credential,
+    ...(currentPassword ? { currentPassword } : {}),
+  })
+  return getAuthSession()
+}

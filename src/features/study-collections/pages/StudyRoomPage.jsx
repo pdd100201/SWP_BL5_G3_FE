@@ -29,7 +29,7 @@ export default function StudyRoomPage({ name, apiEnabled, canSwitchSource }) {
     <h1>Góc học</h1>
     <div className="study-room-section-heading">
       <div><h2>Bàn học <em>của {name || 'bạn'}</em></h2><p>Chọn bài để luyện phát âm, ôn chữ hoặc đọc tiếng Hàn.</p></div>
-      {canSwitchSource && <LinkButton to={apiEnabled ? '/study-room' : '/study-room?source=published'} secondary>{apiEnabled ? 'Góc học mẫu' : 'Học liệu đã công bố'}</LinkButton>}
+      {canSwitchSource && <LinkButton to={apiEnabled ? '/study-room?source=sample' : '/study-room'} secondary>{apiEnabled ? 'Góc học mẫu' : 'Học liệu đã công bố'}</LinkButton>}
     </div>
     <nav className="study-room-nav" aria-label="Nội dung góc học">{tabs.map(([id,label]) => <button key={id} className={section === id ? 'selected' : ''} aria-pressed={section === id} onClick={() => { setSection(id); setSelected(null) }}>{label}</button>)}</nav>
     {!apiEnabled ? section === 'PRONUNCIATION' ? <PronunciationPage embedded /> : <div className="study-room-lessons">

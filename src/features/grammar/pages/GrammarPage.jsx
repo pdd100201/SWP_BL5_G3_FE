@@ -33,7 +33,7 @@ export default function GrammarPage({ apiEnabled, canSwitchSource }) {
     <h1>Ngữ pháp tiếng Hàn</h1><p className="lede">Tra cứu mẫu câu và đánh dấu chủ điểm cần ôn tập.</p>
     <div className="page-tools">
       <LinkButton secondary to="/learn/reading">Đọc hiểu</LinkButton>
-      {canSwitchSource && <LinkButton secondary to={apiEnabled ? '/grammar' : '/grammar?source=published'}>{apiEnabled ? 'Mẫu câu demo' : 'Chủ điểm đã công bố'}</LinkButton>}
+      {canSwitchSource && <LinkButton secondary to={apiEnabled ? '/grammar?source=sample' : '/grammar'}>{apiEnabled ? 'Mẫu câu demo' : 'Chủ điểm đã công bố'}</LinkButton>}
     </div>
     <div className="grammar-levels">{[1,2,3,4,5,6].map(value => <button key={value} aria-pressed={level === value} className={level === value ? 'selected' : ''} onClick={() => setLevel(value)}>TOPIK {value}</button>)}</div>
     {overview && <Panel className="grammar-overview"><h2>Sổ tay TOPIK {level}</h2><p>{overview.mastered}/{overview.total} chủ điểm đã thuộc · {overview.due} cần ôn{!apiEnabled && ' · Dữ liệu mẫu'}</p></Panel>}
