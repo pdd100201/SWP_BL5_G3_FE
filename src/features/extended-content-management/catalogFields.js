@@ -12,12 +12,28 @@ export const catalogKinds = {
 
 export const statuses = { ALL: 'Tất cả', DRAFT: 'Có bản nháp', PUBLISHED: 'Đang công bố', PUBLISHED_WITH_DRAFT: 'Công bố có bản sửa nháp' }
 
+export function youtubeVideoId(link) {
+  if (!link?.trim()) return ''
+  try {
+    const url = new URL(link)
+    const host = url.hostname.toLowerCase().replace(/^www\./, '')
+    let id = ''
+    if (host === 'youtu.be') id = url.pathname.split('/')[1]
+    else if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      if (url.pathname === '/watch') id = url.searchParams.get('v') ?? ''
+      else if (/^\/(shorts|embed|live)\//.test(url.pathname)) id = url.pathname.split('/')[2]
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : ''
+  } catch { return '' }
+}
+
 export function initialData(kind, source = {}) {
   const data = Object.fromEntries(catalogKinds[kind].fields.map(([key]) => [key, '']))
   if (kind === 'grammar') data.examples = []
   if (kind === 'pronunciation') data.soundCodes = []
   if (kind === 'reading') data.questions = []
-  if (kind === 'blog') Object.assign(data, { cover: [], sections: [], activity: null })
+  if (kind === 'blog') Object.assign(data, { cover: [], sections: [], activity: null, publishedAt: null })
+  if (kind === 'podcasts') data.publishedAt = null
   if (kind === 'tutors') Object.assign(data, { locations: [], subjects: [] })
   return structuredClone({ ...data, ...source })
 }

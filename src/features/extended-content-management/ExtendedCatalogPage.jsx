@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { LinkButton, Page, Panel } from '../../shared/ui/UI.jsx'
+import { ConfirmModal, LinkButton, Page, Panel } from '../../shared/ui/UI.jsx'
 import { useLandingLanguage, useText } from '../language-settings/index.js'
-import { catalogKinds, initialData, statuses } from './catalogFields.js'
+import { catalogKinds, initialData, statuses, youtubeVideoId } from './catalogFields.js'
 import { changeItem, errorMessage, readCatalog, readItem } from './catalogApi.js'
 import ExtendedCatalogEditor from './ExtendedCatalogEditor.jsx'
 import { catalogData, catalogFilterOptions, catalogFilterValue, catalogPresentation, sortCatalogItems } from './catalogPresentation.js'
 import './extended-content-management.css'
 
 function areaPath(area) { return area === 'admin' ? '/admin' : '/manage' }
+
+function podcastId(title) {
+  const slug = title.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 55)
+  return 'podcast-' + (slug || 'item') + '-' + crypto.randomUUID().slice(0, 8)
+}
 
 export function ExtendedCatalogOverview({ area = 'manage' }) {
   const [language] = useLandingLanguage(); const t = useText(language)
@@ -60,6 +66,8 @@ function CatalogContent({ kind, area }) {
   const [notice, setNotice] = useState('')
   const [conflict, setConflict] = useState(false)
   const [editor, setEditor] = useState(null)
+  const [closeRequested, setCloseRequested] = useState(false)
+  const [transitionRequest, setTransitionRequest] = useState(null)
   const [preview, setPreview] = useState(null)
   const [busy, setBusy] = useState(false)
   const searchInput = useRef(null)
@@ -111,12 +119,21 @@ function CatalogContent({ kind, area }) {
   function createDraft() { setError(''); setNotice(''); setConflict(false); setEditor({ id: '', isNew: true, version: catalog.version, data: initialData(kind), dirty: false }) }
   function edit(record) { perform(async () => { const detail = await readItem(kind, record.id); if (!active.current) return; setConflict(false); setEditor({ id: record.id, isNew: false, version: detail.version, data: initialData(kind, detail.item.draft ?? detail.item.published), dirty: false }) }) }
   function saveDraft() {
+    if (kind !== 'podcasts' && !/^[A-Za-z0-9_-]{1,80}$/.test(editor.id)) { setError(t('Mã học liệu chỉ được dùng chữ Latin, số, dấu gạch ngang hoặc gạch dưới.')); return }
     const validation = validateData(kind, editor.data)
     if (validation) { setError(validation); return }
-    perform(async () => { await changeItem(kind, editor.id, editor.isNew ? 'create' : 'draft', editor.version, editor.data); if (!active.current) return; setEditor(null); setConflict(false); setNotice(t('Đã lưu bản nháp. Bản công bố cũ được giữ nguyên.')); setReload(value => value + 1) })
+    const id = editor.isNew && kind === 'podcasts' ? podcastId(editor.data.title) : editor.id
+    const data = kind === 'podcasts' ? { ...editor.data, publishedAt: editor.data.publishedAt ?? null, videoId: youtubeVideoId(editor.data.url) }
+      : kind === 'blog' ? { ...editor.data, publishedAt: editor.data.publishedAt ?? null } : editor.data
+    perform(async () => { await changeItem(kind, id, editor.isNew ? 'create' : 'draft', editor.version, data); if (!active.current) return; setEditor(null); setConflict(false); setNotice(t('Đã lưu bản nháp. Bản công bố cũ được giữ nguyên.')); setReload(value => value + 1) })
   }
   function transition(record, action) {
-    if (action === 'unpublication' && !window.confirm(t('Ngừng công bố học liệu này? Nội dung sẽ rời danh mục công khai; bản nháp được giữ lại.'))) return
+    setTransitionRequest({ record, action })
+  }
+  function confirmTransition() {
+    if (!transitionRequest) return
+    const { record, action } = transitionRequest
+    setTransitionRequest(null)
     perform(async () => { await changeItem(kind, record.id, action, catalog.version); if (!active.current) return; setConflict(false); setNotice(action === 'publication' ? t('Đã công bố bản nháp.') : t('Đã ngừng công bố và giữ bản nháp.')); setReload(value => value + 1) })
   }
   async function copyLink(record) {
@@ -139,9 +156,11 @@ function CatalogContent({ kind, area }) {
     <nav className="extended-breadcrumb" aria-label={t('Đường dẫn')}><a href={'#' + base + '/content'}>← {t('Nội dung mở rộng')}</a><span aria-hidden="true">/</span><strong>{t(presentation.title)}</strong></nav>
     <div className="extended-heading"><div><h1>{t(presentation.title)} <span className="extended-count">{catalog?.total ?? '—'} {t(presentation.noun)}</span></h1><p>{t(presentation.description)}</p></div><div className="extended-heading-actions"><button type="button" className="secondary" disabled={!catalog || loading} onClick={() => exportCatalog(kind, filteredItems)}>⇩ {t('Xuất dữ liệu')}</button><button type="button" disabled={disabled} onClick={createDraft}>＋ {t('Thêm ' + presentation.action)}</button></div></div>
     {notice && <p className="extended-notice" role="status">{notice}</p>}{error && <p className="extended-error" role="alert">{error}</p>}{conflict && <button type="button" className="secondary" disabled={busy} onClick={refreshVersion}>Tải phiên bản mới, giữ nội dung đang sửa</button>}
-    {editor && <EditorModal busy={busy} onCancel={() => { if (!editor.dirty || window.confirm(t('Đóng biểu mẫu và bỏ các thay đổi chưa lưu?'))) { setEditor(null); setError(''); setConflict(false) } }}>
-      {close => <ExtendedCatalogEditor kind={kind} editor={editor} onChange={setEditor} busy={busy} onSave={saveDraft} onCancel={close} />}
+    {editor && <EditorModal busy={busy} onCancel={() => { if (editor.dirty) setCloseRequested(true); else { setEditor(null); setError(''); setConflict(false) } }}>
+      {() => <ExtendedCatalogEditor kind={kind} editor={editor} onChange={value => { setEditor(value); setError('') }} busy={busy} error={error} onSave={saveDraft} />}
     </EditorModal>}
+    <ConfirmModal open={closeRequested} title={t('Có thay đổi chưa lưu')} message={t('Đóng biểu mẫu và bỏ các thay đổi chưa lưu?')} confirmLabel={t('Bỏ thay đổi')} cancelLabel={t('Tiếp tục chỉnh sửa')} onCancel={() => setCloseRequested(false)} onConfirm={() => { setCloseRequested(false); setEditor(null); setError(''); setConflict(false) }} />
+    <ConfirmModal open={Boolean(transitionRequest)} title={t(transitionRequest?.action === 'publication' ? 'Công bố bản nháp này?' : 'Ngừng công bố học liệu này?')} message={t(transitionRequest?.action === 'publication' ? 'Học viên sẽ thấy nội dung sau khi công bố.' : 'Nội dung sẽ rời danh mục công khai; bản nháp được giữ lại.')} confirmLabel={t(transitionRequest?.action === 'publication' ? 'Công bố' : 'Ngừng công bố')} cancelLabel={t('Hủy')} onCancel={() => setTransitionRequest(null)} onConfirm={confirmTransition} />
     <div className="extended-toolbar"><label className="extended-search"><span className="sr-only">{t('Tìm')} {t(presentation.title)}</span><span aria-hidden="true">⌕</span><input ref={searchInput} type="search" maxLength={200} value={search} disabled={busy || !!editor} placeholder={t(presentation.search)} aria-keyshortcuts="/ Control+K" onChange={event => setSearch(event.target.value)} /></label><label className="sr-only" htmlFor="extended-status">{t('Trạng thái')}</label><select id="extended-status" value={query.status} disabled={busy || !!editor} onChange={event => setQuery(value => ({ ...value, status: event.target.value, page: 0 }))}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{t('Trạng thái') + ': ' + t(label)}</option>)}</select>{filterOptions.length > 0 && <><label className="sr-only" htmlFor="extended-filter">{t(presentation.filter)}</label><select id="extended-filter" value={filter} disabled={busy || !!editor} onChange={event => { setFilter(event.target.value); setQuery(value => ({ ...value, page: 0 })) }}><option value="">{t(presentation.filter)}: {t('Tất cả')}</option>{filterOptions.map(option => <option key={option}>{option}</option>)}</select></>}<div className="extended-view-toggle" role="group" aria-label={t('Kiểu hiển thị')}><button type="button" className={view === 'table' ? 'selected' : 'secondary'} aria-pressed={view === 'table'} onClick={() => setView('table')}>▤ {t('Dạng bảng')}</button><button type="button" className={view === 'grid' ? 'selected' : 'secondary'} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>▦ {t('Lưới gọn 3 cột')}</button></div></div>
     {!!activeFilters.length && <div className="extended-filter-chips" aria-label="Bộ lọc đang áp dụng">{activeFilters.map(([label, value, clear]) => <button type="button" key={label} onClick={clear}>{label}: <strong>{value}</strong> ×</button>)}</div>}
     {loading && <p role="status">Đang tải danh mục…</p>}{listError && <div className="extended-error" role="alert"><p>{listError}</p><button className="secondary" type="button" disabled={busy} onClick={() => setReload(value => value + 1)}>Thử tải lại</button></div>}
@@ -205,7 +224,7 @@ function Status({ status }) { const [language] = useLandingLanguage(); const t =
 
 function RowActions({ record, disabled, onEdit, onPreview, onTransition }) {
   const [language] = useLandingLanguage(); const t = useText(language)
-  return <div className="extended-row-actions"><button type="button" className="secondary" disabled={disabled} onClick={() => onPreview(record)}>{t('Xem')}</button><button type="button" className="secondary" disabled={disabled} onClick={() => onEdit(record)}>{t('Chỉnh sửa')}</button>{record.published && <button type="button" className="secondary" disabled={disabled} onClick={() => onTransition(record, 'unpublication')}>{t('Ngừng công bố')}</button>}</div>
+  return <div className="extended-row-actions"><button type="button" className="secondary" disabled={disabled} onClick={() => onPreview(record)}>{t('Xem')}</button><button type="button" className="secondary" disabled={disabled} onClick={() => onEdit(record)}>{t('Chỉnh sửa')}</button>{record.draft && <button type="button" disabled={disabled} onClick={() => onTransition(record, 'publication')}>{t('Công bố')}</button>}{record.published && <button type="button" className="secondary" disabled={disabled} onClick={() => onTransition(record, 'unpublication')}>{t('Ngừng công bố')}</button>}</div>
 }
 
 function PreviewDialog({ kind, record, onClose }) {

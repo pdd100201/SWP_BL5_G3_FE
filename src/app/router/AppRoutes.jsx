@@ -3,7 +3,7 @@ import { HangulPracticePage, completeHangulWriting } from '../../features/hangul
 import { LandingPage } from '../../features/home/index.jsx'
 import { HangulListPage } from '../../features/hangul/index.jsx'
 import { HangulWritingPage } from '../../features/hangul/index.jsx'
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { HomePage as Home } from '../../features/dashboard/index.jsx'
 import { Account } from '../../features/account/index.jsx'
 import { LearnerAccountPage } from '../../features/account/index.jsx'
@@ -36,6 +36,7 @@ import { practiceToday, recordLetter } from '../../features/learning-settings/in
 import { useSettings } from '../../features/learning-settings/index.js'
 import { PronunciationPage } from '../../features/pronunciation/index.jsx'
 import { JournalPage } from '../../features/journal/index.jsx'
+import RewardManagementPage from '../../features/journal/pages/RewardManagementPage.jsx'
 import { StudyRoomPage } from '../../features/study-collections/index.jsx'
 import { AchievementsPage } from '../../features/achievements/index.jsx'
 import { GameBoxPage } from '../../features/game-box/index.js'
@@ -68,6 +69,11 @@ function Status({ title, description, to = '/study' }) {
   return <Page title={title} description={description}><LinkButton to={to}>Về trang chính</LinkButton></Page>
 }
 
+function LoginRedirect() {
+  useEffect(() => { window.location.hash = '/login' }, [])
+  return null
+}
+
 export default function AppRoutes() {
   const location = useSyncExternalStore(subscribe, getLocation)
   const queryStart = location.indexOf('?')
@@ -91,6 +97,7 @@ export default function AppRoutes() {
   const catalogRoute = path.match(/^\/(manage|admin)\/catalog(?:\/(hangul|recognition|shadowing|topik))?$/)
   const extendedRoute = path.match(/^\/(manage|admin)\/content(?:\/(grammar|sounds|pronunciation|reading|library|books|podcasts|blog|tutors))?$/)
   const communityReviewRoute = path.match(/^\/(manage|admin)\/community-shadowing$/)
+  const rewardManagementRoute = path.match(/^\/(manage|admin)\/rewards$/)
   const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)
   const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
   const catalog = demoEnabled ? demoCatalog : initialCatalog
@@ -105,6 +112,15 @@ export default function AppRoutes() {
   const workModule = workspace && modules.find(module => module.id === workspace[2])
   const writing = /^\/hangul\/([A-Za-z0-9_-]+)\/writing$/.exec(path)
   const blog = /^\/blog\/([^/]+)$/.exec(path)
+  const managementPath = path === '/accounts' || path === '/workspace' || path.startsWith('/workspace/')
+    || path === '/review' || path.startsWith('/review/')
+    || path === '/manage' || path.startsWith('/manage/') || path === '/admin' || path.startsWith('/admin/')
+  if (catalogApiEnabled && managementPath) {
+    if (!api.data) return <Status title="Đang kiểm tra quyền truy cập" description={api.error ? 'Không kiểm tra được phiên đăng nhập. Vui lòng tải lại trang.' : 'Vui lòng đợi…'} to="/study" />
+    if (!api.data.session.authenticated) return <LoginRedirect />
+    if (role !== 'admin' && (role !== 'manager' || path === '/accounts' || path === '/admin' || path.startsWith('/admin/')))
+      return <Status title="Không có quyền truy cập" description="Khu quản lý chỉ dành cho tài khoản có quyền phù hợp." to={home} />
+  }
   if (path === '/hangul') return <HangulListPage demoLetters={catalogApiEnabled ? undefined : publishedItems(catalog.hangul)} />
   function startLearning(id) {
     if (!progress[id]?.complete && !progress[id]?.step) {
@@ -240,6 +256,12 @@ export default function AppRoutes() {
   else if (learnModule) screen = <Learn key={location} module={learnModule} lesson={Boolean(learn[2])} sampleId={query.get('lesson')} saved={progress[learnModule.id]} onSave={data => {
     saveProgress({ ...progress, [learnModule.id]: progress[learnModule.id]?.complete ? progress[learnModule.id] : data })
   }} />
+  else if (rewardManagementRoute) {
+    const allowed = catalogApiEnabled && (role === 'manager' || role === 'admin')
+      && (rewardManagementRoute[1] !== 'admin' || role === 'admin')
+    screen = allowed ? <RewardManagementPage session={api.data.session} />
+      : <Status title="Không có quyền truy cập" description="Đăng nhập bằng tài khoản Manager hoặc Admin." />
+  }
   else if (communityReviewRoute) {
     screen = <CommunityShadowingReviewPage area={communityReviewRoute[1]} />
   }

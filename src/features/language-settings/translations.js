@@ -96,6 +96,14 @@ const extraEnglish = {
   'Xuất dữ liệu': 'Export data', 'Đặt lại': 'Reset', 'Xem': 'View', 'tài liệu thư viện': 'library material', 'Đã sao chép liên kết/mã': 'Copied link/ID', 'Thêm tài liệu thư viện': 'Add library material', 'Tạo bản nháp': 'Create draft', 'Chỉnh sửa bản nháp': 'Edit draft', 'Bản đang công bố được giữ đến khi công bố bản nháp mới. Các trường có * là bắt buộc.': 'The published version stays live until the new draft is published. Fields marked * are required.', 'Mã học liệu': 'Content ID', '1–80 chữ Latin, chữ số, dấu gạch ngang hoặc gạch dưới. Không đổi mã sau khi tạo.': '1–80 Latin letters, numbers, hyphens, or underscores. The ID cannot be changed after creation.', 'Ví dụ': 'Examples', 'Tiếng Hàn': 'Korean', 'Bản dịch': 'Translation', 'Đang xử lý…': 'Processing…', 'Lưu bản nháp': 'Save draft', 'Đóng biểu mẫu': 'Close form', 'Có thay đổi chưa lưu': 'Unsaved changes', 'Chưa có thay đổi mới': 'No new changes',
   'Đã sao chép liên kết/mã': 'Copied link/ID', 'Tìm theo tên tài liệu, chuyên mục, mã...': 'Search material name, category, or ID...',
   'Thêm': 'Add', 'Thao tác': 'Actions', 'Trạng thái': 'Status', 'Tất cả': 'All',
+  'Mã video YouTube phải đúng 11 ký tự; nếu dùng URL playlist, hãy để trống mã video.': 'A YouTube video ID must have exactly 11 characters. Leave it blank for a playlist URL.',
+  'Đóng biểu mẫu và bỏ các thay đổi chưa lưu?': 'Close the form and discard unsaved changes?',
+  'Bỏ thay đổi': 'Discard changes', 'Tiếp tục chỉnh sửa': 'Keep editing',
+  'Liên kết podcast hoặc video': 'Podcast or video link', 'Tên kênh': 'Channel name',
+  'Dán đường link YouTube, Spotify hoặc nguồn khác. Mã video sẽ được lấy tự động khi cần.': 'Paste a YouTube, Spotify, or other link. The video ID is extracted automatically when needed.',
+  'Mã học liệu chỉ được dùng chữ Latin, số, dấu gạch ngang hoặc gạch dưới.': 'Content ID may contain only Latin letters, numbers, hyphens, or underscores.',
+  'Công bố bản nháp này?': 'Publish this draft?', 'Học viên sẽ thấy nội dung sau khi công bố.': 'Learners will see this content after publication.',
+  'Ngừng công bố học liệu này?': 'Unpublish this content?', 'Nội dung sẽ rời danh mục công khai; bản nháp được giữ lại.': 'This content will leave the public catalog; the draft will remain.',
 }
 
 export function translate(language, text) {

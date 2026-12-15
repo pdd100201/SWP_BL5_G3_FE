@@ -39,7 +39,7 @@ function ObjectRows({ title, values = [], fields, create, onChange, children }) 
   </fieldset>
 }
 
-export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, onCancel, busy }) {
+export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, busy, error }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const { data } = editor
   const update = patch => onChange({ ...editor, data: { ...data, ...patch }, dirty: true })
@@ -47,11 +47,13 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
     <h2>{t(editor.isNew ? 'Tạo bản nháp' : 'Chỉnh sửa bản nháp')}</h2>
     <p>{t('Bản đang công bố được giữ đến khi công bố bản nháp mới. Các trường có * là bắt buộc.')}</p>
     <fieldset disabled={busy} className="extended-editor-fields">
-      <label className="extended-field"><span>{t('Mã học liệu')} *</span>
-        <input value={editor.id} readOnly={!editor.isNew} required maxLength={80} pattern="[A-Za-z0-9_-]{1,80}" onChange={event => onChange({ ...editor, id: event.target.value, dirty: true })} />
+      {kind !== 'podcasts' && <label className="extended-field"><span>{t('Mã học liệu')} *</span>
+        <input value={editor.id} readOnly={!editor.isNew} required maxLength={80} onChange={event => onChange({ ...editor, id: event.target.value, dirty: true })} />
         <small>{t('1–80 chữ Latin, chữ số, dấu gạch ngang hoặc gạch dưới. Không đổi mã sau khi tạo.')}</small>
-      </label>
-      <div className="extended-field-grid">{catalogKinds[kind].fields.map(([key, label, type]) => <Field key={key} label={t(label)} type={type === 'textarea' || type === 'url' ? type : 'text'} required={type === 'required'} value={data[key]} onChange={text => update({ [key]: text })} />)}</div>
+      </label>}
+      <div className="extended-field-grid">{catalogKinds[kind].fields.filter(([key]) => kind !== 'podcasts' || key !== 'videoId').map(([key, label, type]) => kind === 'podcasts' && key === 'url'
+        ? <label className="extended-field" key={key}><span>{t('Liên kết podcast hoặc video')}</span><input type="url" placeholder="https://www.youtube.com/…" value={data.url ?? ''} onChange={event => update({ url: event.target.value })} /><small>{t('Dán đường link YouTube, Spotify hoặc nguồn khác. Mã video sẽ được lấy tự động khi cần.')}</small></label>
+        : <Field key={key} label={t(kind === 'podcasts' && key === 'channel' ? 'Tên kênh' : label)} type={type === 'textarea' || type === 'url' ? type : 'text'} required={type === 'required'} value={data[key]} onChange={text => update({ [key]: text })} />)}</div>
       {kind === 'grammar' && <ObjectRows title={t('Ví dụ')} values={data.examples} fields={[[ 'korean', t('Tiếng Hàn'), 'required' ], [ 'translation', t('Bản dịch'), 'required' ]]} create={() => ({ korean: '', translation: '' })} onChange={examples => update({ examples })} />}
       {kind === 'pronunciation' && <StringRows title="Các âm trong bài" label="Mã âm" values={data.soundCodes} onChange={soundCodes => update({ soundCodes })} />}
       {kind === 'reading' && <ObjectRows title="Câu hỏi" values={data.questions} fields={[[ 'prompt', 'Câu hỏi', 'required' ], [ 'explanation', 'Giải thích', 'textarea' ]]} create={() => ({ prompt: '', options: ['', ''], correct: 0, explanation: '' })} onChange={questions => update({ questions })}>
@@ -89,9 +91,9 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
         <StringRows title="Chuyên môn" label="Chuyên môn" values={data.subjects} onChange={subjects => update({ subjects })} />
       </>}
     </fieldset>
+    {error && <p className="extended-editor-error" role="alert">{t(error)}</p>}
     <div className="extended-actions">
       <button type="submit" disabled={busy}>{busy ? t('Đang xử lý…') : t('Lưu bản nháp')}</button>
-      <button type="button" className="secondary" disabled={busy} onClick={onCancel}>{t('Đóng biểu mẫu')}</button>
       <span>{editor.dirty ? t('Có thay đổi chưa lưu') : t('Chưa có thay đổi mới')}</span>
     </div>
   </form>

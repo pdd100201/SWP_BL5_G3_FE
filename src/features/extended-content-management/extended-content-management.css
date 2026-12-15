@@ -114,3 +114,4 @@
 .extended-editor-modal::backdrop { background: rgb(24 38 31 / 42%); backdrop-filter: blur(2px); }
 .extended-editor-modal-body { box-sizing: border-box; width: 100%; max-height: calc(100vh - 48px); overflow: auto; padding: 60px 28px 28px; }
 .extended-editor-close { position: absolute; top: 12px; right: 24px; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid #ded9cb; border-radius: 50%; background: #fffdf8; color: #274d3e; font-size: 24px; cursor: pointer; }
+.extended-editor-error { padding: 12px; border: 1px solid #dfb9ad; border-radius: 10px; color: #843c2c; background: #fff2ec; }

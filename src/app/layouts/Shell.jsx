@@ -68,7 +68,10 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
       [area + '/catalog/topik', 'Bộ đề TOPIK', '▣'],
       [area + '/content', 'Nội dung mở rộng', '▦'],
     ] },
-    { title: 'TÀI NGUYÊN', items: ['library', 'books', 'podcasts', 'blog'].map(id => [area + '/content/' + id, ...extended(id).slice(1)]) },
+    { title: 'TÀI NGUYÊN', items: [
+      ...['library', 'books', 'podcasts', 'blog'].map(id => [area + '/content/' + id, ...extended(id).slice(1)]),
+      [area + '/rewards', language === 'en' ? 'Collection management' : 'Quản lý bộ sưu tập', '▧'],
+    ] },
     { title: 'HỆ THỐNG', items: [
       [area + '/content/tutors', ...extended('tutors').slice(1)],
       ...(role === 'admin' ? [['/accounts', 'Quản lý tài khoản', '⚑']] : []),
