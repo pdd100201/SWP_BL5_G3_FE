@@ -2,10 +2,22 @@ import { Panel } from '../../../shared/ui/UI.jsx'
 import ApiStatus from '../../../shared/ui/ApiStatus.jsx'
 import { useApiData } from '../../../shared/hooks/useApiData.js'
 import './achievements.css'
+import { accountRequest } from '../../../shared/api/accountRequest.js'
+import { getAuthSession } from '../../authentication/index.js'
+import { useState } from 'react'
 export default function AchievementsPage() {
   const summary = useApiData('/api/v1/achievements/me/summary')
   const journey = useApiData('/api/v1/achievements/me/journey')
   const badges = useApiData('/api/v1/achievements/me/badges')
+  const quest = useApiData('/api/v1/achievements/me/daily-quest')
+  const [claiming, setClaiming] = useState(false)
+  const [claimMessage, setClaimMessage] = useState('')
+  async function claimQuest() {
+    setClaiming(true); setClaimMessage('')
+    try { const session = await getAuthSession(); const result = await accountRequest('/achievements/me/daily-quest/claim', session, 'POST'); setClaimMessage(`Đã nhận +${result.xp} XP`) }
+    catch (error) { setClaimMessage(error.message) }
+    finally { setClaiming(false) }
+  }
   return <section className="achievements-page">
     <h1>Hành trình</h1><p className="lede">Chuỗi ngày học · Huy hiệu · Những bước tiến nhỏ</p>
     <h2>Một chút mỗi ngày — <em>thành con đường</em></h2>
@@ -13,8 +25,9 @@ export default function AchievementsPage() {
     {summary.data && <Panel className="achievements-streak">
       <div className="achievements-day"><strong>{summary.data.streakDays}</strong><span>NGÀY</span></div>
       <div className="achievements-streak-text"><h2>Bạn đã học {summary.data.streakDays} ngày liên tục.</h2><p>Kỷ lục: {summary.data.bestStreakDays} ngày.</p></div>
-      <div className="achievements-totals"><span>{summary.data.xp} XP</span><span>{summary.data.learnedCharacters} chữ đã thuộc</span></div>
+      <div className="achievements-totals"><span>{summary.data.xp} XP</span><span>Lv.{summary.data.level ?? 1} · {summary.data.levelTitle ?? '한글 입문'}</span><span>{summary.data.learnedCharacters} chữ đã thuộc</span></div>
     </Panel>}
+    {quest.data && <Panel className="achievements-daily-quest"><div><h2>Nhiệm vụ hôm nay</h2><p>{quest.data.claimed ? 'Bạn đã nhận thưởng hôm nay.' : `Hoàn thành 3 mục tiêu để nhận +${quest.data.rewardXp} XP.`}</p></div><ul>{quest.data.goals.map(goal => <li key={goal.code} data-complete={goal.completed}>{goal.completed ? '✓' : '○'} {goal.title}<small>{goal.completed ? 'Đã xong' : 'Chưa xong'}</small></li>)}</ul><button type="button" disabled={!quest.data.completed || quest.data.claimed || claiming} onClick={claimQuest}>{claiming ? 'Đang nhận…' : quest.data.claimed ? 'Đã nhận XP hôm nay' : quest.data.completed ? 'Nhận XP hôm nay' : 'Hoàn thành mục tiêu trước'}</button>{claimMessage && <p role="status">{claimMessage}</p>}</Panel>}
     <Panel className="achievements-road"><h2>Lộ trình học</h2>
       <ApiStatus error={journey.error} retry={journey.retry} loading={!journey.data && !journey.error} empty={journey.data?.items.length === 0} />
       <ol className="achievements-stages">{journey.data?.items.map((item,index) => <li key={item.code} aria-current={item.status === 'CURRENT' ? 'step' : undefined}><span>{index + 1}</span><small>{item.title}</small></li>)}</ol>

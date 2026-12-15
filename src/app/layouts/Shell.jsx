@@ -13,13 +13,20 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
   const [logoutPending, setLogoutPending] = useState(false)
   const [language, changeLanguage] = useLandingLanguage()
   const [profile, setProfile] = useState(null)
+  const [learningSummary, setLearningSummary] = useState(null)
   const signedIn = Boolean(signOut)
   useEffect(() => {
     let active = true
-    if (!signedIn) { setProfile(null); return }
+    // XP/streak summary belongs to the learner area. Requesting it from
+    // manager/admin pages can return 403, which emits session-changed and
+    // causes the management shell to reload repeatedly.
+    if (!signedIn) { setProfile(null); setLearningSummary(null); return }
     accountRequest('/me').then(value => { if (active) setProfile(value) }).catch(() => {})
+    if (role === 'learner') {
+      accountRequest('/achievements/me/summary').then(value => { if (active) setLearningSummary(value) }).catch(() => {})
+    } else setLearningSummary(null)
     return () => { active = false }
-  }, [signedIn, path])
+  }, [signedIn, role, path])
   const name = profile?.displayName || profile?.email || ''
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => Array.from(word)[0]).join('').toUpperCase()
   const t = useText(language)
@@ -38,7 +45,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
       ['/study-room', 'Góc học', '☕'],
       ['/journal', 'Nhật ký', '▤'],
       ['/achievements', 'Hành trình', '☆'],
-      [null, 'Game Box', '⊞'],
+      ['/game-box', 'Game Box', '⊞'],
     ] },
     { title: 'TÀI NGUYÊN & CỘNG ĐỒNG', items: [
       ['/library', 'Thư viện', '▥'],
@@ -102,6 +109,10 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
           })}
         </div>)}
       </nav>
+      {role === 'learner' && signedIn && <a className="sidebar-learning-summary" href="#/achievements">
+        <span className="sidebar-summary-avatar" aria-hidden="true">{initials || '…'}</span>
+        <span className="sidebar-summary-content"><strong>{name || 'Đang tải hồ sơ…'}</strong><small>{learningSummary ? `🔥 ${learningSummary.streakDays} ngày · ✦ ${learningSummary.xp} XP` : 'Đang tải tiến độ…'}</small><small>{learningSummary ? `Lv.${learningSummary.level ?? 1} · ${learningSummary.levelTitle ?? '한글 입문'}` : 'Trình độ chưa tải'}</small></span>
+      </a>}
       {role !== 'learner' && <a className="sidebar-student-link" href="#/study" onClick={() => setSidebarOpen(false)}>⌂ &nbsp;{t('Xem trang học viên')} ↗</a>}
     </aside>
     <div className="shell-body">

@@ -13,6 +13,11 @@
 .achievements-totals { display: grid; gap: 10px; }
 .achievements-totals span { padding: 7px 10px; border: 1px solid var(--line); border-radius: 20px; color: var(--accent); font-size: .75rem; white-space: nowrap; background: #fff8; }
 .achievements-road { margin-top: 20px; }
+.achievements-daily-quest { margin-top: 20px; }
+.achievements-daily-quest ul { display: grid; gap: 6px; margin: 12px 0; padding: 0; list-style: none; }
+.achievements-daily-quest li[data-complete="true"] { color: var(--accent); font-weight: 600; }
+.achievements-daily-quest li { display: flex; justify-content: space-between; gap: 12px; }
+.achievements-daily-quest li small { color: var(--muted); font-weight: 400; }
 .achievements-road-heading { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
 .achievements-road-heading h2 { font-size: 1.15rem; font-weight: 500; }
 .achievements-stages { display: grid; grid-template-columns: repeat(10, minmax(65px, 1fr)); padding: 18px 0 8px; margin: 0; list-style: none; overflow-x: auto; }

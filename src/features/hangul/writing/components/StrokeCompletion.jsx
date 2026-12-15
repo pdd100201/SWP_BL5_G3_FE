@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 
-export default function StrokeCompletion({ letter, strokes, errors, confirmed, reducedMotion, onConfirm, onReturn, onRestart, onNext }) {
+export default function StrokeCompletion({ letter, strokes, errors, confirmed, rewardXp, rewardError, reducedMotion, onConfirm, onReturn, onRestart, onNext }) {
   const dialog = useRef(null)
   const headingId = useId()
 
@@ -17,7 +17,9 @@ export default function StrokeCompletion({ letter, strokes, errors, confirmed, r
   }
 
   return <dialog ref={dialog} className="stroke-completion" aria-labelledby={headingId} onClose={onReturn}>
-    <h2 id={headingId}>Đã viết xong!</h2>
+    <p className="stroke-completion-badge">🎉 HOÀN THÀNH LUYỆN NÉT</p>
+    <h2 id={headingId}>Xong một chữ Hangul!</h2>
+    <p className="stroke-completion-subtitle">Chữ đã được ghi nhận vào hành trình học</p>
     <div className="stroke-completion-letter" lang="ko">{letter.text}</div>
     {(letter.sound || letter.word) && <p className="stroke-completion-example">
       {letter.sound && <strong lang="ko">{letter.sound}</strong>}
@@ -28,9 +30,11 @@ export default function StrokeCompletion({ letter, strokes, errors, confirmed, r
       <div><dt>Nét hoàn thành</dt><dd>{strokes}</dd></div>
       <div><dt>Số lỗi</dt><dd>{errors}</dd></div>
     </dl>
+    {confirmed && <div className="stroke-completion-reward" aria-live="polite"><span>✦ Kinh nghiệm nhận được</span><strong>+{Number.isFinite(rewardXp) ? rewardXp : 0} XP ⭐</strong></div>}
     {onConfirm && <div className="stroke-completion-confirm" aria-live="polite">
-      {confirmed ? <span>✓ Đã xác nhận luyện viết</span> :
+      {confirmed ? <span>✓ Đã xác nhận luyện viết{Number.isFinite(rewardXp) && ` · +${rewardXp} XP`}</span> :
         <button type="button" className="secondary" onClick={onConfirm}>Xác nhận đã luyện</button>}
+      {rewardError && <span role="alert">{rewardError}</span>}
     </div>}
     <div className="hangul-actions stroke-completion-actions">
       <button type="button" className="secondary" onClick={() => dialog.current.close()}>← Quay lại</button>

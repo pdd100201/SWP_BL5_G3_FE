@@ -1,5 +1,5 @@
 import { ProgressPage as Progress } from '../../features/learning-progress/index.jsx'
-import { HangulPracticePage } from '../../features/hangul/index.jsx'
+import { HangulPracticePage, completeHangulWriting } from '../../features/hangul/index.jsx'
 import { LandingPage } from '../../features/home/index.jsx'
 import { HangulListPage } from '../../features/hangul/index.jsx'
 import { HangulWritingPage } from '../../features/hangul/index.jsx'
@@ -38,6 +38,7 @@ import { PronunciationPage } from '../../features/pronunciation/index.jsx'
 import { JournalPage } from '../../features/journal/index.jsx'
 import { StudyRoomPage } from '../../features/study-collections/index.jsx'
 import { AchievementsPage } from '../../features/achievements/index.jsx'
+import { GameBoxPage } from '../../features/game-box/index.js'
 import { ClassroomPage } from '../../features/classroom/index.jsx'
 import Shell from '../layouts/Shell.jsx'
 import { LinkButton, Page } from '../../shared/ui/UI.jsx'
@@ -117,8 +118,25 @@ export default function AppRoutes() {
     startLearning('hangul')
   }
 
-  function finishHangul() {
-    saveProgress({ ...progress, hangul: { complete: true } })
+  async function finishHangul(result) {
+    if (!result) return { xp: 0 }
+
+    // In API mode never silently mark the exercise complete when the session
+    // is not authenticated. That used to make the popup show 0 XP while the
+    // user believed the writing result had been saved.
+    if (catalogApiEnabled) {
+      if (!api.data?.session?.authenticated) {
+        throw new Error('Bạn cần đăng nhập để nhận XP và lưu tiến độ luyện viết.')
+      }
+      const reward = await completeHangulWriting(api.data.session, result)
+      saveProgress({ ...progress, hangul: { ...(progress.hangul ?? {}), complete: true, letters: { ...(progress.hangul?.letters ?? {}), [result.letter]: true } } })
+      return reward
+    }
+
+    // Demo/static mode has no server account, so local progress is retained
+    // but XP is intentionally not persisted.
+    saveProgress({ ...progress, hangul: { ...(progress.hangul ?? {}), complete: true, letters: { ...(progress.hangul?.letters ?? {}), [result.letter]: true } } })
+    return { xp: 0, demo: true }
   }
 
   function switchRole(nextRole) {
@@ -129,7 +147,7 @@ export default function AppRoutes() {
 
   if (writing) return <HangulWritingPage key={writing[1]} code={writing[1]} settings={settings} onPracticed={markLetter}
     demoLetters={catalogApiEnabled ? undefined : publishedItems(catalog.hangul)}
-    complete={progress.hangul?.complete} onComplete={finishHangul} />
+    complete={Boolean(progress.hangul?.letters?.[writing[1]])} onComplete={finishHangul} />
 
   if (path === '/') return <LandingPage session={api.data?.session} sessionLoading={catalogApiEnabled && !api.data && !api.error} home={home} />
   if (path === '/classroom' || path.startsWith('/classroom/')) {
@@ -164,6 +182,7 @@ export default function AppRoutes() {
 
   else if (path === '/progress') screen = <Progress progress={progress} />
   else if (path === '/achievements') screen = <AchievementsPage />
+  else if (path === '/game-box') screen = <GameBoxPage />
   else if (hangulPractice) {
     const letters = useHangulSamples ? publishedItems(initialCatalog.hangul) : published('hangul')
     const sourceLink = catalogApiEnabled ? (useHangulSamples
@@ -171,7 +190,7 @@ export default function AppRoutes() {
       : { to: hangulSampleLink, label: 'Thử bộ chữ mẫu' }) : undefined
     screen = letters.length
       ? <HangulPracticePage key={useHangulSamples} settings={settings} onPracticed={markLetter} letters={letters} sourceLink={sourceLink}
-        complete={progress.hangul?.complete} onComplete={finishHangul} />
+        completedLetters={progress.hangul?.letters ?? {}} onComplete={finishHangul} />
       : <Page title="Luyện viết Hangul" description="Chưa có chữ được công bố.">
         <LinkButton to={hangulSampleLink} secondary>Thử bộ chữ mẫu</LinkButton>
       </Page>

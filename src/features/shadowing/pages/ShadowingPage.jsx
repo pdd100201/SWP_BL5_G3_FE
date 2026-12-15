@@ -1,5 +1,5 @@
 import { LinkButton, Page, Panel } from '../../../shared/ui/UI.jsx'
-import { getAuthSession } from '../../authentication/api/authApi.js'
+import { getAuthSession } from '../../authentication/index.js'
 import ShadowingPlayer from '../components/ShadowingPlayer.jsx'
 import { useEffect, useState } from 'react'
 import './shadowing.css'

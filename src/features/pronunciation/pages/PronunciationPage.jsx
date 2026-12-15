@@ -52,7 +52,7 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
     try {
       const result = await accountRequest('/pronunciation/sessions/' + active.id + '/submission', active.session, 'PUT', { completedSoundCodes: active.lesson.sounds.map(sound => sound.code) })
       setActive({ ...active, ...result })
-      setNotice(t('Đã lưu phiên luyện.'))
+      setNotice(`${t('Đã lưu phiên luyện.')} +${result.xp ?? 20} XP`)
     } catch { setNotice(t('Không lưu được phiên luyện.')) }
   }
 

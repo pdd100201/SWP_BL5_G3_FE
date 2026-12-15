@@ -1,4 +1,4 @@
-.pronunciation-page { max-width: 940px; }
+.pronunciation-page { max-width: 1040px; }
 .pronunciation-study-title { margin: 24px 0 4px; font-family: var(--serif); font-size: 1.8rem; }
 .pronunciation-study-title em { color: var(--accent); font-weight: 400; }
 .pronunciation-study-copy, .pronunciation-path-copy { color: var(--muted); }

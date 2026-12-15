@@ -1,4 +1,4 @@
-.journal-page { max-width: 940px; }
+.journal-page { max-width: 1040px; }
 .journal-toolbar { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 .journal-toolbar h2 { margin: 0 0 16px; font: 600 1.5rem var(--serif); }
 .journal-toolbar em { color: var(--accent); }

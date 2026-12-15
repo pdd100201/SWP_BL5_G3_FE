@@ -11,7 +11,7 @@ const modes = [
   ['dictation', 'Nghe viết'],
 ]
 
-export default function HangulPracticePage({ settings, onPracticed, letters, complete, onComplete }) {
+export default function HangulPracticePage({ settings, onPracticed, letters, complete, completedLetters = {}, onComplete }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const nextButton = useRef(null)
   const [selected, setSelected] = useState(null)
@@ -52,7 +52,7 @@ export default function HangulPracticePage({ settings, onPracticed, letters, com
       </div>}
     </div>
     <WritingSession key={JSON.stringify([letter.id, mode, letter.text, letter.paths])} letter={letter} template={template} mode={mode}
-      settings={settings} onPracticed={onPracticed} onConfirm={onComplete} confirmed={complete}
+      settings={settings} onPracticed={onPracticed} onConfirm={onComplete} confirmed={Boolean(completedLetters[letter.text || letter.id] || complete)}
       onNext={letters.length > 1 ? nextLetter : undefined}
       catalog={showCatalog && letters.length > 1 ? <div className="hangul-catalog-picker">
         <label htmlFor="hangul-letter-search">{t('Chọn chữ khác')}</label>

@@ -1,4 +1,4 @@
-.grammar-page { max-width: 940px; }
+.grammar-page { max-width: 1040px; }
 .grammar-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
 .grammar-heading h1 { margin-bottom: 8px; }
 .grammar-heading .lede { margin-bottom: 0; }

@@ -34,6 +34,8 @@ function ReadingAttempt({ passage, onComplete, reload }) {
     }
   }
 
+  if (result) return <ReadingResult passage={passage} result={result} answers={answers} onRetry={() => { setAnswers({}); setResult(null); setNotice('') }} />
+
   return <div className="practice-grid reading-practice-grid">
     <Panel className="reading-passage-panel"><div className="reading-panel-heading"><strong>ĐOẠN VĂN ĐỌC HIỂU</strong><span>{passage.questions.length} câu hỏi</span></div><h2>{passage.title}</h2><p className="korean-text" lang="ko">{passage.korean}</p>
       <details><summary>Xem bản dịch</summary><p>{passage.translation}</p></details>
@@ -65,6 +67,22 @@ function ReadingAttempt({ passage, onComplete, reload }) {
   </div>
 }
 
+function ReadingResult({ passage, result, answers, onRetry }) {
+  const total = result.total || passage.questions.length
+  const correct = result.correct || 0
+  const percent = total ? Math.round(correct / total * 100) : 0
+  const feedback = result.feedback || []
+  const explanationFor = questionId => feedback.find(item => item.questionId === questionId)?.explanation || 'Đáp án đã được đối chiếu với nội dung bài đọc.'
+  const correctChoice = question => question.choices.find(choice => choice.id === (feedback.find(item => item.questionId === question.id)?.correctChoiceId ?? feedback.find(item => item.questionId === question.id)?.correctAnswer))
+  return <div className="reading-result">
+    <div className="reading-result-toolbar"><strong>Bài 1 · {passage.title}</strong><div><button type="button" className="secondary" onClick={onRetry}>Làm lại bài</button><button type="button" onClick={() => window.location.hash = '/learn/reading'}>Bài tiếp theo →</button></div></div>
+    <div className="reading-result-grid">
+      <Panel className="reading-result-summary"><div className="reading-result-badge">✓ Hoàn thành</div><div className="reading-score-ring"><strong>{correct}/{total}</strong><span>{percent}% Chính xác</span></div><h2>{percent === 100 ? 'Xuất sắc! Bạn đã nắm vững bài đọc' : 'Hãy xem lại phần giải thích'}</h2><p className="reading-result-placeholder">✦ Kinh nghiệm nhận được: <strong>+{result.xp ?? 25} XP</strong></p><div className="reading-result-stats"><span>⏱ Thời gian: —</span><span>▣ Từ vựng mới: —</span></div><section className="reading-translation"><h3>Bản dịch & Từ vựng trọng tâm</h3><p className="korean-text" lang="ko">{passage.korean}</p><p>{passage.translation}</p></section><div className="reading-result-actions"><LinkButton secondary to="/grammar">Ôn ngữ pháp trong bài</LinkButton><button type="button" className="secondary" disabled>Lưu từ vựng vào sổ tay</button></div></Panel>
+      <Panel className="reading-result-details"><div className="reading-details-heading"><h2>Chi tiết câu trả lời & Giải thích</h2><span>Chính xác: {correct}/{total} câu</span></div>{passage.questions.map((question, index) => { const item = feedback.find(entry => entry.questionId === question.id); const isCorrect = item?.correct ?? item?.isCorrect ?? answers[question.id] === item?.correctChoiceId; const answerId = answers[question.id]; const rightChoice = correctChoice(question); return <section className="reading-answer-detail" key={question.id}><div className="reading-answer-title"><strong>{index + 1}. {question.prompt}</strong><span className={isCorrect ? 'answer-state correct' : 'answer-state wrong'}>{isCorrect ? '✓ Đúng' : '✕ Sai'}</span></div>{question.choices.map(choice => <div className={'reading-answer-option ' + (choice.id === answerId ? (isCorrect ? 'selected-correct' : 'selected-wrong') : '') + (rightChoice?.id === choice.id ? ' expected' : '')} key={choice.id}><span className="answer-radio">{choice.id === answerId ? '●' : '○'}</span>{choice.text}{rightChoice?.id === choice.id && <span className="answer-check">✓</span>}</div>)}<div className="reading-explanation">💡 <span><strong>Giải thích:</strong> {explanationFor(question.id)}</span></div></section>})}</Panel>
+    </div>
+  </div>
+}
+
 export default function ReadingPage({ code = '', onComplete }) {
   const [language] = useLandingLanguage()
   const en = language === 'en'
@@ -92,7 +110,7 @@ export default function ReadingPage({ code = '', onComplete }) {
 
   return <Page className="reading-page" title="Đọc hiểu tiếng Hàn" description="Đọc bài đã công bố và kiểm tra câu trả lời.">
     <ApiStatus error={list.error} loading={!list.data && !list.error} retry={list.retry} empty={list.data?.items.length === 0} />
-    {list.data && <div className="reading-navigation"><LinkButton secondary to="/learn/reading">← Quay lại danh sách</LinkButton><strong>Trang {page + 1}</strong><div><button type="button" className="secondary" disabled={page === 0} onClick={() => changePage(page - 1)}>‹ Trang trước</button><button type="button" className="secondary" disabled={!list.data.hasNext} onClick={() => changePage(page + 1)}>Trang sau ›</button></div></div>}
+    {list.data && <div className="reading-navigation">{current ? <button type="button" className="secondary" onClick={() => { setSelected(''); list.retry() }}>← Quay lại danh sách</button> : <span />}<strong>Trang {page + 1}</strong><div><button type="button" className="secondary" disabled={page === 0} onClick={() => changePage(page - 1)}>‹ Trang trước</button><button type="button" className="secondary" disabled={!list.data.hasNext} onClick={() => changePage(page + 1)}>Trang sau ›</button></div></div>}
     {current && <ApiStatus error={detail.error} loading={!detail.data && !detail.error} retry={detail.retry} />}
     {detail.data && <ReadingAttempt key={detail.data.contentVersion} passage={detail.data} onComplete={onComplete} reload={detail.retry} />}
   </Page>

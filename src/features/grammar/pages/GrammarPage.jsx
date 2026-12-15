@@ -46,7 +46,7 @@ export default function GrammarPage({ apiEnabled, canSwitchSource }) {
       <details><summary>Chi tiết</summary><p>{item.explanation}</p>{item.examples?.map((example,index) => <p key={index}><span lang="ko">{example.korean}</span><br />{example.translation}</p>)}</details>
       <button disabled={mastered} onClick={async () => {
         if (!apiEnabled) { saveDemoProgress({ ...demoProgress, [item.code]: 'MASTERED' }); return }
-        try { await accountRequest('/reading/me/grammar-topics/' + encodeURIComponent(item.code) + '/state', await getCatalogSession(), 'PUT', { status: 'MASTERED' }); list.retry(); stats.retry(); setNotice('Đã đánh dấu thuộc.') }
+        try { const result = await accountRequest('/reading/me/grammar-topics/' + encodeURIComponent(item.code) + '/state', await getCatalogSession(), 'PUT', { status: 'MASTERED' }); list.retry(); stats.retry(); setNotice(`Đã đánh dấu thuộc. +${result.xp ?? 0} XP`) }
         catch { setNotice('Không lưu được trạng thái.') }
       }}>{mastered ? 'Đã thuộc' : 'Đánh dấu đã thuộc'}</button>
     </Panel> })}</div>

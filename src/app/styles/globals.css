@@ -76,6 +76,11 @@ input[type="radio"] { accent-color: var(--accent); }
 }
 .sidebar nav a:hover, .sidebar nav a[aria-current] { color: var(--accent); background: #e4eadf; }
 .sidebar nav a span { min-width: 20px; text-align: center; color: var(--accent); }
+.sidebar-learning-summary { display: flex; align-items: center; gap: 9px; margin-top: 18px; padding: 10px; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: #ffffff20; text-decoration: none; }
+.sidebar-summary-avatar { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 50%; color: white; background: var(--accent); font-weight: 700; }
+.sidebar-summary-content { display: grid; gap: 3px; min-width: 0; }
+.sidebar-summary-content strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; }
+.sidebar-summary-content small { color: var(--muted); font-size: .68rem; }
 .topbar { min-height: 68px; padding: 10px clamp(16px, 4vw, 48px); display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
 .topbar .eyebrow { margin: 0; }
 .topbar-context { margin-right: auto; color: var(--muted); font-size: .82rem; }

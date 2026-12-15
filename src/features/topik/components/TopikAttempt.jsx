@@ -30,7 +30,7 @@ export function Topik({ onStart, onComplete, test, timed, grade }) {
     try {
       if (grade) {
         const result = await grade(test.id, attempt.revision, attempt.answers)
-        setAttempt({ ...attempt, result: result.scores, correctAnswers: result.correctAnswers })
+        setAttempt({ ...attempt, result: result.scores, correctAnswers: result.correctAnswers, xp: result.xp ?? 0 })
       } else setAttempt(finishTopik(attempt, questions))
       onComplete()
     } catch (error) {
@@ -55,14 +55,7 @@ export function Topik({ onStart, onComplete, test, timed, grade }) {
     {storageError && <p role="status">Không lưu được lượt thi trong trình duyệt.</p>}
     {!attempt ? <>
       <h2>Bắt đầu làm bài</h2><p>{questions.length} câu · {timed ? test.duration + ' phút' : 'Không giới hạn thời gian'}</p><button onClick={() => { start(); onStart?.() }}>Bắt đầu</button>
-    </> : attempt.result ? <>
-      <h2>Kết quả lượt thi mẫu</h2>
-      {Object.entries(attempt.result).map(([section, score]) => <p key={section}>{section} · {score.correct}/{score.total} câu đúng</p>)}
-      <ol>{questions.map((question, index) => <li key={index}>
-        {question.section} · Bạn chọn {question.options[attempt.answers[index]] ?? 'chưa trả lời'}. Đáp án: {question.options[attempt.correctAnswers?.[index] ?? question.correct]}.
-      </li>)}</ol>
-      <button className="secondary" onClick={start}>Làm lại</button>
-    </> : <>
+    </> : attempt.result ? <TopikResult test={test} timed={timed} attempt={attempt} questions={questions} onRetry={start} /> : <>
       <h2>Bài thi đang làm</h2>
       {timed && <p>Thời gian còn lại <strong>{remaining} giây</strong></p>}
       <TopikTimeout expired={remaining === 0 && !submitError} onSubmit={submit} />
@@ -81,6 +74,21 @@ export function Topik({ onStart, onComplete, test, timed, grade }) {
       {submitError && <button type="button" className="secondary" disabled={submitting} onClick={start}>Bắt đầu lượt mới</button>}
     </>}
   </Panel>
+}
+
+function TopikResult({ test, timed, attempt, questions, onRetry }) {
+  const scores = Object.values(attempt.result)
+  const correct = scores.reduce((sum, score) => sum + score.correct, 0)
+  const total = scores.reduce((sum, score) => sum + score.total, 0)
+  const percent = total ? Math.round(correct / total * 100) : 0
+  const points = timed ? Math.round(percent) : correct
+  return <div className={'topik-result ' + (timed ? 'topik-result-exam' : 'topik-result-practice')}>
+    <div className="topik-result-breadcrumb"><button type="button" className="secondary" onClick={() => { window.location.hash = '/learn/topik' }}>← Các bộ đề</button><strong>{test.title}</strong><span>{timed ? 'Kết quả thi thật' : 'Kết quả luyện tập'}</span></div>
+    <div className="topik-result-heading"><h2>{test.title}</h2><span className="topik-result-mode">{timed ? 'Chế độ thi thật · Đã nộp bài' : 'Chế độ luyện tập · Không tính giờ'}</span></div>
+    <div className="topik-result-actions"><span>{timed ? '⏱ Chế độ: Thi thật' : 'Chế độ: Luyện tập tự do (Không giới hạn giờ)'}</span><div><button type="button" className="secondary" onClick={onRetry}>{timed ? 'Thi lại đề' : 'Luyện tập lại'}</button><button type="button" onClick={() => { window.location.hash = '/learn/topik' }}>Đề tiếp theo →</button></div></div>
+    <div className="topik-result-grid"><Panel className="topik-score-card"><h3>{timed ? 'Phiếu điểm thi thật TOPIK' : 'Tổng kết phiên luyện tập'}</h3><div className="topik-score-ring"><strong>{timed ? points : correct}/{timed ? 100 : total}</strong><span>{timed ? 'Đạt cấp ' + (percent >= 80 ? '2' : '1') + ' · TOPIK I' : percent + '% Hoàn thành'}</span></div><div className="topik-result-status">{timed ? (percent >= 80 ? 'Đạt chuẩn TOPIK I (Cấp 2)' : 'Cần ôn tập thêm') : (percent === 100 ? 'Hoàn thành luyện tập' : 'Cần xem lại đáp án')}</div><h3 className="topik-result-message">{percent === 100 ? 'Tuyệt vời! Bạn đã nắm vững bài tập này' : 'Hãy xem lại phần giải thích'}</h3><dl className="topik-score-facts">{Object.entries(attempt.result).map(([section, score]) => <div key={section}><dt>Phần {section}</dt><dd>{score.correct}/{score.total} câu đúng</dd></div>)}<div><dt>{timed ? 'Thời gian hoàn thành' : 'Thời gian tự học'}</dt><dd>{timed ? 'Đã nộp bài' : 'Tự do (Không bấm giờ)'}</dd></div>{timed && <div><dt>Tốc độ trung bình</dt><dd>— giây / câu</dd></div>}</dl><div className="topik-result-buttons"><button type="button" className="secondary" disabled>{timed ? 'Xem thống kê tiến độ' : 'Lưu ngữ pháp vào sổ tay'}</button><button type="button" onClick={onRetry}>↻ {timed ? 'Thi lại từ đầu' : 'Luyện tập lại đề này'}</button></div></Panel>
+      <Panel className="topik-detail-card"><div className="topik-detail-heading"><h3>{timed ? 'Bảng đối chiếu đáp án & Lời giải chi tiết' : 'Chi tiết bài làm & Phân tích ngữ pháp'}</h3><span>Tất cả ({questions.length})</span></div>{questions.map((question, index) => { const selected = attempt.answers[index]; const answer = attempt.correctAnswers?.[index] ?? question.correct; const isCorrect = selected === answer; return <section className="topik-answer" key={index}><div className="topik-answer-title"><strong>Câu {index + 1} · {question.section} ({question.section === 'Nghe' ? '듣기' : '읽기'})</strong><span className={isCorrect ? 'correct' : 'wrong'}>{isCorrect ? '✓ Đúng' : '✕ Sai'}</span></div>{question.korean && <p className="topik-answer-korean" lang="ko">{question.korean}</p>}<div className={'topik-choice-result ' + (isCorrect ? 'correct' : 'wrong')}>● Bạn chọn: {question.options[selected] ?? 'Chưa trả lời'}{!isCorrect && <span> · Đáp án đúng: {question.options[answer]}</span>}</div>{!isCorrect && <div className="topik-explanation">💡 <strong>Giải thích:</strong> Đáp án được đối chiếu theo nội dung và cấu trúc của câu hỏi.</div>}</section>})}</Panel></div>
+  </div>
 }
 
 function TopikTimeout({ expired, onSubmit }) {

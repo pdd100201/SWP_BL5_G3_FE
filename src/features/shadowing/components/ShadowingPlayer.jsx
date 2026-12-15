@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Panel } from '../../../shared/ui/UI.jsx'
 import { activeCueAt, formatTime } from '../lesson.js'
 import { loadYouTubePlayer } from '../youtubePlayer.js'
+import { accountRequest } from '../../../shared/api/accountRequest.js'
+import { getAuthSession } from '../../authentication/index.js'
 
 export default function ShadowingPlayer({ lesson, saved, onSave }) {
   const container = useRef(null)
@@ -13,12 +15,26 @@ export default function ShadowingPlayer({ lesson, saved, onSave }) {
   const [status, setStatus] = useState('loading')
   const [showRomanization, setShowRomanization] = useState(true)
   const [showTranslation, setShowTranslation] = useState(true)
+  const [score, setScore] = useState(75)
+  const [completion, setCompletion] = useState(null)
+  const [completing, setCompleting] = useState(false)
   const activeIndex = activeCueAt(time, lesson)
   const cue = cues[activeIndex]
   const source = 'https://www.youtube.com/watch?v=' + videoId
   const notes = cues.map(item =>
     `${formatTime(item.start)}  ${item.korean}\n${item.romanization}\n${item.meaning}`,
   ).join('\n\n')
+
+  async function completeLesson() {
+    setCompleting(true)
+    try {
+      const session = await getAuthSession()
+      const result = await accountRequest('/video/lessons/' + lesson.id + '/completion', session, 'POST', { score: Number(score) })
+      setCompletion(result)
+      onSave({ complete: true, videoId })
+    } catch (error) { setCompletion({ error: error.message }) }
+    finally { setCompleting(false) }
+  }
 
   useEffect(() => {
     let disposed = false
@@ -123,8 +139,11 @@ export default function ShadowingPlayer({ lesson, saved, onSave }) {
           </li>)}
         </ol>
         <div className="shadowing-tools">
-          {saved?.complete ? <p role="status">Đã hoàn thành bài luyện.</p>
-            : <button type="button" onClick={() => onSave({ complete: true, videoId })}>Đánh dấu đã luyện xong</button>}
+          {saved?.complete || completion?.xp !== undefined ? <p role="status">Đã hoàn thành · +{completion?.xp ?? 0} XP</p> : <>
+            <label className="shadowing-score">Điểm luyện (0–100)<input type="number" min="0" max="100" value={score} onChange={event => setScore(event.target.value)} /></label>
+            <button type="button" disabled={completing} onClick={completeLesson}>{completing ? 'Đang lưu…' : 'Đánh dấu đã luyện xong'}</button>
+          </>}
+          {completion?.error && <p role="alert">{completion.error}</p>}
         </div>
       </section>
     </div>

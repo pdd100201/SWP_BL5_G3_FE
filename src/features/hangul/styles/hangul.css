@@ -152,7 +152,10 @@
   padding: clamp(18px, 5vw, 32px);
 }
 .stroke-completion[open] { animation: hangul-completion-in 180ms ease-out both; }
-.stroke-completion h2 { color: var(--accent); font-size: clamp(1.4rem, 5vw, 1.9rem); }
+.stroke-completion { color: #f4f3e8; background: radial-gradient(circle at 50% -20%, #295b48, transparent 48%), #10251e; border: 2px solid #c5a75b; box-shadow: 0 24px 80px #07140fcc; }
+.stroke-completion h2 { color: #d7b86b; font-size: clamp(1.7rem, 5vw, 2.35rem); margin: 12px 0 4px; }
+.stroke-completion-badge { width: max-content; max-width: 100%; margin: 0 auto; padding: 8px 16px; border: 1px solid #4a9d79; border-radius: 999px; color: #8fd2b0; background: #1d5946; font-weight: 700; letter-spacing: .04em; }
+.stroke-completion-subtitle { margin: 0 0 16px; color: #c8d1c8; }
 .stroke-completion-letter {
   display: grid;
   place-items: center;
@@ -168,10 +171,15 @@
 }
 .stroke-completion-example { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; color: var(--muted); }
 .stroke-completion-stats { display: flex; justify-content: center; gap: 10px; margin: 12px 0; }
-.stroke-completion-stats > div { background: var(--sidebar-bg); padding: 8px 14px; border-radius: 10px; }
+.stroke-completion-stats > div { min-width: 92px; background: #203b32; border: 1px solid #496457; padding: 8px 14px; border-radius: 999px; }
 .stroke-completion-stats dt { font-size: .8rem; color: var(--muted); }
 .stroke-completion-stats dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
-.stroke-completion-confirm { min-height: 44px; display: grid; place-items: center; margin: 8px 0; color: var(--accent); }
+.stroke-completion-confirm { min-height: 44px; display: grid; place-items: center; margin: 8px 0; color: #9bd8b5; }
+.stroke-completion-reward { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 18px 0 10px; padding: 16px 18px; border: 1px solid #d6c88b; border-radius: 14px; color: #173d2d; background: linear-gradient(135deg, #f5f4e9, #dcefe3); }
+.stroke-completion-reward span { font-weight: 700; }
+.stroke-completion-reward strong { color: #287653; font-size: 1.35rem; white-space: nowrap; }
+.stroke-completion .stroke-completion-actions button { border-color: #496457; color: #f4f3e8; background: transparent; }
+.stroke-completion .stroke-completion-actions button:last-child { border-color: #4a9d79; background: #348b67; }
 .stroke-completion-actions { justify-content: center; margin-top: 16px; }
 @keyframes hangul-completion-in {
   from { opacity: 0; transform: translateY(8px); }
