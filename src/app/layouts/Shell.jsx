@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { accountRequest } from '../../shared/api/accountRequest.js'
-import { useLandingLanguage } from '../../features/language-settings/index.js'
+import { useLandingLanguage, useText } from '../../features/language-settings/index.js'
 import { LinkButton } from '../../shared/ui/UI.jsx'
 import { demoRoles } from '../../features/administration/index.js'
 import { learningPaths } from '../../shared/lib/learningModules.js'
@@ -22,28 +22,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
   }, [signedIn, path])
   const name = profile?.displayName || profile?.email || ''
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => Array.from(word)[0]).join('').toUpperCase()
-  const english = {
-    'Trang chính': 'Home', 'Cài đặt': 'Settings', 'LUYỆN TẬP & THI CỬ': 'PRACTICE & EXAMS',
-    'Luyện viết Hangul': 'Hangul writing', 'Nhận diện': 'Recognition', 'Đọc hiểu': 'Reading',
-    'Luyện phát âm': 'Pronunciation', 'Shadowing video': 'Video shadowing', 'Luyện thi TOPIK': 'TOPIK practice',
-    'Ngữ pháp tiếng Hàn': 'Korean grammar', 'KHÔNG GIAN & TIẾN ĐỘ': 'SPACE & PROGRESS',
-    'Góc học': 'Study room', 'Nhật ký': 'Journal', 'Hành trình': 'Achievements',
-    'TÀI NGUYÊN & CỘNG ĐỒNG': 'RESOURCES & COMMUNITY', 'Thư viện': 'Library',
-    'Kênh & Podcast': 'Channels & podcasts', 'Shadowing cộng đồng': 'Community shadowing',
-    'Gia sư & Lớp học': 'Tutors & classes', 'Chế độ lớp học': 'Classroom', 'Sách bản quyền': 'Books',
-    'Danh mục học liệu': 'Learning catalog', 'Quản lý học liệu': 'Content management',
-    'Ngân hàng chữ': 'Character bank', 'Bộ đề TOPIK': 'TOPIK tests', 'Nội dung mở rộng': 'More content',
-    'Quản lý tài khoản': 'Account management', 'Xem trang học': 'Learning space',
-    'Ngữ pháp': 'Grammar', 'Bảng âm': 'Sound chart', 'Bài phát âm': 'Pronunciation lessons',
-    'Bài đọc hiểu': 'Reading lessons', 'Sách': 'Books', 'Gia sư': 'Tutors',
-    'HỌC LIỆU': 'LEARNING CONTENT', 'TÀI NGUYÊN': 'RESOURCES', 'HỆ THỐNG': 'SYSTEM',
-    'Câu hỏi nhận diện': 'Recognition questions', 'Xem trang học viên': 'View learner screen',
-    'Hệ thống': 'System', 'Đến nội dung chính': 'Skip to main content',
-    'Đóng điều hướng': 'Close navigation', 'Điều hướng chính': 'Main navigation',
-    'Chưa triển khai': 'Coming soon', 'Sắp có': 'Coming soon',
-    'Vai trò demo': 'Demo role', 'Không đăng xuất được. Hãy thử lại.': 'Could not sign out. Please try again.',
-  }
-  const t = text => language === 'en' ? english[text] ?? text : text
+  const t = useText(language)
   const studentGroups = [
     { title: '', items: [['/study', 'Trang chính', '⌂'], ['/settings', 'Cài đặt', '⚙']] },
     { title: 'LUYỆN TẬP & THI CỬ', items: [

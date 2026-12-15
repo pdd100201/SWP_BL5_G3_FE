@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { LinkButton } from '../../../../shared/ui/UI.jsx'
+import { useLandingLanguage, useText } from '../../../language-settings/index.js'
 import WritingSession from '../components/WritingSession.jsx'
 import '../../styles/hangul.css'
 
@@ -11,14 +11,15 @@ const modes = [
   ['dictation', 'Nghe viết'],
 ]
 
-export default function HangulPracticePage({ settings, onPracticed, letters, complete, onComplete, sourceLink }) {
+export default function HangulPracticePage({ settings, onPracticed, letters, complete, onComplete }) {
+  const [language] = useLandingLanguage(); const t = useText(language)
   const nextButton = useRef(null)
   const [selected, setSelected] = useState(null)
   const [mode, setMode] = useState('guided')
   const [query, setQuery] = useState('')
   const index = Math.max(0, letters.findIndex(letter => letter.id === selected))
   const letter = letters[index]
-  if (!letter) return <p>Chưa có chữ Hangul để luyện.</p>
+  if (!letter) return <p>{t('Chưa có chữ Hangul để luyện.')}</p>
   const showCatalog = mode === 'guided' || mode === 'pronunciation'
   const matchingLetters = letters.filter(item => [item.text, item.sound, item.word, item.meaning]
     .some(value => value?.toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi'))))
@@ -36,18 +37,17 @@ export default function HangulPracticePage({ settings, onPracticed, letters, com
 
   return <section className="hangul-practice">
     <div className="hangul-page-heading">
-      <div><a className="hangul-catalog-link" href="#/hangul">← Danh mục Hangul</a><h1>Luyện viết Hangul</h1><p>Viết từng nét, theo dõi tiến độ và nghe âm mẫu.</p></div>
-      {sourceLink && <LinkButton to={sourceLink.to} secondary>{sourceLink.label}</LinkButton>}
+      <div><a className="hangul-catalog-link" href="#/hangul">← {t('Danh mục Hangul')}</a><h1>{t('Luyện viết Hangul')}</h1><p>{t('Viết từng nét, theo dõi tiến độ và nghe âm mẫu.')}</p></div>
     </div>
     <div className="hangul-toolbar">
-      <div className="hangul-current"><span>Bài {index + 1} / {letters.length}</span><strong>{showCatalog ? letter.text : mode === 'dictation' ? 'Nghe và viết' : mode === 'challenge' ? 'Thử thách' : 'Viết theo trí nhớ'}</strong></div>
-      <div className="hangul-picker" role="group" aria-label="Chế độ luyện viết">
-        {modes.map(([id, label]) => <button type="button" key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{label}</button>)}
+      <div className="hangul-current"><span>{t('Bài')} {index + 1} / {letters.length}</span><strong>{showCatalog ? letter.text : mode === 'dictation' ? t('Nghe và viết') : mode === 'challenge' ? t('Thử thách') : t('Viết theo trí nhớ')}</strong></div>
+      <div className="hangul-picker" role="group" aria-label={t('Chế độ luyện viết')}>
+        {modes.map(([id, label]) => <button type="button" key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{t(label)}</button>)}
       </div>
       {letters.length > 1 && <div className="hangul-letter-nav">
-        <button type="button" className="secondary" disabled={index === 0} onClick={() => setSelected(letters[index - 1].id)}>← Chữ trước</button>
+        <button type="button" className="secondary" disabled={index === 0} onClick={() => setSelected(letters[index - 1].id)}>← {t('Chữ trước')}</button>
         <button ref={nextButton} type="button" className="secondary" onClick={nextLetter}>
-          {index === letters.length - 1 ? 'Về chữ đầu' : 'Chữ tiếp →'}
+          {index === letters.length - 1 ? t('Về chữ đầu') : t('Chữ tiếp')} →
         </button>
       </div>}
     </div>
@@ -55,13 +55,13 @@ export default function HangulPracticePage({ settings, onPracticed, letters, com
       settings={settings} onPracticed={onPracticed} onConfirm={onComplete} confirmed={complete}
       onNext={letters.length > 1 ? nextLetter : undefined}
       catalog={showCatalog && letters.length > 1 ? <div className="hangul-catalog-picker">
-        <label htmlFor="hangul-letter-search">Chọn chữ khác</label>
-        <input id="hangul-letter-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Tìm chữ, âm hoặc nghĩa" />
+        <label htmlFor="hangul-letter-search">{t('Chọn chữ khác')}</label>
+        <input id="hangul-letter-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('Tìm chữ, âm hoặc nghĩa')} />
         <div className="hangul-catalog-results" role="group" aria-label="Danh sách chữ Hangul">
           {matchingLetters.map(item => <button key={item.id} type="button" className="hangul-catalog-item" aria-pressed={letter.id === item.id} onClick={() => setSelected(item.id)}>
             <span lang="ko">{item.text}</span><span><strong lang="ko">{item.sound || item.text}</strong><small>{item.meaning || item.word || ''}</small></span>
           </button>)}
-          {!matchingLetters.length && <p>Không tìm thấy chữ phù hợp.</p>}
+          {!matchingLetters.length && <p>{t('Không tìm thấy chữ phù hợp.')}</p>}
         </div>
       </div> : null} />
   </section>

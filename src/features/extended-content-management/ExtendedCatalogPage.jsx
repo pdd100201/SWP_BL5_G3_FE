@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { LinkButton, Page, Panel } from '../../shared/ui/UI.jsx'
+import { useLandingLanguage, useText } from '../language-settings/index.js'
 import { catalogKinds, initialData, statuses } from './catalogFields.js'
 import { changeItem, errorMessage, readCatalog, readItem } from './catalogApi.js'
 import ExtendedCatalogEditor from './ExtendedCatalogEditor.jsx'
@@ -9,18 +10,19 @@ import './extended-content-management.css'
 function areaPath(area) { return area === 'admin' ? '/admin' : '/manage' }
 
 export function ExtendedCatalogOverview({ area = 'manage' }) {
+  const [language] = useLandingLanguage(); const t = useText(language)
   const base = areaPath(area)
-  return <Page title="Quản lý nội dung mở rộng" description="Soạn bản nháp, công bố và ngừng công bố học liệu trên máy chủ.">
+  return <Page title={t('Quản lý nội dung mở rộng')} description={t('Soạn bản nháp, công bố và ngừng công bố học liệu trên máy chủ.')}>
     <div className="extended-management">
-      <nav className="extended-actions" aria-label="Danh mục gốc">
-        <LinkButton to={base + '/catalog'} secondary>Danh mục học liệu gốc</LinkButton>
+      <nav className="extended-actions" aria-label={t('Danh mục gốc')}>
+        <LinkButton to={base + '/catalog'} secondary>{t('Danh mục học liệu gốc')}</LinkButton>
         {['hangul', 'shadowing', 'topik'].map(kind => <LinkButton key={kind} to={base + '/catalog/' + kind} secondary>{kind === 'hangul' ? 'Hangul' : kind === 'shadowing' ? 'Shadowing' : 'TOPIK'}</LinkButton>)}
-        <LinkButton to={base + '/community-shadowing'} secondary>Duyệt Shadowing cộng đồng</LinkButton>
+        <LinkButton to={base + '/community-shadowing'} secondary>{t('Duyệt Shadowing cộng đồng')}</LinkButton>
       </nav>
       <div className="extended-card-grid">{Object.entries(catalogKinds).map(([kind, section]) => <Panel key={kind} className="extended-card">
-        <span className="eyebrow">NỘI DUNG MỞ RỘNG</span><h2>{section.title}</h2>
-        <p>Quản lý bản nháp và phiên bản công bố.</p>
-        <LinkButton to={base + '/content/' + kind}>Mở danh mục</LinkButton>
+        <span className="eyebrow">{t('NỘI DUNG MỞ RỘNG')}</span><h2>{t(section.title)}</h2>
+        <p>{t('Quản lý bản nháp và phiên bản công bố.')}</p>
+        <LinkButton to={base + '/content/' + kind}>{t('Mở danh mục')}</LinkButton>
       </Panel>)}</div>
     </div>
   </Page>
@@ -43,6 +45,7 @@ function validateData(kind, data) {
 }
 
 function CatalogContent({ kind, area }) {
+  const [language] = useLandingLanguage(); const t = useText(language)
   const presentation = catalogPresentation(kind)
   const [query, setQuery] = useState({ q: '', status: 'ALL', page: 0, size: 10 })
   const [search, setSearch] = useState('')
@@ -110,19 +113,19 @@ function CatalogContent({ kind, area }) {
   function saveDraft() {
     const validation = validateData(kind, editor.data)
     if (validation) { setError(validation); return }
-    perform(async () => { await changeItem(kind, editor.id, editor.isNew ? 'create' : 'draft', editor.version, editor.data); if (!active.current) return; setEditor(null); setConflict(false); setNotice('Đã lưu bản nháp. Bản công bố cũ được giữ nguyên.'); setReload(value => value + 1) })
+    perform(async () => { await changeItem(kind, editor.id, editor.isNew ? 'create' : 'draft', editor.version, editor.data); if (!active.current) return; setEditor(null); setConflict(false); setNotice(t('Đã lưu bản nháp. Bản công bố cũ được giữ nguyên.')); setReload(value => value + 1) })
   }
   function transition(record, action) {
-    if (action === 'unpublication' && !window.confirm('Ngừng công bố học liệu này? Nội dung sẽ rời danh mục công khai; bản nháp được giữ lại.')) return
-    perform(async () => { await changeItem(kind, record.id, action, catalog.version); if (!active.current) return; setConflict(false); setNotice(action === 'publication' ? 'Đã công bố bản nháp.' : 'Đã ngừng công bố và giữ bản nháp.'); setReload(value => value + 1) })
+    if (action === 'unpublication' && !window.confirm(t('Ngừng công bố học liệu này? Nội dung sẽ rời danh mục công khai; bản nháp được giữ lại.'))) return
+    perform(async () => { await changeItem(kind, record.id, action, catalog.version); if (!active.current) return; setConflict(false); setNotice(action === 'publication' ? t('Đã công bố bản nháp.') : t('Đã ngừng công bố và giữ bản nháp.')); setReload(value => value + 1) })
   }
   async function copyLink(record) {
     const data = catalogData(record)
     const value = data.url || data.path || record.id
-    try { await navigator.clipboard.writeText(value); setNotice('Đã sao chép liên kết/mã ' + record.id + '.') }
+    try { await navigator.clipboard.writeText(value); setNotice(t('Đã sao chép liên kết/mã') + ' ' + record.id + '.') }
     catch { setError('Không sao chép được liên kết. Mã học liệu: ' + record.id) }
   }
-  function refreshVersion() { perform(async () => { const latest = editor && !editor.isNew ? await readItem(kind, editor.id) : await readCatalog(kind, { size: 1 }); if (!active.current) return; if (editor) setEditor(value => ({ ...value, version: latest.version })); setConflict(false); setNotice('Đã tải phiên bản mới và giữ nội dung đang sửa.'); setReload(value => value + 1) }) }
+  function refreshVersion() { perform(async () => { const latest = editor && !editor.isNew ? await readItem(kind, editor.id) : await readCatalog(kind, { size: 1 }); if (!active.current) return; if (editor) setEditor(value => ({ ...value, version: latest.version })); setConflict(false); setNotice(t('Đã tải phiên bản mới và giữ nội dung đang sửa.')); setReload(value => value + 1) }) }
 
   const rawItems = catalog?.items ?? []
   const filterOptions = catalogFilterOptions(kind, rawItems)
@@ -133,11 +136,13 @@ function CatalogContent({ kind, area }) {
   function updateSort(column) { setSort(previous => previous.column === column ? { column, direction: previous.direction === 'asc' ? 'desc' : 'asc' } : { column, direction: 'asc' }) }
 
   return <section className="extended-management extended-catalog-page" aria-busy={busy || loading}>
-    <nav className="extended-breadcrumb" aria-label="Đường dẫn"><a href={'#' + base + '/content'}>← Nội dung mở rộng</a><span aria-hidden="true">/</span><strong>{presentation.title}</strong></nav>
-    <div className="extended-heading"><div><h1>{presentation.title} <span className="extended-count">{catalog?.total ?? '—'} {presentation.noun}</span></h1><p>{presentation.description}</p></div><div className="extended-heading-actions"><button type="button" className="secondary" disabled={!catalog || loading} onClick={() => exportCatalog(kind, filteredItems)}>⇩ Xuất dữ liệu</button><button type="button" disabled={disabled} onClick={createDraft}>＋ Thêm {presentation.action}</button></div></div>
+    <nav className="extended-breadcrumb" aria-label={t('Đường dẫn')}><a href={'#' + base + '/content'}>← {t('Nội dung mở rộng')}</a><span aria-hidden="true">/</span><strong>{t(presentation.title)}</strong></nav>
+    <div className="extended-heading"><div><h1>{t(presentation.title)} <span className="extended-count">{catalog?.total ?? '—'} {t(presentation.noun)}</span></h1><p>{t(presentation.description)}</p></div><div className="extended-heading-actions"><button type="button" className="secondary" disabled={!catalog || loading} onClick={() => exportCatalog(kind, filteredItems)}>⇩ {t('Xuất dữ liệu')}</button><button type="button" disabled={disabled} onClick={createDraft}>＋ {t('Thêm ' + presentation.action)}</button></div></div>
     {notice && <p className="extended-notice" role="status">{notice}</p>}{error && <p className="extended-error" role="alert">{error}</p>}{conflict && <button type="button" className="secondary" disabled={busy} onClick={refreshVersion}>Tải phiên bản mới, giữ nội dung đang sửa</button>}
-    {editor && <ExtendedCatalogEditor kind={kind} editor={editor} onChange={setEditor} busy={busy} onSave={saveDraft} onCancel={() => { if (!editor.dirty || window.confirm('Đóng biểu mẫu và bỏ các thay đổi chưa lưu?')) { setEditor(null); setError(''); setConflict(false) } }} />}
-    <div className="extended-toolbar"><label className="extended-search"><span className="sr-only">Tìm {presentation.title}</span><span aria-hidden="true">⌕</span><input ref={searchInput} type="search" maxLength={200} value={search} disabled={busy || !!editor} placeholder={presentation.search} aria-keyshortcuts="/ Control+K" onChange={event => setSearch(event.target.value)} /></label><label className="sr-only" htmlFor="extended-status">Trạng thái</label><select id="extended-status" value={query.status} disabled={busy || !!editor} onChange={event => setQuery(value => ({ ...value, status: event.target.value, page: 0 }))}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{'Trạng thái: ' + label}</option>)}</select>{filterOptions.length > 0 && <><label className="sr-only" htmlFor="extended-filter">{presentation.filter}</label><select id="extended-filter" value={filter} disabled={busy || !!editor} onChange={event => { setFilter(event.target.value); setQuery(value => ({ ...value, page: 0 })) }}><option value="">{presentation.filter}: Tất cả</option>{filterOptions.map(option => <option key={option}>{option}</option>)}</select></>}<button type="button" className="extended-filter-reset" disabled={busy || !!editor} onClick={() => { setSearch(''); setFilter(''); setQuery(value => ({ ...value, q: '', status: 'ALL', page: 0 })) }}>↻ Đặt lại</button><div className="extended-view-toggle" role="group" aria-label="Kiểu hiển thị"><button type="button" className={view === 'table' ? 'selected' : 'secondary'} aria-pressed={view === 'table'} onClick={() => setView('table')}>▤ Dạng bảng</button><button type="button" className={view === 'grid' ? 'selected' : 'secondary'} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>▦ Lưới gọn 3 cột</button></div></div>
+    {editor && <EditorModal busy={busy} onCancel={() => { if (!editor.dirty || window.confirm(t('Đóng biểu mẫu và bỏ các thay đổi chưa lưu?'))) { setEditor(null); setError(''); setConflict(false) } }}>
+      {close => <ExtendedCatalogEditor kind={kind} editor={editor} onChange={setEditor} busy={busy} onSave={saveDraft} onCancel={close} />}
+    </EditorModal>}
+    <div className="extended-toolbar"><label className="extended-search"><span className="sr-only">{t('Tìm')} {t(presentation.title)}</span><span aria-hidden="true">⌕</span><input ref={searchInput} type="search" maxLength={200} value={search} disabled={busy || !!editor} placeholder={t(presentation.search)} aria-keyshortcuts="/ Control+K" onChange={event => setSearch(event.target.value)} /></label><label className="sr-only" htmlFor="extended-status">{t('Trạng thái')}</label><select id="extended-status" value={query.status} disabled={busy || !!editor} onChange={event => setQuery(value => ({ ...value, status: event.target.value, page: 0 }))}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{t('Trạng thái') + ': ' + t(label)}</option>)}</select>{filterOptions.length > 0 && <><label className="sr-only" htmlFor="extended-filter">{t(presentation.filter)}</label><select id="extended-filter" value={filter} disabled={busy || !!editor} onChange={event => { setFilter(event.target.value); setQuery(value => ({ ...value, page: 0 })) }}><option value="">{t(presentation.filter)}: {t('Tất cả')}</option>{filterOptions.map(option => <option key={option}>{option}</option>)}</select></>}<div className="extended-view-toggle" role="group" aria-label={t('Kiểu hiển thị')}><button type="button" className={view === 'table' ? 'selected' : 'secondary'} aria-pressed={view === 'table'} onClick={() => setView('table')}>▤ {t('Dạng bảng')}</button><button type="button" className={view === 'grid' ? 'selected' : 'secondary'} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>▦ {t('Lưới gọn 3 cột')}</button></div></div>
     {!!activeFilters.length && <div className="extended-filter-chips" aria-label="Bộ lọc đang áp dụng">{activeFilters.map(([label, value, clear]) => <button type="button" key={label} onClick={clear}>{label}: <strong>{value}</strong> ×</button>)}</div>}
     {loading && <p role="status">Đang tải danh mục…</p>}{listError && <div className="extended-error" role="alert"><p>{listError}</p><button className="secondary" type="button" disabled={busy} onClick={() => setReload(value => value + 1)}>Thử tải lại</button></div>}
     {!loading && !listError && catalog && <>{view === 'table' ? <CatalogTable kind={kind} items={filteredItems} columns={presentation.columns} sort={sort} onSort={updateSort} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} /> : <CatalogGrid kind={kind} items={filteredItems} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} />}{!filteredItems.length && <p className="extended-empty" role="status">Không có {presentation.noun} phù hợp. Thử đổi từ khóa hoặc bộ lọc.</p>}<footer className="extended-footer"><span>Hiển thị {filteredItems.length} trên {catalog.total} {presentation.noun} · Trang {query.page + 1} / {pages}</span><div><button className="secondary" type="button" disabled={disabled || query.page === 0} onClick={() => setQuery(value => ({ ...value, page: value.page - 1 }))}>‹</button>{Array.from({ length: Math.min(pages, 5) }, (_, index) => <button className={index === query.page ? '' : 'secondary'} type="button" key={index} aria-current={index === query.page ? 'page' : undefined} disabled={disabled} onClick={() => setQuery(value => ({ ...value, page: index }))}>{index + 1}</button>)}<button className="secondary" type="button" disabled={disabled || query.page + 1 >= pages} onClick={() => setQuery(value => ({ ...value, page: value.page + 1 }))}>›</button><select aria-label="Số mục mỗi trang" value={query.size} disabled={disabled} onChange={event => setQuery(value => ({ ...value, size: Number(event.target.value), page: 0 }))}>{[10, 20, 50].map(size => <option key={size} value={size}>{size} / trang</option>)}</select></div></footer></>}
@@ -145,8 +150,31 @@ function CatalogContent({ kind, area }) {
   </section>
 }
 
+function EditorModal({ children, busy, onCancel }) {
+  const ref = useRef(null)
+  const [language] = useLandingLanguage()
+  const t = useText(language)
+  useEffect(() => {
+    const dialog = ref.current
+    const previousOverflow = document.body.style.overflow
+    dialog.showModal()
+    document.body.style.overflow = 'hidden'
+    return () => {
+      dialog.close()
+      document.body.style.overflow = previousOverflow
+    }
+  }, [])
+  const close = () => { if (!busy) onCancel() }
+  const closeOnBackdrop = event => { if (event.target === ref.current) close() }
+  return <dialog ref={ref} className="extended-editor-modal" aria-label={t('Chỉnh sửa học liệu')} onClick={closeOnBackdrop} onCancel={event => { event.preventDefault(); close() }}>
+    <button type="button" className="extended-editor-close" aria-label={t('Đóng biểu mẫu')} title={t('Đóng biểu mẫu')} disabled={busy} onClick={close}>×</button>
+    <div className="extended-editor-modal-body">{children(close)}</div>
+  </dialog>
+}
+
 function CatalogTable({ kind, items, columns, sort, onSort, disabled, onEdit, onPreview, onCopy, onTransition }) {
-  return <div className="extended-table-wrap"><table className="extended-table"><thead><tr>{columns.map(([id, label]) => <SortableHeader key={id} column={id} label={label} sort={sort} onSort={onSort} />)}<th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{items.map(record => <tr key={record.id}>{columns.map(([id]) => <td key={id}>{renderCell(kind, id, record)}</td>)}<td><Status status={record.status} /></td><td><RowActions record={record} disabled={disabled} onEdit={onEdit} onPreview={onPreview} onCopy={onCopy} onTransition={onTransition} /></td></tr>)}</tbody></table></div>
+  const [language] = useLandingLanguage(); const t = useText(language)
+  return <div className="extended-table-wrap"><table className="extended-table"><thead><tr>{columns.map(([id, label]) => <SortableHeader key={id} column={id} label={label} sort={sort} onSort={onSort} />)}<th>{t('Trạng thái')}</th><th>{t('Thao tác')}</th></tr></thead><tbody>{items.map(record => <tr key={record.id}>{columns.map(([id]) => <td key={id}>{renderCell(kind, id, record)}</td>)}<td><Status status={record.status} /></td><td><RowActions record={record} disabled={disabled} onEdit={onEdit} onPreview={onPreview} onCopy={onCopy} onTransition={onTransition} /></td></tr>)}</tbody></table></div>
 }
 
 function CatalogGrid({ kind, items, disabled, onEdit, onPreview, onCopy, onTransition }) {
@@ -154,8 +182,9 @@ function CatalogGrid({ kind, items, disabled, onEdit, onPreview, onCopy, onTrans
 }
 
 function SortableHeader({ column, label, sort, onSort }) {
+  const [language] = useLandingLanguage(); const t = useText(language)
   const active = sort.column === column
-  return <th aria-sort={active ? sort.direction === 'asc' ? 'ascending' : 'descending' : 'none'}><button type="button" className="extended-sort" onClick={() => onSort(column)} title={'Sắp xếp theo ' + label}>{label} <span aria-hidden="true">{active ? sort.direction === 'asc' ? '↑' : '↓' : '↕'}</span></button></th>
+  return <th aria-sort={active ? sort.direction === 'asc' ? 'ascending' : 'descending' : 'none'}><button type="button" className="extended-sort" onClick={() => onSort(column)} title={t('Sắp xếp theo') + ' ' + t(label)}>{t(label)} <span aria-hidden="true">{active ? sort.direction === 'asc' ? '↑' : '↓' : '↕'}</span></button></th>
 }
 
 function renderCell(kind, column, record) {
@@ -172,10 +201,11 @@ function renderCell(kind, column, record) {
   return '—'
 }
 
-function Status({ status }) { return <span className={'extended-status ' + (status === 'PUBLISHED' ? 'is-published' : '')}><span aria-hidden="true" />{statuses[status] ?? status}</span> }
+function Status({ status }) { const [language] = useLandingLanguage(); const t = useText(language); const label = status === 'PUBLISHED' ? 'Đang công bố' : status === 'DRAFT' ? 'Bản nháp' : status === 'REVISION' ? 'Có bản sửa nháp' : statuses[status] ?? status; return <span className={'extended-status ' + (status === 'PUBLISHED' ? 'is-published' : '')}><span aria-hidden="true" />{t(label)}</span> }
 
-function RowActions({ record, disabled, onEdit, onPreview, onCopy, onTransition }) {
-  return <div className="extended-row-actions"><button type="button" className="icon-button" disabled={disabled} aria-label={'Xem ' + record.id} title="Xem trước" onClick={() => onPreview(record)}>◉</button><button type="button" className="icon-button" disabled={disabled} aria-label={'Sửa ' + record.id} title="Sửa" onClick={() => onEdit(record)}>✎</button><button type="button" className="icon-button" disabled={disabled} aria-label={'Sao chép mã ' + record.id} title="Sao chép liên kết/mã" onClick={() => onCopy(record)}>↗</button>{record.published && <details><summary className="icon-button" aria-label="Thao tác khác">•••</summary><div><button type="button" disabled={disabled} onClick={() => onTransition(record, 'unpublication')}>Ngừng công bố</button></div></details>}</div>
+function RowActions({ record, disabled, onEdit, onPreview, onTransition }) {
+  const [language] = useLandingLanguage(); const t = useText(language)
+  return <div className="extended-row-actions"><button type="button" className="secondary" disabled={disabled} onClick={() => onPreview(record)}>{t('Xem')}</button><button type="button" className="secondary" disabled={disabled} onClick={() => onEdit(record)}>{t('Chỉnh sửa')}</button>{record.published && <button type="button" className="secondary" disabled={disabled} onClick={() => onTransition(record, 'unpublication')}>{t('Ngừng công bố')}</button>}</div>
 }
 
 function PreviewDialog({ kind, record, onClose }) {

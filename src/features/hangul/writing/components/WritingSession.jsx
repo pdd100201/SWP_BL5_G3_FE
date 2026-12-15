@@ -5,6 +5,7 @@ import StrokeCanvas from './StrokeCanvas.jsx'
 import StrokeCompletion from './StrokeCompletion.jsx'
 import StrokeDetails from './StrokeDetails.jsx'
 import StrokePreview from './StrokePreview.jsx'
+import { useLandingLanguage, useText } from '../../../language-settings/index.js'
 
 const challengeSeconds = 20
 const instructions = {
@@ -16,6 +17,7 @@ const instructions = {
 }
 
 export default function WritingSession({ letter, template, mode, settings, onPracticed, onConfirm, confirmed, onNext, catalog }) {
+  const [language] = useLandingLanguage(); const t = useText(language)
   const pad = useRef(null)
   const [step, setStep] = useState(0)
   const [errors, setErrors] = useState(0)
@@ -77,47 +79,47 @@ export default function WritingSession({ letter, template, mode, settings, onPra
 
   return <div className="hangul-practice-grid">
     <aside className="panel hangul-reference">
-      <h2>{reveal ? 'Chữ đang luyện' : mode === 'dictation' ? 'Âm cần viết' : 'Mẫu đã ẩn'}</h2>
+      <h2>{reveal ? t('Chữ đang luyện') : mode === 'dictation' ? t('Âm cần viết') : t('Mẫu đã ẩn')}</h2>
       {reveal && <>
         <div className="hangul-large" lang="ko">{letter.text || '—'}</div>
         {letter.word && <p><strong lang="ko">{letter.word}</strong>{letter.meaning && <> · {letter.meaning}</>}</p>}
         {settings.hints && letter.note && <p>{letter.note}</p>}
       </>}
-      {sound && (reveal || mode === 'dictation') && <Listen phrase={sound} label={mode === 'dictation' ? (started ? 'Nghe lại âm' : 'Nghe âm để bắt đầu') : 'Nghe phát âm'}
+      {sound && (reveal || mode === 'dictation') && <Listen phrase={sound} label={mode === 'dictation' ? (started ? t('Nghe lại âm') : t('Nghe âm để bắt đầu')) : t('Nghe phát âm')}
         onStart={mode === 'dictation' ? start : undefined} />}
-      {!sound && mode === 'dictation' && <p>Chữ này chưa có âm mẫu.</p>}
+      {!sound && mode === 'dictation' && <p>{t('Chữ này chưa có âm mẫu.')}</p>}
       {catalog}
     </aside>
 
-    <section ref={pad} className="panel hangul-pad" aria-label="Bài luyện" tabIndex={-1}>
-      <p className="hangul-instruction">{instructions[mode]}</p>
+    <section ref={pad} className="panel hangul-pad" aria-label={t('Bài luyện')} tabIndex={-1}>
+      <p className="hangul-instruction">{t(instructions[mode])}</p>
       {mode === 'pronunciation' ? <>
         <div className="stroke-detail-preview"><StrokePreview template={template} /></div>
         <div className="hangul-actions">
-          {sound && <Listen phrase={sound} rate={.75} label="Nghe chậm" />}
-          {letter.word && <Listen phrase={letter.word} label="Nghe từ ví dụ" />}
+          {sound && <Listen phrase={sound} rate={.75} label={t('Nghe chậm')} />}
+          {letter.word && <Listen phrase={letter.word} label={t('Nghe từ ví dụ')} />}
         </div>
       </> : total > 0 ? <>
         {mode === 'challenge' && <p className="hangul-time"><strong role="timer" aria-label="Thời gian còn lại">{remaining} giây</strong></p>}
         <StrokeCanvas key={canvasVersion} template={template} settings={settings} step={step}
           showGuide={mode === 'guided' || preview || done || timedOut}
           replayStep={replay.step} disabled={locked || replaying} onStroke={recordStroke} />
-        <p className="hangul-feedback" role="status">{replaying ? 'Đang xem thứ tự nét mẫu…' : timedOut ? 'Hết giờ. Luyện lại để thử lần nữa.' : note}</p>
+        <p className="hangul-feedback" role="status">{replaying ? t('Đang xem thứ tự nét mẫu…') : timedOut ? t('Hết giờ. Luyện lại để thử lần nữa.') : t(note)}</p>
         <div className="hangul-actions">
           {reveal && <button type="button" className="secondary" onClick={replaying ? replay.stop : replay.start}>
-            {replaying ? 'Dừng xem nét' : 'Xem nét'}
+            {replaying ? t('Dừng xem nét') : t('Xem nét')}
           </button>}
-          {preview && <button type="button" onClick={start}>{mode === 'memory' ? 'Ẩn mẫu và viết' : 'Bắt đầu thử thách'}</button>}
-          {!preview && (step > 0 || errors > 0 || started) && <button type="button" className="secondary" onClick={restart}>Luyện lại</button>}
-          {onConfirm && (done || confirmed) && <button type="button" onClick={onConfirm} disabled={confirmed}>{confirmed ? 'Đã xác nhận' : 'Xác nhận đã luyện'}</button>}
+          {preview && <button type="button" onClick={start}>{mode === 'memory' ? t('Ẩn mẫu và viết') : t('Bắt đầu thử thách')}</button>}
+          {!preview && (step > 0 || errors > 0 || started) && <button type="button" className="secondary" onClick={restart}>{t('Luyện lại')}</button>}
+          {onConfirm && (done || confirmed) && <button type="button" onClick={onConfirm} disabled={confirmed}>{confirmed ? t('Đã xác nhận') : t('Xác nhận đã luyện')}</button>}
         </div>
       </> : <p>Chữ này chưa có mẫu nét để luyện.</p>}
     </section>
 
     <aside className="hangul-help">
-      <section className="panel hangul-coach" aria-label="Hướng dẫn luyện nét"><span aria-hidden="true">🐼</span><p>{done ? 'Bạn đã hoàn thành chữ này!' : errors ? 'Chậm lại một chút và thử nét hiện tại.' : 'Cứ chậm rãi tô theo nét mờ.'}</p></section>
+      <section className="panel hangul-coach" aria-label={t('Hướng dẫn luyện nét')}><span aria-hidden="true">🐼</span><p>{done ? t('Bạn đã hoàn thành chữ này!') : errors ? t('Chậm lại một chút và thử nét hiện tại.') : t('Cứ chậm rãi tô theo nét mờ.')}</p></section>
       {mode !== 'pronunciation' && <section className="panel hangul-progress" aria-labelledby="stroke-progress-title">
-        <div className="hangul-pad-heading"><h2 id="stroke-progress-title">Tiến độ nét</h2><strong>{mode === 'dictation' && !done ? step : `${step}/${total}`}</strong></div>
+        <div className="hangul-pad-heading"><h2 id="stroke-progress-title">{t('Tiến độ nét')}</h2><strong>{mode === 'dictation' && !done ? step : `${step}/${total}`}</strong></div>
         {(mode !== 'dictation' || done) && total > 0 && <>
           <progress value={step} max={total} aria-label="Số nét hoàn thành" />
           <ol className="stroke-indicators" aria-label="Trạng thái từng nét">
@@ -129,11 +131,11 @@ export default function WritingSession({ letter, template, mode, settings, onPra
             </li>)}
           </ol>
         </>}
-        <dl className="stroke-facts"><div><dt>Lỗi</dt><dd>{errors}</dd></div><div><dt>Nét đúng liên tiếp</dt><dd>{streak}</dd></div></dl>
+        <dl className="stroke-facts"><div><dt>{t('Lỗi')}</dt><dd>{errors}</dd></div><div><dt>{t('Nét đúng liên tiếp')}</dt><dd>{streak}</dd></div></dl>
       </section>}
       {reveal && <div className="panel hangul-tip">
-        <h2>Mẹo viết</h2>
-        <p>{letter.note || 'Xem thứ tự và hình dạng của từng nét trước khi viết.'}</p>
+        <h2>{t('Mẹo viết')}</h2>
+        <p>{letter.note || t('Xem thứ tự và hình dạng của từng nét trước khi viết.')}</p>
         <StrokeDetails letter={letter} template={template} />
       </div>}
     </aside>

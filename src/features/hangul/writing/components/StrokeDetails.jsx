@@ -2,8 +2,10 @@ import { useRef, useState } from 'react'
 import Listen from '../../../../shared/ui/Listen.jsx'
 import { useStrokeReplay } from '../useStrokeReplay.js'
 import StrokePreview from './StrokePreview.jsx'
+import { useLandingLanguage, useText } from '../../../language-settings/index.js'
 
 export default function StrokeDetails({ letter, template }) {
+  const [language] = useLandingLanguage(); const t = useText(language)
   const dialog = useRef(null)
   const [selected, setSelected] = useState(null)
   const total = template.strokes.length
@@ -12,7 +14,7 @@ export default function StrokeDetails({ letter, template }) {
   const sound = letter.sound || letter.text
 
   return <>
-    <button type="button" className="secondary" onClick={() => dialog.current.showModal()}>Chi tiết nét</button>
+    <button type="button" className="secondary" onClick={() => dialog.current.showModal()}>{t('Chi tiết nét')}</button>
     <dialog ref={dialog} className="stroke-details" aria-labelledby="stroke-detail-title" onClose={() => { replay.stop(); setSelected(null) }}>
       <div className="hangul-pad-heading">
         <h2 id="stroke-detail-title">Cách viết <span lang="ko">{letter.text}</span></h2>
