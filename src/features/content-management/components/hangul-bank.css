@@ -61,13 +61,6 @@
 .hangul-bank-page .hangul-bank-row-actions button { min-height: 30px; padding: 5px 9px; font-size: .73rem; border-radius: 8px; }
 .hangul-bank-page .hangul-bank-quick { background: #2d523a; border-color: #2d523a; }
 .hangul-bank-page .hangul-bank-quick.is-revision { background: #bf7000; border-color: #bf7000; }
-.hangul-bank-menu { position: relative; margin: 0; }
-.hangul-bank-menu summary { display: grid; place-items: center; min-width: 30px; min-height: 30px; padding: 0; border-radius: 7px; color: #647068; font-weight: 700; list-style: none; cursor: pointer; }
-.hangul-bank-menu summary::-webkit-details-marker { display: none; }
-.hangul-bank-menu[open] summary, .hangul-bank-menu summary:hover { background: #f3f2ec; }
-.hangul-bank-menu > div { position: fixed; z-index: 20; padding: 5px; border: 1px solid #deddd5; border-radius: 9px; background: #fff; box-shadow: 0 9px 24px #0002; }
-.hangul-bank-page .hangul-bank-menu button { min-width: 130px; background: white; border: 0; color: #994735; }
-.hangul-bank-page .hangul-bank-menu button:hover { background: #fff1e8; }
 .hangul-bank-empty { padding: 30px; margin: 0; color: #647068; text-align: center; font-size: .86rem; }
 .hangul-bank-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 13px 17px; border-top: 1px solid #eceae2; background: #faf9f5; color: #647068; font-size: .76rem; }
 .hangul-bank-pagination strong { color: #1e2420; }
