@@ -15,3 +15,18 @@ export function Page({ category, title, description, children, className = '', b
 export function Panel({ children, className = '' }) {
   return <div className={'panel ' + className}>{children}</div>
 }
+
+export function ConfirmModal({ open, title, message, confirmLabel = 'Xác nhận', cancelLabel = 'Hủy', onConfirm, onCancel }) {
+  const dialog = useRef(null)
+  useEffect(() => {
+    if (open && !dialog.current?.open) dialog.current?.showModal()
+    else if (!open && dialog.current?.open) dialog.current.close()
+  }, [open])
+  if (!open) return null
+  return <dialog ref={dialog} className="confirm-modal" aria-labelledby="confirm-modal-title" onCancel={event => { event.preventDefault(); onCancel() }} onClick={event => { if (event.target === event.currentTarget) { const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onCancel() } }}>
+      <h2 id="confirm-modal-title">{title}</h2><p>{message}</p>
+      <div className="confirm-modal-actions"><button type="button" className="secondary" onClick={onCancel}>{cancelLabel}</button><button type="button" onClick={onConfirm}>{confirmLabel}</button></div>
+  </dialog>
+}
+import { useEffect, useRef } from 'react'
+

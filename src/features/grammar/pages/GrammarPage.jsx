@@ -14,17 +14,17 @@ export default function GrammarPage({ apiEnabled, canSwitchSource }) {
   const [category, setCategory] = useState('')
   const [status, setStatus] = useState('')
   const [notice, setNotice] = useState('')
-  const params = new URLSearchParams({ level, q: search, category, status })
+  const params = new URLSearchParams({ level, q: search, category, status: status === 'UNMASTERED' ? '' : status })
   const [demoProgress, saveDemoProgress] = useDemoSession('grammar-sample', {})
   const list = useApiData(apiEnabled ? '/api/v1/reading/grammar-topics?' + params : null)
   const stats = useApiData(apiEnabled ? '/api/v1/reading/me/grammar-summary?level=' + level : null)
   const levelTopics = grammarDemo.filter(item => item.level === level)
   const normalize = text => text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
   const items = apiEnabled ? list.data?.items : levelTopics.filter(item =>
-    (!status || demoProgress[item.code] === status)
+    (!status || (status === 'UNMASTERED' ? demoProgress[item.code] !== 'MASTERED' : demoProgress[item.code] === status))
     && normalize(item.category).includes(normalize(category))
     && normalize(item.title + ' ' + item.pattern + ' ' + item.explanation).includes(normalize(search)))
-  const visibleItems = apiEnabled && !status ? items?.filter(item => item.status !== 'MASTERED') : items
+  const visibleItems = apiEnabled && status === 'UNMASTERED' ? items?.filter(item => item.status !== 'MASTERED') : items
   const overview = apiEnabled ? stats.data : {
     total: levelTopics.length,
     mastered: levelTopics.filter(item => demoProgress[item.code] === 'MASTERED').length,
@@ -35,7 +35,7 @@ export default function GrammarPage({ apiEnabled, canSwitchSource }) {
     <div className="grammar-levels">{[1,2,3,4,5,6].map(value => <button key={value} aria-pressed={level === value} className={level === value ? 'selected' : ''} onClick={() => setLevel(value)}>TOPIK {value}</button>)}</div>
     {overview && <Panel className="grammar-overview"><h2>Sổ tay TOPIK {level}</h2><p>{overview.mastered}/{overview.total} chủ điểm đã thuộc · {overview.due} cần ôn{!apiEnabled && ' · Dữ liệu mẫu'}</p></Panel>}
     <div className="grammar-tools"><input aria-label="Tìm ngữ pháp" placeholder="Tìm mẫu câu..." value={search} maxLength={200} onChange={event => setSearch(event.target.value)} />
-      <select aria-label="Trạng thái học" value={status} onChange={event => setStatus(event.target.value)}><option value="">Tất cả</option><option value="MASTERED">Đã thuộc</option></select>
+      <select aria-label="Trạng thái học" value={status} onChange={event => setStatus(event.target.value)}><option value="">Tất cả</option><option value="MASTERED">Đã thuộc</option><option value="UNMASTERED">Chưa thuộc</option></select>
       <input aria-label="Phân loại" placeholder="Phân loại..." value={category} onChange={event => setCategory(event.target.value)} /></div>
     {apiEnabled ? <ApiStatus error={list.error} loading={!list.data && !list.error} retry={list.retry} empty={visibleItems?.length === 0} />
       : !visibleItems.length && <p>Không tìm thấy chủ điểm phù hợp.</p>}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LinkButton } from '../../../shared/ui/UI.jsx'
+import { ConfirmModal, LinkButton } from '../../../shared/ui/UI.jsx'
 import { filterHangulBank, hangulStatus, hangulStrokeMismatch, hangulType, sortHangulBank } from '../hangulBank.js'
 import CatalogEditor from './CatalogEditor.jsx'
 import { useCatalogMessages } from '../catalogMessages.js'
@@ -15,8 +15,13 @@ function EditorDialog({ value, saving, onSave, onCancel, copy }) {
     const element = dialog.current
     if (!element.open) element.showModal()
   }, [])
+  function close() {
+    if (!saving) onCancel()
+  }
   return <dialog ref={dialog} className="hangul-bank-dialog" aria-label={value ? `${copy.common.edit} ${copy.sections.hangul.item} ${value.text}` : copy.hangul.add}
+    onClick={event => { if (event.target === event.currentTarget) close() }}
     onClose={onCancel} onCancel={event => { if (saving) event.preventDefault() }}>
+    <button type="button" className="hangul-bank-dialog-close" onClick={close} disabled={saving} aria-label={copy.common.cancel} title={copy.common.cancel}>×</button>
     <CatalogEditor kind="hangul" value={value} saving={saving} onSave={onSave} onCancel={onCancel} />
   </dialog>
 }
@@ -25,21 +30,13 @@ function Status({ status, copy }) {
   return <span className={'hangul-bank-status is-' + status}><span aria-hidden="true" />{copy.common[status]}</span>
 }
 
-function RowActions({ record, status, editable, saving, onEdit, onTransition, copy }) {
-  const [menuPosition, setMenuPosition] = useState(null)
+function RowActions({ record, status, editable, saving, onEdit, onTransition, onDelete, copy }) {
   if (!editable) return null
   return <div className="hangul-bank-row-actions">
     {record.draft && <button type="button" className={'hangul-bank-quick ' + (status === 'revision' ? 'is-revision' : '')}
       disabled={saving} onClick={() => onTransition(record.id, 'publish')}>{status === 'revision' ? copy.hangul.approveRevision : copy.common.publish}</button>}
     <button type="button" className="secondary" disabled={saving} onClick={() => onEdit(record.id)}>{copy.common.edit}</button>
-    {record.published && <details className="hangul-bank-menu">
-      <summary aria-label={`${copy.hangul.more}: ${(record.draft ?? record.published).text}`} title={copy.hangul.more} onClick={event => {
-        const bounds = event.currentTarget.getBoundingClientRect()
-        setMenuPosition({ top: bounds.bottom + 42 < window.innerHeight ? bounds.bottom + 4 : bounds.top - 42,
-          left: Math.max(8, Math.min(bounds.left, window.innerWidth - 150)) })
-      }}>•••</summary>
-      <div style={menuPosition ?? undefined}><button type="button" disabled={saving} onClick={() => onTransition(record.id, 'archive')}>{copy.common.archive}</button></div>
-    </details>}
+    {record.published && <><button type="button" className="secondary" disabled={saving} onClick={() => onTransition(record.id, 'archive')}>{copy.common.archive}</button><button type="button" className="secondary hangul-bank-delete" disabled={saving} onClick={() => onDelete(record.id)}>{copy.common.archive === 'Unpublish' ? 'Delete' : 'Xóa'}</button></>}
   </div>
 }
 
@@ -54,6 +51,8 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
   const [sort, setSort] = useState({ sortBy: '', direction: 'asc' })
   const [page, setPage] = useState(0)
   const [selectedIds, setSelectedIds] = useState(() => new Set())
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const [pendingUpdate, setPendingUpdate] = useState(null)
   const searchInput = useRef(null)
   const filtered = sortHangulBank(filterHangulBank(records, { search, status, type }), sort)
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
@@ -173,7 +172,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
           <td><strong lang="ko">{data.word || '—'}</strong><small>{data.meaning || copy.common.emptyMeaning}</small></td>
           <td><StrokeCount item={data} copy={copy} /></td>
           <td><Status status={currentStatus} copy={copy} /></td>
-          <td><RowActions record={record} status={currentStatus} editable={editable} saving={saving} onEdit={onEdit} onTransition={onTransition} copy={copy} /></td>
+          <td><RowActions record={record} status={currentStatus} editable={editable} saving={saving} onEdit={onEdit} onTransition={onTransition} onDelete={setConfirmDelete} copy={copy} /></td>
         </tr>
       })}</tbody>
     </table></div>
@@ -184,13 +183,15 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
       return <article className="hangul-bank-grid-card" key={record.id}>
         <div><button type="button" className="hangul-bank-glyph" lang="ko" disabled={!editable || saving} onClick={() => onEdit(record.id)} aria-label={`${copy.common.edit} ${data.text}`}>{data.text}</button><Status status={hangulStatus(record)} copy={copy} /></div>
         <p>{typeLabel(hangulType(data.text))} · <StrokeCount item={data} copy={copy} /></p><strong lang="ko">{data.word || '—'}</strong><small>{data.meaning || copy.common.emptyMeaning}</small>
-        <RowActions record={record} status={hangulStatus(record)} editable={editable} saving={saving} onEdit={onEdit} onTransition={onTransition} copy={copy} />
+        <RowActions record={record} status={hangulStatus(record)} editable={editable} saving={saving} onEdit={onEdit} onTransition={onTransition} onDelete={setConfirmDelete} copy={copy} />
       </article>
     })}</div>
       {!filtered.length && <p className="hangul-bank-empty" role="status">{copy.hangul.noResults}</p>}
       <Pagination page={currentPage} pageCount={pageCount} total={filtered.length} onPage={setPage} copy={copy} />
     </>}
-    {editing && <EditorDialog value={selected?.draft ?? selected?.published} saving={saving} onSave={onSave} onCancel={onCancel} copy={copy} />}
+    {editing && <EditorDialog value={selected?.draft ?? selected?.published} saving={saving} onSave={data => selected ? setPendingUpdate(data) : onSave(data)} onCancel={onCancel} copy={copy} />}
+    <ConfirmModal open={Boolean(confirmDelete)} title={copy.common.archive === 'Unpublish' ? 'Confirm deletion' : 'Xác nhận xóa'} message={copy.common.archive === 'Unpublish' ? 'Delete this character?' : 'Bạn có chắc muốn xóa chữ này?'} confirmLabel={copy.common.archive === 'Unpublish' ? 'Delete' : 'Xóa'} cancelLabel={copy.common.cancel} onCancel={() => setConfirmDelete(null)} onConfirm={() => { onTransition(confirmDelete, 'delete'); setConfirmDelete(null) }} />
+    <ConfirmModal open={Boolean(pendingUpdate)} title={copy.common.archive === 'Unpublish' ? 'Confirm update' : 'Xác nhận cập nhật'} message={copy.common.archive === 'Unpublish' ? 'Update this learning material?' : 'Bạn có chắc muốn cập nhật học liệu này?'} confirmLabel={copy.common.archive === 'Unpublish' ? 'Update' : 'Cập nhật'} cancelLabel={copy.common.cancel} onCancel={() => setPendingUpdate(null)} onConfirm={() => { onSave(pendingUpdate); setPendingUpdate(null) }} />
   </section>
 }
 

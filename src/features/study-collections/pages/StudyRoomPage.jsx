@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LinkButton, Panel } from '../../../shared/ui/UI.jsx'
 import ApiStatus from '../../../shared/ui/ApiStatus.jsx'
 import { useApiData } from '../../../shared/hooks/useApiData.js'
-import { PronunciationPage } from '../../pronunciation/index.jsx'
+import { useLandingLanguage, useText } from '../../language-settings/index.js'
 import { readingSamples } from '../../reading/index.js'
+import { demoStages } from '../../pronunciation/pronunciationDemo.js'
+import { getCatalogSession, gradeCatalogTest } from '../../content-management/api/catalogApi.js'
 import './study-room.css'
 
 const tabs = [['PRONUNCIATION','Phát âm'],['TEXTBOOK','Giáo trình Hàn ngữ'],['TOPIK','Luyện TOPIK'],['READING','Đọc hiểu']]
@@ -18,29 +20,66 @@ const topik = [
 ]
 
 export default function StudyRoomPage({ name, apiEnabled, canSwitchSource }) {
+  const [language] = useLandingLanguage(); const t = useText(language)
   const [section, setSection] = useState('PRONUNCIATION')
   const [selected, setSelected] = useState(null)
+  const [filter, setFilter] = useState('')
   const collections = useApiData(apiEnabled ? '/api/v1/study-room/collections?section=' + section : null)
   const lessons = useApiData(apiEnabled && selected ? '/api/v1/study-room/collections/' + encodeURIComponent(selected.code) + '/lessons' : null)
+  const syncedTopik = useRef(false)
+  useEffect(() => {
+    if (!apiEnabled || section !== 'TOPIK' || syncedTopik.current) return
+    syncedTopik.current = true
+    const prefix = 'dami:foundation:v1:topik-api:'
+    const saved = Object.keys(sessionStorage).filter(key => key.startsWith(prefix)).flatMap(key => {
+      try {
+        const attempt = JSON.parse(sessionStorage.getItem(key))
+        const testId = key.slice(prefix.length).replace(/:(true|false)$/, '')
+        return attempt?.result && attempt.revision ? [{ testId, attempt }] : []
+      } catch { return [] }
+    })
+    if (!saved.length) return
+    getCatalogSession().then(session => Promise.allSettled(saved.map(({ testId, attempt }) =>
+      gradeCatalogTest(session, testId, { revision: attempt.revision, answers: attempt.answers })
+    ))).then(() => { collections.retry(); lessons.retry() }).catch(() => {})
+  }, [apiEnabled, section])
   const cards = section === 'TEXTBOOK' ? textbooks : section === 'TOPIK' ? topik : readingSamples.map(item =>
     [item.pattern, item.title, item.translation, '/learn/reading/practice?lesson=' + encodeURIComponent(item.id)])
+  const pronunciationCards = demoStages.map(stage => ({ ...stage, learned: 0 }))
+  const activePronunciation = selected ?? pronunciationCards[3]
 
   return <section className="study-room-page">
-    <h1>Góc học</h1>
+    <nav className="study-room-breadcrumb" aria-label={t('Đường dẫn')}><a href="#/">{t('Trang chủ')}</a><span>/</span><a href="#/achievements">{t('Không gian & Tiến độ')}</a><span>/</span><strong>{t('Góc học')}</strong></nav>
+    <h1>{t('Góc học')}</h1>
     <div className="study-room-section-heading">
-      <div><h2>Bàn học <em>của {name || 'bạn'}</em></h2><p>Chọn bài để luyện phát âm, ôn chữ hoặc đọc tiếng Hàn.</p></div>
-      {canSwitchSource && <LinkButton to={apiEnabled ? '/study-room?source=sample' : '/study-room'} secondary>{apiEnabled ? 'Góc học mẫu' : 'Học liệu đã công bố'}</LinkButton>}
+      <div><h2>{t('Bàn học')} <em>{t('của')} {name || t('bạn')}</em></h2><p>{t('Chọn bài để luyện phát âm, ôn chữ hoặc đọc tiếng Hàn.')}</p></div>
+      {canSwitchSource && <LinkButton to={apiEnabled ? '/study-room?source=sample' : '/study-room'} secondary>{apiEnabled ? t('Góc học mẫu') : t('Học liệu đã công bố')}</LinkButton>}
     </div>
-    <nav className="study-room-nav" aria-label="Nội dung góc học">{tabs.map(([id,label]) => <button key={id} className={section === id ? 'selected' : ''} aria-pressed={section === id} onClick={() => { setSection(id); setSelected(null) }}>{label}</button>)}</nav>
-    {!apiEnabled ? section === 'PRONUNCIATION' ? <PronunciationPage embedded /> : <div className="study-room-lessons">
+    <div className="study-room-nav-row"><nav className="study-room-nav" aria-label={t('Nội dung góc học')}>{tabs.map(([id,label]) => <button key={id} className={section === id ? 'selected' : ''} aria-pressed={section === id} onClick={() => { setSection(id); setSelected(null) }}>{t(label)}</button>)}</nav><label className="study-room-filter"><span aria-hidden="true">⌕</span><span>{t('Bộ lọc')}: </span><select value={filter} onChange={event => setFilter(event.target.value)}><option value="">{t('Tất cả')}</option><option value="new">{t('Chưa học')}</option></select></label></div>
+    {!apiEnabled ? section === 'PRONUNCIATION' ? <>
+      <div className="study-room-category-grid">{pronunciationCards.filter(item => !filter || item.learned === 0).map(item => <button type="button" key={item.code} className={'study-room-category' + (activePronunciation.code === item.code ? ' selected' : '')} onClick={() => setSelected(item)}><span className="study-room-category-icon" lang="ko">{item.sounds[0]?.hangul ?? '가'}</span><span><strong>{t(item.title)}</strong><small>{item.sounds.length} {t('bài học')} · {item.learned}/{item.sounds.length} {t('mục đã học')}</small></span></button>)}</div>
+      <div className="study-room-detail-heading"><div><h2>{t(activePronunciation.title)}</h2><p>{t(activePronunciation.description)}</p></div><small>{activePronunciation.sounds.length} {t('bài học')} · {activePronunciation.learned}/{activePronunciation.sounds.length} {t('mục đã học')}</small></div>
+      <div className="study-room-lesson-list">{activePronunciation.sounds.map(sound => <Panel className="study-room-wide-lesson" key={sound.code}><div><strong lang="ko">{sound.hangul} <span className="study-room-lesson-name">· {t(activePronunciation.title)}</span></strong><p>{t(sound.guidance || activePronunciation.description)}</p><small>♧ {t('Luyện nghe')} · ◷ 15 {t('phút')} · ◉ {t('Độ khó')}: {t('Cơ bản')}</small></div><div className="study-room-lesson-action"><span>{t('Tiến độ')}: 0%</span><progress value="0" max="100" /><LinkButton to="/pronunciation" secondary>{t('Bắt đầu học')} →</LinkButton></div></Panel>)}</div>
+    </> : <div className="study-room-lessons">
       {cards.map(([label, title, description, route]) => <Panel className="study-room-lesson" key={route}>
-        <small>{label}</small><h3>{title}</h3><p>{description}</p><LinkButton to={route} secondary>Mở bài →</LinkButton>
+        <small>{t(label)}</small><h3>{t(title)}</h3><p>{t(description)}</p><LinkButton to={route} secondary>{t('Mở bài')} →</LinkButton>
+      </Panel>)}
+    </div> : section === 'TEXTBOOK' ? <div className="study-room-lessons">
+      {cards.map(([label, title, description, route]) => <Panel className="study-room-lesson" key={route}>
+        <small>{t(label)}</small><h3>{t(title)}</h3><p>{t(description)}</p><LinkButton to={route} secondary>{t('Mở bài')} →</LinkButton>
       </Panel>)}
     </div> : <>
     <ApiStatus error={collections.error} retry={collections.retry} loading={!collections.data && !collections.error} empty={collections.data?.items.length === 0} />
-    <div className="study-room-lessons">{collections.data?.items.map(item => <button key={item.code} className="secondary" onClick={() => setSelected(item)}>{item.title}</button>)}</div>
+    <div className="study-room-lessons study-room-api-categories">{collections.data?.items.map(item => <button key={item.code} className="secondary" onClick={() => setSelected(item)}>{item.title}</button>)}</div>
     {selected && <><h2>{selected.title}</h2><ApiStatus error={lessons.error} retry={lessons.retry} loading={!lessons.data && !lessons.error} empty={lessons.data?.items.length === 0} />
-      <div className="study-room-lessons">{lessons.data?.items.map(item => <Panel key={item.code} className="study-room-lesson"><h3>{item.title}</h3><p>{item.learnedCount}/{item.wordCount} mục đã học</p></Panel>)}</div></>}
+      <div className="study-room-lesson-list">{lessons.data?.items.filter(item => !filter || !item.learnedCount).map(item => {
+        const route = section === 'PRONUNCIATION' ? '/pronunciation'
+          : section === 'TOPIK' ? '/learn/topik'
+            : section === 'READING' ? '/learn/reading/practice?lesson=' + encodeURIComponent(item.sourceCode || item.code)
+              : '/practise'
+        const percent = item.progressPercent ?? (item.wordCount ? Math.round(100 * item.learnedCount / item.wordCount) : 0)
+        return <Panel key={item.code} className="study-room-wide-lesson"><div><h3>{item.title}</h3><p>{item.learnedCount}/{item.wordCount} {t('mục đã học')}</p></div><div className="study-room-lesson-action"><span>{t('Tiến độ')}: {percent}%</span><progress value={percent} max="100" /><LinkButton to={route} secondary>{t('Bắt đầu học')} →</LinkButton></div></Panel>
+      })}</div></>}
     </>}
   </section>
 }

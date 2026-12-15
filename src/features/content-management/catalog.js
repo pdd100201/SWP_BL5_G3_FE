@@ -37,15 +37,16 @@ export function publishedItems(records) {
 
 export function updateCatalog(records, id, action, data) {
   const record = records.find(item => item.id === id)
-  if (!record) return action === 'draft' ? [...records, { id, draft: data }] : records
+  if (!record) return action === 'draft' ? [...records, { id, draft: data }] : action === 'publish' ? [...records, { id, published: data }] : records
 
   return records.map(item => {
     if (item !== record) return item
     if (action === 'draft') return { ...item, draft: data }
-    if (action === 'publish' && item.draft) return { id, published: item.draft }
+    if (action === 'publish' && (item.draft || data)) return { id, published: data ?? item.draft }
     if (action === 'archive' && item.published) return { id, draft: item.draft ?? item.published }
+    if (action === 'delete') return null
     return item
-  })
+  }).filter(Boolean)
 }
 
 function integer(value, min, max) {

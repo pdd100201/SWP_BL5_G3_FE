@@ -13,8 +13,16 @@ export function Topik({ onStart, onComplete, test, timed, grade }) {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const finished = useRef(false)
+  const syncedResult = useRef(null)
   const questions = attempt ? (attempt.questions ?? topikQuestions) : test.questions
   const remaining = timed && attempt ? Math.max(0, Math.ceil((attempt.deadline - now) / 1000)) : null
+
+  useEffect(() => {
+    if (!grade || !attempt?.result || !attempt.revision || syncedResult.current === attempt) return
+    syncedResult.current = attempt
+    // Earlier completed attempts only lived in local storage. Grade them again to record progress.
+    grade(test.id, attempt.revision, attempt.answers).catch(() => {})
+  }, [grade, test.id, attempt])
 
   useEffect(() => {
     if (!timed || !attempt || attempt.result) return
@@ -51,7 +59,7 @@ export function Topik({ onStart, onComplete, test, timed, grade }) {
     setAttempt({ deadline: timed ? started + test.duration * 60000 : null, answers: {}, questions: test.questions, revision: test.revision })
   }
 
-  return <Panel className="exercise">
+  return <Panel className="exercise topik-exercise">
     {storageError && <p role="status">Không lưu được lượt thi trong trình duyệt.</p>}
     {!attempt ? <>
       <h2>Bắt đầu làm bài</h2><p>{questions.length} câu · {timed ? test.duration + ' phút' : 'Không giới hạn thời gian'}</p><button onClick={() => { start(); onStart?.() }}>Bắt đầu</button>

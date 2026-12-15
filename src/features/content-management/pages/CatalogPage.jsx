@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LinkButton, Page, Panel } from '../../../shared/ui/UI.jsx'
+import { ConfirmModal, LinkButton, Page, Panel } from '../../../shared/ui/UI.jsx'
 import CatalogEditor from '../components/CatalogEditor.jsx'
 import HangulBank from '../components/HangulBank.jsx'
 import RecognitionBank from '../components/RecognitionBank.jsx'
@@ -27,14 +27,13 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
   const [statusFilter, setStatusFilter] = useState('')
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
+  const [pendingUpdate, setPendingUpdate] = useState(null)
   const [topikTab, setTopikTab] = useState('all')
   const [topikSort, setTopikSort] = useState('newest')
   const [topikPage, setTopikPage] = useState(1)
   const base = '/' + area + '/catalog'
   const sampleQuery = sample && canSwitchSource ? '?source=sample' : ''
-  const sourceToggle = canSwitchSource && <LinkButton to={base + (kind ? '/' + kind : '') + (sample ? '' : '?source=sample')} secondary>
-    {sample ? t('Học liệu máy chủ') : t('Dữ liệu quản lý mẫu')}
-  </LinkButton>
+  const sourceToggle = null
   const sections = Object.entries(catalogSections).filter(([id]) => permitted.includes(id))
   const allRecords = sections.flatMap(([id]) => catalog[id] ?? [])
 
@@ -209,7 +208,8 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
       : <p role="status">{notice}</p>}
     {editing ? <CatalogEditor key={editing} kind={kind} value={selected?.draft ?? selected?.published} saving={saving}
       onCancel={() => setEditing('')} onSave={async data => {
-        if (await apply(selected?.id ?? crypto.randomUUID(), 'draft', data)) setEditing('')
+        if (selected) { setPendingUpdate(data); return }
+        if (await apply(crypto.randomUUID(), 'publish', data)) setEditing('')
       }} /> : <>
       <div className="catalog-filters">
         <label className="catalog-search">{t('Tìm')} {copy.sections[kind].item}
@@ -243,6 +243,7 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
       </div>
       {!visible.length && <p role="status">{t('Không tìm thấy học liệu.')}</p>}
     </>}
+    <ConfirmModal open={Boolean(pendingUpdate)} title={t('Xác nhận cập nhật')} message={t('Bạn có chắc muốn cập nhật học liệu này?')} confirmLabel={t('Cập nhật')} cancelLabel={t('Hủy')} onCancel={() => setPendingUpdate(null)} onConfirm={async () => { if (await apply(selected?.id, 'publish', pendingUpdate)) { setPendingUpdate(null); setEditing('') } }} />
   </Page>
 }
 

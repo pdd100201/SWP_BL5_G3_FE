@@ -29,7 +29,7 @@ function StructuredCatalogEditor({ kind, value, onSave, onCancel, saving }) {
   const [rows, setRows] = useState(() => initialRows(kind, value))
   const [error, setError] = useState('')
   const [hangulText, setHangulText] = useState(value?.text ?? '')
-  const [hangulPaths, setHangulPaths] = useState(() => value?.paths ?? [])
+  const [hangulPaths, setHangulPaths] = useState(() => canonicalLetter(value?.text)?.paths ?? value?.paths ?? [])
 
   function field(index, name) {
     return {
