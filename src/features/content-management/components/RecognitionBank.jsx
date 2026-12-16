@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import * as XLSX from 'xlsx'
 import { ConfirmModal, Panel } from '../../../shared/ui/UI.jsx'
 import { useCatalogMessages } from '../catalogMessages.js'
 
@@ -8,7 +9,7 @@ function statusOf(record) {
   return record.draft ? (record.published ? 'revision' : 'draft') : 'published'
 }
 
-export default function RecognitionBank({ records, sourceToggle, sample, editable, saving, editing, onEdit, onAdd, onTransition, notice, search, setSearch, statusFilter, setStatusFilter }) {
+export default function RecognitionBank({ records, sourceToggle, sample, editable, saving, editing, onEdit, onAdd, onImport, onTransition, notice, search, setSearch, statusFilter, setStatusFilter }) {
   const { copy } = useCatalogMessages()
   const [page, setPage] = useState(0)
   const [pendingDelete, setPendingDelete] = useState(null)
@@ -22,9 +23,44 @@ export default function RecognitionBank({ records, sourceToggle, sample, editabl
   const pageRecords = visible.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
   function changeSearch(value) { setSearch(value); setPage(0) }
   function changeStatus(value) { setStatusFilter(value); setPage(0) }
+  function exportExcel() {
+    const rows = records.map(record => {
+      const item = record.draft ?? record.published ?? {}
+      return { title: item.title ?? '', mode: item.mode ?? 'MEANING', prompt: item.prompt ?? '', explanation: item.explanation ?? '', option1: item.options?.[0] ?? '', option2: item.options?.[1] ?? '', option3: item.options?.[2] ?? '', option4: item.options?.[3] ?? '', correct: Number(item.correct ?? 0) + 1 }
+    })
+    const sheet = XLSX.utils.json_to_sheet(rows)
+    const workbook = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(workbook, sheet, 'Cau hoi nhan dien')
+    XLSX.writeFile(workbook, 'cau-hoi-nhan-dien.xlsx')
+  }
+  function downloadTemplate() {
+    const sheet = XLSX.utils.json_to_sheet([{ title: 'Nhận diện chữ ㅏ', mode: 'MEANING', prompt: 'ㅏ', explanation: 'ㅏ phát âm là a.', option1: 'a', option2: 'o', option3: 'u', option4: 'e', correct: 1 }])
+    const workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, sheet, 'Mau cau hoi'); XLSX.writeFile(workbook, 'mau-cau-hoi-nhan-dien.xlsx')
+  }
+  async function importExcel(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !onImport) return
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' })
+      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' })
+      const normalized = rows.map((row, index) => {
+        const get = names => { const key = Object.keys(row).find(value => names.includes(value.trim().toLowerCase())); return key ? String(row[key]).trim() : '' }
+        const options = [1, 2, 3, 4, 5, 6].map(index => get([`option${index}`, `đáp án ${index}`, `đáp án${index}`, `answer${index}`])).filter(Boolean)
+        return { title: get(['title', 'tiêu đề', 'câu hỏi']), mode: get(['mode', 'kiểu']) || 'MEANING', prompt: get(['prompt', 'nội dung', 'chữ']), explanation: get(['explanation', 'giải thích']), options, correct: (Number(get(['correct', 'đáp án đúng'])) || 1) - 1, row: index + 2 }
+      }).filter(item => item.title && item.prompt && item.options.length >= 2)
+      const invalid = normalized.find(item => !['MEANING', 'LISTENING'].includes(item.mode) || !item.explanation || item.options.length > 6 || item.correct < 0 || item.correct >= item.options.length)
+      if (invalid) throw new Error(`Dòng ${invalid.row}: mode phải là MEANING/LISTENING, cần Giải thích, 2–6 lựa chọn và đáp án đúng hợp lệ.`)
+      if (!normalized.length) throw new Error('Không tìm thấy câu hỏi hợp lệ trong file Excel.')
+      await onImport(normalized)
+    } catch (error) {
+      window.alert(error.message || 'Không thể đọc file Excel.')
+    }
+  }
   return <>
     <div className="page-tools recognition-page-tools">
       {sourceToggle}
+      {editable && <><input id="recognition-import" type="file" accept=".xlsx,.xls" hidden onChange={importExcel} /><button type="button" className="secondary" disabled={saving} onClick={downloadTemplate}>↓ Tải mẫu Excel</button><button type="button" className="secondary" disabled={saving} onClick={exportExcel}>⇩ Xuất Excel</button><button type="button" className="secondary" disabled={saving} onClick={() => document.getElementById('recognition-import')?.click()}>⇧ Nhập Excel</button></>}
       {editable && !editing && <button type="button" onClick={onAdd}>+ {copy.recognition.add}</button>}
     </div>
     {notice && <p role="status">{notice}</p>}

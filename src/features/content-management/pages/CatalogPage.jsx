@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import * as XLSX from 'xlsx'
 import { ConfirmModal, LinkButton, Page, Panel } from '../../../shared/ui/UI.jsx'
 import CatalogEditor from '../components/CatalogEditor.jsx'
 import HangulBank from '../components/HangulBank.jsx'
@@ -141,17 +142,107 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
     }
   }
 
+  async function importHangul(items) {
+    if (!editable || saving) return
+    setSaving(true)
+    let completed = 0
+    let current = records
+    try {
+      for (const item of items) {
+        if (current.some(record => (record.draft ?? record.published)?.text === item.text)) continue
+        const id = crypto.randomUUID()
+        const nextRecords = updateCatalog(current, id, 'draft', item)
+        await onChange(kind, id, 'draft', item, nextRecords)
+        current = nextRecords
+        completed += 1
+      }
+      setNotice(`Đã nhập ${completed}/${items.length} chữ từ Excel.`)
+    } catch (error) {
+      setNotice(error.status === 400 ? copy.common.rejected : 'Không thể nhập dữ liệu Excel.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function importRecognition(items) {
+    if (!editable || saving) return
+    setSaving(true)
+    let completed = 0
+    let current = records
+    try {
+      for (const item of items) {
+        const id = crypto.randomUUID()
+        const nextRecords = updateCatalog(current, id, 'draft', item)
+        await onChange(kind, id, 'draft', item, nextRecords)
+        current = nextRecords
+        completed += 1
+      }
+      setNotice(`Đã nhập ${completed}/${items.length} câu hỏi từ Excel.`)
+    } catch (error) {
+      setNotice(error.status === 400 ? copy.common.rejected : 'Không thể nhập dữ liệu Excel.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function exportTopik() {
+    const rows = records.flatMap(record => {
+      const item = record.draft ?? record.published ?? {}
+      return (item.questions ?? []).map((question, index) => ({ title: item.title ?? '', level: item.level ?? 'TOPIK I', duration: item.duration ?? 10, section: question.section ?? 'Đọc', prompt: question.prompt ?? '', content: question.audio ?? question.korean ?? '', option1: question.options?.[0] ?? '', option2: question.options?.[1] ?? '', option3: question.options?.[2] ?? '', option4: question.options?.[3] ?? '', correct: Number(question.correct ?? 0) + 1, order: index + 1 }))
+    })
+    const sheet = XLSX.utils.json_to_sheet(rows)
+    const workbook = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(workbook, sheet, 'Bo de TOPIK')
+    XLSX.writeFile(workbook, 'bo-de-topik.xlsx')
+  }
+  function downloadTopikTemplate() {
+    const sheet = XLSX.utils.json_to_sheet([{ title: 'Đề luyện TOPIK I số 1', level: 'TOPIK I', duration: 20, section: 'Đọc', prompt: 'Câu hỏi mẫu?', content: '내용 mẫu', option1: 'Đáp án 1', option2: 'Đáp án 2', option3: 'Đáp án 3', option4: 'Đáp án 4', correct: 1 }])
+    const workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, sheet, 'Mau bo de'); XLSX.writeFile(workbook, 'mau-bo-de-topik.xlsx')
+  }
+
+  async function importTopik(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !editable || saving) return
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' })
+      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' })
+      const get = (row, names) => { const key = Object.keys(row).find(value => names.includes(value.trim().toLowerCase())); return key ? String(row[key]).trim() : '' }
+      const grouped = new Map()
+      rows.forEach((row, rowIndex) => {
+        const title = get(row, ['title', 'tên bộ đề', 'tên đề'])
+        const options = [1, 2, 3, 4].map(index => get(row, [`option${index}`, `lựa chọn ${index}`, `đáp án ${index}`])).filter(Boolean)
+        if (!title || !get(row, ['prompt', 'câu hỏi', 'đề bài']) || options.length < 2) return
+        const item = grouped.get(title) ?? { title, level: get(row, ['level', 'cấp độ']) || 'TOPIK I', duration: Number(get(row, ['duration', 'thời lượng'])) || 10, questions: [] }
+        const section = get(row, ['section', 'phần']) || 'Đọc'
+        const content = get(row, ['content', 'nội dung', 'tiếng hàn'])
+        if (!['Đọc', 'Nghe'].includes(section) || !content) throw new Error(`Dòng ${rowIndex + 2}: Phần phải là Đọc/Nghe và phải có Nội dung.`)
+        const correct = (Number(get(row, ['correct', 'đáp án đúng'])) || 1) - 1
+        if (correct < 0 || correct >= options.length || !Number.isInteger(correct)) throw new Error(`Dòng ${rowIndex + 2}: Đáp án đúng phải từ 1 đến ${options.length}.`)
+        item.questions.push({ section, prompt: get(row, ['prompt', 'câu hỏi', 'đề bài']), ...(section === 'Nghe' ? { audio: content } : { korean: content }), options, correct })
+        grouped.set(title, item)
+      })
+      const items = [...grouped.values()].filter(item => item.questions.length)
+      if (!items.length) throw new Error('Không tìm thấy bộ đề hợp lệ trong file Excel.')
+      let current = records
+      for (const item of items) { const id = crypto.randomUUID(); current = updateCatalog(current, id, 'draft', item); await onChange(kind, id, 'draft', item, current) }
+      setNotice(`Đã nhập ${items.length} bộ đề từ Excel.`)
+    } catch (error) {
+      setNotice(error.status === 400 ? copy.common.rejected : error.message || 'Không thể nhập dữ liệu Excel.')
+    }
+  }
+
   if (kind === 'hangul') return <HangulBank area={area} records={records} sourceToggle={sourceToggle}
     studentPath={section.student + (sample ? '?source=sample' : '')} editable={editable} saving={saving}
     editing={editing} selected={selected} onEdit={setEditing} onCancel={() => setEditing('')}
     onSave={async data => { if (await apply(selected?.id ?? crypto.randomUUID(), 'draft', data)) setEditing('') }}
-    onTransition={apply} onBulk={applyMany} storageError={storageError} notice={notice} />
+    onTransition={apply} onBulk={applyMany} onImport={importHangul} storageError={storageError} notice={notice} />
 
   if (kind === 'recognition' && !editing) return <Page className="management-page" title={recognitionMode === 'LISTENING' ? copy.editor.listeningMode : copy.editor.meaningMode}
     description={t('Soạn câu hỏi, kiểm tra đáp án rồi công bố cho học viên.')}
     breadcrumb={<ManagementBreadcrumb area={area} title={recognitionMode === 'LISTENING' ? copy.editor.listeningMode : copy.editor.meaningMode} copy={copy} />}>
     <RecognitionBank records={sectionRecords} sourceToggle={sourceToggle} sample={sample}
-      editable={editable} saving={saving} editing={editing} onEdit={setEditing} onAdd={() => setEditing('new')}
+      editable={editable} saving={saving} editing={editing} onEdit={setEditing} onAdd={() => setEditing('new')} onImport={importRecognition}
       onTransition={apply} notice={notice} search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} />
   </Page>
 
@@ -183,7 +274,7 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
     description={t('Lưu bản nháp, kiểm tra nội dung rồi công bố.')}
     breadcrumb={<ManagementBreadcrumb area={area} title={copy.sections[kind].title} copy={copy} />}>
     {storageError ? <p role="alert">{t('Trình duyệt không cho lưu phiên. Thay đổi hiện chỉ có trong ứng dụng đang mở.')}</p> : <p role="status">{notice}</p>}
-    <div className="topik-page-heading"><div /><button type="button" onClick={() => setEditing('new')}>{copy.common.addVerb} {copy.sections[kind].item}</button></div>
+      <div className="topik-page-heading"><div /><div className="catalog-actions"><input id="topik-import" type="file" accept=".xlsx,.xls" hidden onChange={importTopik} /><button type="button" className="secondary" disabled={saving} onClick={downloadTopikTemplate}>↓ Tải mẫu Excel</button><button type="button" className="secondary" disabled={saving} onClick={exportTopik}>⇩ Xuất Excel</button><button type="button" className="secondary" disabled={saving} onClick={() => document.getElementById('topik-import')?.click()}>⇧ Nhập Excel</button><button type="button" onClick={() => setEditing('new')}>{copy.common.addVerb} {copy.sections[kind].item}</button></div></div>
     <div className="topik-overview">
       <Panel><span>{t('Tổng số bộ đề')}</span><strong>{records.length}</strong><small>{t('Đang quản lý')}</small></Panel>
       <Panel><span>{t('Đã công bố')}</span><strong>{topikPublished.length}</strong><small>{records.length ? Math.round(topikPublished.length / records.length * 100) : 0}%</small></Panel>

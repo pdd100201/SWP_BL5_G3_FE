@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import * as XLSX from 'xlsx'
 import { ConfirmModal, LinkButton } from '../../../shared/ui/UI.jsx'
 import { filterHangulBank, hangulStatus, hangulStrokeMismatch, hangulType, sortHangulBank } from '../hangulBank.js'
 import CatalogEditor from './CatalogEditor.jsx'
+import { practiceLetters } from '../../hangul/index.js'
 import { useCatalogMessages } from '../catalogMessages.js'
 import './hangul-bank.css'
 
@@ -41,7 +43,7 @@ function RowActions({ record, status, editable, saving, onEdit, onTransition, on
 }
 
 export default function HangulBank({ area, records, sourceToggle, studentPath, editable, saving, editing, selected,
-  onEdit, onSave, onCancel, onTransition, onBulk, storageError, notice }) {
+  onEdit, onSave, onTransition, onBulk, onImport, onCancel, storageError, notice }) {
   const { copy } = useCatalogMessages()
   const typeLabel = value => ({ 'Nguyên âm cơ bản': copy.hangul.vowel, 'Phụ âm đơn': copy.hangul.consonant, 'Nguyên âm ghép': copy.hangul.combinedVowel, 'Chữ Hangul': copy.hangul.other })[value] ?? value
   const [search, setSearch] = useState('')
@@ -54,6 +56,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [pendingUpdate, setPendingUpdate] = useState(null)
   const searchInput = useRef(null)
+  const importInput = useRef(null)
   const filtered = sortHangulBank(filterHangulBank(records, { search, status, type }), sort)
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, pageCount - 1)
@@ -108,6 +111,39 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
     setType('')
     setPage(0)
   }
+  async function handleImport(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !onImport) return
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' })
+      const sheet = workbook.Sheets[workbook.SheetNames[0]]
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' })
+      const pick = (row, names) => {
+        const key = Object.keys(row).find(value => names.includes(value.trim().toLowerCase()))
+        return key ? String(row[key]).trim() : ''
+      }
+      const items = rows.map((row, index) => ({
+        text: pick(row, ['chữ cái', 'chữ', 'hangul', 'text']),
+        sound: pick(row, ['âm', 'âm đọc', 'sound', 'pronunciation']),
+        word: pick(row, ['từ vựng', 'từ', 'word']),
+        meaning: pick(row, ['nghĩa', 'meaning']),
+        note: pick(row, ['ghi chú', 'mô tả', 'note', 'description']),
+        row: index + 2,
+      })).filter(item => item.text)
+      const invalid = items.find(item => !item.sound || !item.word || !item.meaning || !item.note || !practiceLetters.find(letter => letter.text === item.text))
+      if (invalid) throw new Error(`Dòng ${invalid.row}: cần Chữ cái hợp lệ trong bảng Hangul, Âm, Từ vựng, Nghĩa và Ghi chú.`)
+      items.forEach(item => { item.paths = practiceLetters.find(letter => letter.text === item.text)?.paths ?? [] })
+      if (!items.length) throw new Error('Không tìm thấy dòng dữ liệu hợp lệ trong file Excel.')
+      await onImport(items)
+    } catch (error) {
+      window.alert(error.message || 'Không thể đọc file Excel.')
+    }
+  }
+  function downloadTemplate() {
+    const sheet = XLSX.utils.json_to_sheet([{ 'Chữ cái': 'ㅏ', 'Âm': '아', 'Từ vựng': '아기', 'Nghĩa': 'Em bé', 'Ghi chú': 'Nguyên âm cơ bản.' }])
+    const workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, sheet, 'Mau Hangul'); XLSX.writeFile(workbook, 'mau-ngan-hang-hangul.xlsx')
+  }
   const activeFilters = [
     search && [copy.hangul.keyword, search, () => updateFilter(setSearch, '')],
     status && [copy.common.status, copy.common[status], () => updateFilter(setStatus, '')],
@@ -121,6 +157,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
       <div className="hangul-bank-heading-actions">
         <LinkButton to={studentPath} secondary>◉ {copy.common.student}</LinkButton>
         {sourceToggle}
+        {editable && <><input ref={importInput} type="file" accept=".xlsx,.xls" hidden onChange={handleImport} /><button type="button" className="secondary" disabled={saving} onClick={downloadTemplate}>↓ Tải mẫu Excel</button><button type="button" className="secondary" disabled={saving} onClick={() => importInput.current?.click()}>⇧ Nhập Excel</button></>}
         {editable && <button type="button" disabled={saving} onClick={() => onEdit('new')}>＋ {copy.hangul.add}</button>}
       </div>
     </div>
