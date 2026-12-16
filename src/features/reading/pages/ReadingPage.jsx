@@ -69,6 +69,10 @@ function ReadingAttempt({ passage, onComplete, reload }) {
 }
 
 function ReadingResult({ passage, result, answers, onRetry }) {
+  const [showGrammar, setShowGrammar] = useState(false)
+  const grammarCode = passage.content?.grammarCode ?? ''
+  const grammarNote = passage.content?.grammarNote ?? ''
+  const grammar = useApiData(grammarCode ? '/api/v1/reading/grammar-topics/' + encodeURIComponent(grammarCode) : null)
   const total = result.total || passage.questions.length
   const correct = result.correct || 0
   const percent = total ? Math.round(correct / total * 100) : 0
@@ -78,7 +82,7 @@ function ReadingResult({ passage, result, answers, onRetry }) {
   return <div className="reading-result">
     <div className="reading-result-toolbar"><strong>Bài 1 · {passage.title}</strong><div><button type="button" className="secondary" onClick={onRetry}>Làm lại bài</button><button type="button" onClick={() => window.location.hash = '/learn/reading'}>Bài tiếp theo →</button></div></div>
     <div className="reading-result-grid">
-      <Panel className="reading-result-summary"><div className="reading-result-badge">✓ Hoàn thành</div><div className="reading-score-ring"><strong>{correct}/{total}</strong><span>{percent}% Chính xác</span></div><h2>{percent === 100 ? 'Xuất sắc! Bạn đã nắm vững bài đọc' : 'Hãy xem lại phần giải thích'}</h2><p className="reading-result-placeholder">✦ Kinh nghiệm nhận được: <strong>+{result.xp ?? 25} XP</strong></p><div className="reading-result-stats"><span>⏱ Thời gian: —</span><span>▣ Từ vựng mới: —</span></div><section className="reading-translation"><h3>Bản dịch & Từ vựng trọng tâm</h3><p className="korean-text" lang="ko">{passage.korean}</p><p>{passage.translation}</p></section><div className="reading-result-actions"><LinkButton secondary to="/grammar">Ôn ngữ pháp trong bài</LinkButton><button type="button" className="secondary" disabled>Lưu từ vựng vào sổ tay</button></div></Panel>
+      <Panel className="reading-result-summary"><div className="reading-result-badge">✓ Hoàn thành</div><div className="reading-score-ring"><strong>{correct}/{total}</strong><span>{percent}% Chính xác</span></div><h2>{percent === 100 ? 'Xuất sắc! Bạn đã nắm vững bài đọc' : 'Hãy xem lại phần giải thích'}</h2><p className="reading-result-placeholder">✦ Kinh nghiệm nhận được: <strong>+{result.xp ?? 25} XP</strong></p><section className="reading-translation"><h3>Bản dịch & Từ vựng trọng tâm</h3><p className="korean-text" lang="ko">{passage.korean}</p><p>{passage.translation}</p></section>{(grammarCode || grammarNote) && <><div className="reading-result-actions"><button type="button" className="secondary" aria-expanded={showGrammar} onClick={() => setShowGrammar(value => !value)}>Ôn ngữ pháp trong bài</button></div>{showGrammar && <section className="reading-lesson-grammar"><h3>Ngữ pháp trong bài</h3>{grammarNote && <p>{grammarNote}</p>}{grammarCode && (grammar.data ? <><h4>{grammar.data.title}</h4><strong lang="ko">{grammar.data.pattern}</strong><p>{grammar.data.explanation}</p>{grammar.data.examples?.map((example, index) => <p key={index}><span lang="ko">{example.korean}</span><br />{example.translation}</p>)}</> : <p role={grammar.error ? 'alert' : 'status'}>{grammar.error ? 'Không tải được ngữ pháp liên quan.' : 'Đang tải ngữ pháp…'}</p>)}</section>}</>}</Panel>
       <Panel className="reading-result-details"><div className="reading-details-heading"><h2>Chi tiết câu trả lời & Giải thích</h2><span>Chính xác: {correct}/{total} câu</span></div>{passage.questions.map((question, index) => { const item = feedback.find(entry => entry.questionId === question.id); const isCorrect = item?.correct ?? item?.isCorrect ?? answers[question.id] === item?.correctChoiceId; const answerId = answers[question.id]; const rightChoice = correctChoice(question); return <section className="reading-answer-detail" key={question.id}><div className="reading-answer-title"><strong>{index + 1}. {question.prompt}</strong><span className={isCorrect ? 'answer-state correct' : 'answer-state wrong'}>{isCorrect ? '✓ Đúng' : '✕ Sai'}</span></div>{question.choices.map(choice => <div className={'reading-answer-option ' + (choice.id === answerId ? (isCorrect ? 'selected-correct' : 'selected-wrong') : '') + (rightChoice?.id === choice.id ? ' expected' : '')} key={choice.id}><span className="answer-radio">{choice.id === answerId ? '●' : '○'}</span>{choice.text}{rightChoice?.id === choice.id && <span className="answer-check">✓</span>}</div>)}<div className="reading-explanation">💡 <span><strong>Giải thích:</strong> {explanationFor(question.id)}</span></div></section>})}</Panel>
     </div>
   </div>
@@ -91,7 +95,8 @@ export default function ReadingPage({ code = '', onComplete }) {
   const [page, setPage] = useState(0)
   const [selected, setSelected] = useState(code)
   const [query, setQuery] = useState('')
-  const list = useApiData('/api/v1/reading/passages?page=' + page + '&size=12')
+  const [level, setLevel] = useState('')
+  const list = useApiData('/api/v1/reading/passages?page=' + page + '&size=12' + (level ? '&level=' + level : ''))
   const current = selected || code || ''
   const detail = useApiData(current ? '/api/v1/reading/passages/' + encodeURIComponent(current) : null)
 
@@ -100,19 +105,19 @@ export default function ReadingPage({ code = '', onComplete }) {
   if (list.data && !current) {
     const items = list.data.items.filter(item => !query || item.title.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')))
     return <Page className="reading-page reading-list-page" title={tx('Đọc hiểu tiếng Hàn', 'Korean reading')} description={tx('Chọn một bài đọc để bắt đầu luyện tập và nâng cao vốn từ vựng, ngữ pháp.', 'Choose a reading lesson to practise vocabulary and grammar.') }>
-    <div className="reading-list-toolbar"><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={tx('⌕  Tìm bài đọc...', '⌕  Search readings...')} aria-label={tx('Tìm bài đọc', 'Search readings')} /></div>
-    <nav className="reading-status-tabs"><button type="button" className="active">{tx('Tất cả bài đọc', 'All readings')} ({items.length})</button></nav>
+    <div className="reading-list-toolbar"><input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(0) }} placeholder={tx('⌕  Tìm bài đọc...', '⌕  Search readings...')} aria-label={tx('Tìm bài đọc', 'Search readings')} /></div>
+    <nav className="reading-status-tabs"><button type="button" className={!level ? 'active' : ''} onClick={() => { setLevel(''); setPage(0) }}>{tx('Tất cả bài đọc', 'All readings')}</button>{[1, 2, 3, 4, 5, 6].map(value => <button key={value} type="button" className={level === String(value) ? 'active' : ''} onClick={() => { setLevel(String(value)); setPage(0) }}>TOPIK {value}</button>)}</nav>
     <h2 className="reading-list-title">{tx('Danh sách bài đọc', 'Reading lessons')}</h2>
     <div className="reading-list">{items.map(item => <button key={item.code} type="button" className="reading-list-item" onClick={() => setSelected(item.code)}><div><strong>{item.title}</strong><small>{item.code}</small></div><b>{tx('Mở bài đọc →', 'Open reading →')}</b></button>)}</div>
     {!items.length && <p role="status">{tx('Không tìm thấy bài đọc phù hợp.', 'No matching reading lessons found.')}</p>}
-    <div className="reading-navigation"><span /><strong>{tx('Trang', 'Page')} {page + 1}</strong><div><button type="button" className="secondary" disabled={page === 0} onClick={() => changePage(page - 1)}>‹ {tx('Trang trước', 'Previous')}</button><button type="button" className="secondary" disabled={!list.data.hasNext} onClick={() => changePage(page + 1)}>{tx('Trang sau', 'Next')} ›</button></div></div>
+    <div className="reading-navigation"><strong>{tx('Trang', 'Page')} {page + 1}</strong><div><button type="button" className="secondary" disabled={page === 0} onClick={() => changePage(page - 1)}>‹ {tx('Trang trước', 'Previous')}</button><button type="button" className="secondary" disabled={!list.data.hasNext} onClick={() => changePage(page + 1)}>{tx('Trang sau', 'Next')} ›</button></div></div>
   </Page>
   }
 
   return <Page className="reading-page" title="Đọc hiểu tiếng Hàn" description="Đọc bài đã công bố và kiểm tra câu trả lời.">
     <ApiStatus error={list.error} loading={!list.data && !list.error} retry={list.retry} empty={list.data?.items.length === 0} />
-    {list.data && <div className="reading-navigation">{current ? <button type="button" className="secondary" onClick={() => { setSelected(''); list.retry() }}>← Quay lại danh sách</button> : <span />}<strong>Trang {page + 1}</strong><div><button type="button" className="secondary" disabled={page === 0} onClick={() => changePage(page - 1)}>‹ Trang trước</button><button type="button" className="secondary" disabled={!list.data.hasNext} onClick={() => changePage(page + 1)}>Trang sau ›</button></div></div>}
     {current && <ApiStatus error={detail.error} loading={!detail.data && !detail.error} retry={detail.retry} />}
     {detail.data && <ReadingAttempt key={detail.data.contentVersion} passage={detail.data} onComplete={onComplete} reload={detail.retry} />}
+    {list.data && <div className="reading-navigation">{current ? <button type="button" className="secondary" onClick={() => { setSelected(''); list.retry() }}>← Quay lại danh sách</button> : <span />}<strong>Trang {page + 1}</strong><div><button type="button" className="secondary" disabled={page === 0} onClick={() => changePage(page - 1)}>‹ Trang trước</button><button type="button" className="secondary" disabled={!list.data.hasNext} onClick={() => changePage(page + 1)}>Trang sau ›</button></div></div>}
   </Page>
 }

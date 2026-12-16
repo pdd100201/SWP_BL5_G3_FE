@@ -26,6 +26,7 @@ export async function changeItem(kind, id, action, version, data) {
   }
   const path = base + encodeURIComponent(kind)
   if (action === 'create') return accountRequest(path, session, 'POST', { id, version, data })
+  if (action === 'delete') return accountRequest(path + '/' + encodeURIComponent(id), session, 'DELETE', { version })
   return accountRequest(path + '/' + encodeURIComponent(id) + '/' + action, session,
     action === 'draft' ? 'PUT' : 'POST', action === 'draft' ? { version, data } : { version })
 }

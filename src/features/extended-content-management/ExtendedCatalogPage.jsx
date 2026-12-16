@@ -15,6 +15,12 @@ function podcastId(title) {
   return 'podcast-' + (slug || 'item') + '-' + crypto.randomUUID().slice(0, 8)
 }
 
+function generatedCode(prefix, title) {
+  const slug = String(title).toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 45)
+  return prefix + '-' + (slug || 'item') + '-' + crypto.randomUUID().slice(0, 8)
+}
+
 export function ExtendedCatalogOverview({ area = 'manage' }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const base = areaPath(area)
@@ -44,7 +50,9 @@ function validateData(kind, data) {
     if (type === 'required' && !String(data[key] ?? '').trim()) return 'Vui lòng nhập ' + label.toLowerCase() + '.'
   }
   if (kind === 'reading' && (!data.questions.length || data.questions.some(question => !question.prompt.trim() || question.options.length < 2 || question.options.some(option => !option.trim()) || !Number.isInteger(question.correct) || question.correct < 0 || question.correct >= question.options.length))) return 'Bài đọc cần ít nhất một câu hỏi; mỗi câu cần hai lựa chọn trở lên và một đáp án đúng.'
+  if (kind === 'reading' && (!Number.isInteger(data.level) || data.level < 1 || data.level > 6)) return 'Vui lòng chọn cấp độ TOPIK từ 1 đến 6.'
   if (kind === 'pronunciation' && (!data.soundCodes.length || data.soundCodes.some(code => !code.trim()))) return 'Bài phát âm cần ít nhất một mã âm hợp lệ.'
+  if (kind === 'pronunciation' && (!Number.isInteger(data.displayOrder) || data.displayOrder < 1 || data.displayOrder > 999)) return 'Vui lòng nhập số thứ tự chặng từ 1 đến 999.'
   if (kind === 'grammar' && data.examples.some(example => !example.korean.trim() || !example.translation.trim())) return 'Nhập tiếng Hàn và bản dịch cho mỗi ví dụ.'
   if (kind === 'blog' && data.activity && (!data.activity.path.trim() || !data.activity.label.trim())) return 'Nhập đường dẫn và nhãn cho hoạt động liên quan.'
   return ''
@@ -68,6 +76,7 @@ function CatalogContent({ kind, area }) {
   const [editor, setEditor] = useState(null)
   const [closeRequested, setCloseRequested] = useState(false)
   const [transitionRequest, setTransitionRequest] = useState(null)
+  const [deleteRequest, setDeleteRequest] = useState(null)
   const [preview, setPreview] = useState(null)
   const [busy, setBusy] = useState(false)
   const searchInput = useRef(null)
@@ -97,8 +106,9 @@ function CatalogContent({ kind, area }) {
     readCatalog(kind, query, controller.signal).then(result => {
       if (controller.signal.aborted) return
       setCatalog(result)
+      setNotice(value => value === 'Đã xử lý yêu cầu xóa. Đang kiểm tra danh sách…' ? 'Đã cập nhật danh sách sau khi xóa.' : value)
       if (result.page > 0 && !result.items.length && result.total <= result.page * result.size) setQuery(value => ({ ...value, page: Math.max(0, Math.ceil(result.total / result.size) - 1) }))
-    }).catch(problem => { if (!controller.signal.aborted) setListError(errorMessage(problem)) })
+    }).catch(problem => { if (!controller.signal.aborted) { setListError(errorMessage(problem)); setNotice('') } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [kind, query, reload])
@@ -119,16 +129,33 @@ function CatalogContent({ kind, area }) {
   function createDraft() { setError(''); setNotice(''); setConflict(false); setEditor({ id: '', isNew: true, version: catalog.version, data: initialData(kind), dirty: false }) }
   function edit(record) { perform(async () => { const detail = await readItem(kind, record.id); if (!active.current) return; setConflict(false); setEditor({ id: record.id, isNew: false, version: detail.version, data: initialData(kind, detail.item.draft ?? detail.item.published), dirty: false }) }) }
   function saveDraft() {
-    if (kind !== 'podcasts' && !/^[A-Za-z0-9_-]{1,80}$/.test(editor.id)) { setError(t('Mã học liệu chỉ được dùng chữ Latin, số, dấu gạch ngang hoặc gạch dưới.')); return }
-    const validation = validateData(kind, editor.data)
+    const id = editor.isNew && (kind === 'reading' || kind === 'pronunciation' || kind === 'sounds') ? generatedCode(kind, editor.data.title || editor.data.hangul)
+      : editor.isNew && kind === 'podcasts' ? podcastId(editor.data.title) : editor.id
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) { setError(t('Mã học liệu chỉ được dùng chữ Latin, số, dấu gạch ngang hoặc gạch dưới.')); return }
+    const readingData = kind === 'reading' ? { ...editor.data, collectionCode: `reading-topik-${editor.data.level}`, collectionTitle: `Đọc hiểu TOPIK ${editor.data.level}` } : kind === 'pronunciation' ? { ...editor.data, collectionCode: editor.data.collectionCode || generatedCode('pronunciation-set', editor.data.title), collectionTitle: editor.data.title } : editor.data
+    const validation = validateData(kind, readingData)
     if (validation) { setError(validation); return }
-    const id = editor.isNew && kind === 'podcasts' ? podcastId(editor.data.title) : editor.id
-    const data = kind === 'podcasts' ? { ...editor.data, publishedAt: editor.data.publishedAt ?? null, videoId: youtubeVideoId(editor.data.url) }
-      : kind === 'blog' ? { ...editor.data, publishedAt: editor.data.publishedAt ?? null } : editor.data
+    const data = kind === 'sounds' ? { hangul: editor.data.hangul ?? '', group: editor.data.group ?? '', romanization: editor.data.romanization ?? '', guidance: editor.data.guidance ?? '', audioUrl: editor.data.audioUrl ?? '' }
+      : kind === 'podcasts' ? { ...editor.data, publishedAt: editor.data.publishedAt ?? null, videoId: youtubeVideoId(editor.data.url) }
+      : kind === 'blog' ? { ...editor.data, publishedAt: editor.data.publishedAt ?? null } : readingData
     perform(async () => { await changeItem(kind, id, editor.isNew ? 'create' : 'draft', editor.version, data); if (!active.current) return; setEditor(null); setConflict(false); setNotice(t('Đã lưu bản nháp. Bản công bố cũ được giữ nguyên.')); setReload(value => value + 1) })
   }
   function transition(record, action) {
     setTransitionRequest({ record, action })
+  }
+  function remove(record) {
+    setDeleteRequest(record)
+  }
+  function confirmDelete() {
+    if (!deleteRequest) return
+    const record = deleteRequest
+    setDeleteRequest(null)
+    perform(async () => {
+      await changeItem(kind, record.id, 'delete', catalog.version)
+      if (!active.current) return
+      setNotice('Đã xử lý yêu cầu xóa. Đang kiểm tra danh sách…')
+      setReload(value => value + 1)
+    })
   }
   function confirmTransition() {
     if (!transitionRequest) return
@@ -145,26 +172,27 @@ function CatalogContent({ kind, area }) {
   function refreshVersion() { perform(async () => { const latest = editor && !editor.isNew ? await readItem(kind, editor.id) : await readCatalog(kind, { size: 1 }); if (!active.current) return; if (editor) setEditor(value => ({ ...value, version: latest.version })); setConflict(false); setNotice(t('Đã tải phiên bản mới và giữ nội dung đang sửa.')); setReload(value => value + 1) }) }
 
   const rawItems = catalog?.items ?? []
-  const filterOptions = catalogFilterOptions(kind, rawItems)
-  const filteredItems = sortCatalogItems(kind, rawItems.filter(record => !filter || catalogFilterValue(kind, record) === filter), sort)
+  const filterOptions = kind === 'pronunciation' ? [] : catalogFilterOptions(kind, rawItems)
+  const filteredItems = sortCatalogItems(kind, rawItems.filter(record => kind === 'pronunciation' || !filter || catalogFilterValue(kind, record) === filter), sort)
   const disabled = busy || loading || !!listError || !catalog || !!editor || conflict
   const pages = Math.max(1, Math.ceil((catalog?.total ?? 0) / query.size))
-  const activeFilters = [query.q && ['Từ khóa', query.q, () => { setSearch(''); setQuery(value => ({ ...value, q: '', page: 0 })) }], query.status !== 'ALL' && ['Trạng thái', statuses[query.status], () => setQuery(value => ({ ...value, status: 'ALL', page: 0 }))], filter && [presentation.filter, filter, () => setFilter('')]].filter(Boolean)
+  const activeFilters = [query.q && ['Từ khóa', query.q, () => { setSearch(''); setQuery(value => ({ ...value, q: '', page: 0 })) }], query.status !== 'ALL' && ['Trạng thái', statuses[query.status], () => setQuery(value => ({ ...value, status: 'ALL', page: 0 }))], kind !== 'pronunciation' && filter && [presentation.filter, filter, () => setFilter('')]].filter(Boolean)
   function updateSort(column) { setSort(previous => previous.column === column ? { column, direction: previous.direction === 'asc' ? 'desc' : 'asc' } : { column, direction: 'asc' }) }
 
   return <section className="extended-management extended-catalog-page" aria-busy={busy || loading}>
     <nav className="extended-breadcrumb" aria-label={t('Đường dẫn')}><a href={'#' + base + '/content'}>← {t('Nội dung mở rộng')}</a><span aria-hidden="true">/</span><strong>{t(presentation.title)}</strong></nav>
-    <div className="extended-heading"><div><h1>{t(presentation.title)} <span className="extended-count">{catalog?.total ?? '—'} {t(presentation.noun)}</span></h1><p>{t(presentation.description)}</p></div><div className="extended-heading-actions"><button type="button" className="secondary" disabled={!catalog || loading} onClick={() => exportCatalog(kind, filteredItems)}>⇩ {t('Xuất dữ liệu')}</button><button type="button" disabled={disabled} onClick={createDraft}>＋ {t('Thêm ' + presentation.action)}</button></div></div>
+    <div className="extended-heading"><div><h1>{t(presentation.title)} <span className="extended-count">{catalog?.total ?? '—'} {t(presentation.noun)}</span></h1><p>{t(presentation.description)}</p></div><div className="extended-heading-actions">{kind !== 'pronunciation' && kind !== 'sounds' && kind !== 'tutors' && <button type="button" className="secondary" disabled={!catalog || loading} onClick={() => exportCatalog(kind, filteredItems)}>⇩ {t('Xuất dữ liệu')}</button>}{kind !== 'tutors' && <button type="button" disabled={disabled} onClick={createDraft}>＋ {t('Thêm ' + presentation.action)}</button>}</div></div>
     {notice && <p className="extended-notice" role="status">{notice}</p>}{error && <p className="extended-error" role="alert">{error}</p>}{conflict && <button type="button" className="secondary" disabled={busy} onClick={refreshVersion}>Tải phiên bản mới, giữ nội dung đang sửa</button>}
     {editor && <EditorModal busy={busy} onCancel={() => { if (editor.dirty) setCloseRequested(true); else { setEditor(null); setError(''); setConflict(false) } }}>
       {() => <ExtendedCatalogEditor kind={kind} editor={editor} onChange={value => { setEditor(value); setError('') }} busy={busy} error={error} onSave={saveDraft} />}
     </EditorModal>}
     <ConfirmModal open={closeRequested} title={t('Có thay đổi chưa lưu')} message={t('Đóng biểu mẫu và bỏ các thay đổi chưa lưu?')} confirmLabel={t('Bỏ thay đổi')} cancelLabel={t('Tiếp tục chỉnh sửa')} onCancel={() => setCloseRequested(false)} onConfirm={() => { setCloseRequested(false); setEditor(null); setError(''); setConflict(false) }} />
     <ConfirmModal open={Boolean(transitionRequest)} title={t(transitionRequest?.action === 'publication' ? 'Công bố bản nháp này?' : 'Ngừng công bố học liệu này?')} message={t(transitionRequest?.action === 'publication' ? 'Học viên sẽ thấy nội dung sau khi công bố.' : 'Nội dung sẽ rời danh mục công khai; bản nháp được giữ lại.')} confirmLabel={t(transitionRequest?.action === 'publication' ? 'Công bố' : 'Ngừng công bố')} cancelLabel={t('Hủy')} onCancel={() => setTransitionRequest(null)} onConfirm={confirmTransition} />
+    <ConfirmModal open={Boolean(deleteRequest)} title={t(kind === 'pronunciation' ? 'Xóa chặng này?' : 'Xóa âm này?')} message={t(kind === 'pronunciation' ? 'Chặng sẽ bị gỡ khỏi lộ trình và danh sách quản lý. Các âm trong Bảng âm vẫn được giữ.' : 'Dữ liệu đã xóa không thể khôi phục. Các liên kết đến âm này trong bài phát âm cũng sẽ bị xóa.')} confirmLabel={t('Xóa')} cancelLabel={t('Hủy')} onCancel={() => setDeleteRequest(null)} onConfirm={confirmDelete} />
     <div className="extended-toolbar"><label className="extended-search"><span className="sr-only">{t('Tìm')} {t(presentation.title)}</span><span aria-hidden="true">⌕</span><input ref={searchInput} type="search" maxLength={200} value={search} disabled={busy || !!editor} placeholder={t(presentation.search)} aria-keyshortcuts="/ Control+K" onChange={event => setSearch(event.target.value)} /></label><label className="sr-only" htmlFor="extended-status">{t('Trạng thái')}</label><select id="extended-status" value={query.status} disabled={busy || !!editor} onChange={event => setQuery(value => ({ ...value, status: event.target.value, page: 0 }))}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{t('Trạng thái') + ': ' + t(label)}</option>)}</select>{filterOptions.length > 0 && <><label className="sr-only" htmlFor="extended-filter">{t(presentation.filter)}</label><select id="extended-filter" value={filter} disabled={busy || !!editor} onChange={event => { setFilter(event.target.value); setQuery(value => ({ ...value, page: 0 })) }}><option value="">{t(presentation.filter)}: {t('Tất cả')}</option>{filterOptions.map(option => <option key={option}>{option}</option>)}</select></>}<div className="extended-view-toggle" role="group" aria-label={t('Kiểu hiển thị')}><button type="button" className={view === 'table' ? 'selected' : 'secondary'} aria-pressed={view === 'table'} onClick={() => setView('table')}>▤ {t('Dạng bảng')}</button><button type="button" className={view === 'grid' ? 'selected' : 'secondary'} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>▦ {t('Lưới gọn 3 cột')}</button></div></div>
     {!!activeFilters.length && <div className="extended-filter-chips" aria-label="Bộ lọc đang áp dụng">{activeFilters.map(([label, value, clear]) => <button type="button" key={label} onClick={clear}>{label}: <strong>{value}</strong> ×</button>)}</div>}
     {loading && <p role="status">Đang tải danh mục…</p>}{listError && <div className="extended-error" role="alert"><p>{listError}</p><button className="secondary" type="button" disabled={busy} onClick={() => setReload(value => value + 1)}>Thử tải lại</button></div>}
-    {!loading && !listError && catalog && <>{view === 'table' ? <CatalogTable kind={kind} items={filteredItems} columns={presentation.columns} sort={sort} onSort={updateSort} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} /> : <CatalogGrid kind={kind} items={filteredItems} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} />}{!filteredItems.length && <p className="extended-empty" role="status">Không có {presentation.noun} phù hợp. Thử đổi từ khóa hoặc bộ lọc.</p>}<footer className="extended-footer"><span>Hiển thị {filteredItems.length} trên {catalog.total} {presentation.noun} · Trang {query.page + 1} / {pages}</span><div><button className="secondary" type="button" disabled={disabled || query.page === 0} onClick={() => setQuery(value => ({ ...value, page: value.page - 1 }))}>‹</button>{Array.from({ length: Math.min(pages, 5) }, (_, index) => <button className={index === query.page ? '' : 'secondary'} type="button" key={index} aria-current={index === query.page ? 'page' : undefined} disabled={disabled} onClick={() => setQuery(value => ({ ...value, page: index }))}>{index + 1}</button>)}<button className="secondary" type="button" disabled={disabled || query.page + 1 >= pages} onClick={() => setQuery(value => ({ ...value, page: value.page + 1 }))}>›</button><select aria-label="Số mục mỗi trang" value={query.size} disabled={disabled} onChange={event => setQuery(value => ({ ...value, size: Number(event.target.value), page: 0 }))}>{[10, 20, 50].map(size => <option key={size} value={size}>{size} / trang</option>)}</select></div></footer></>}
+    {!loading && !listError && catalog && <>{view === 'table' ? <CatalogTable kind={kind} items={filteredItems} columns={presentation.columns} sort={sort} onSort={updateSort} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} onDelete={kind === 'sounds' || kind === 'pronunciation' ? remove : undefined} /> : <CatalogGrid kind={kind} items={filteredItems} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} onDelete={kind === 'sounds' || kind === 'pronunciation' ? remove : undefined} />}{!filteredItems.length && <p className="extended-empty" role="status">Không có {presentation.noun} phù hợp. Thử đổi từ khóa hoặc bộ lọc.</p>}<footer className="extended-footer"><span>Hiển thị {filteredItems.length} trên {catalog.total} {presentation.noun} · Trang {query.page + 1} / {pages}</span><div><button className="secondary" type="button" disabled={disabled || query.page === 0} onClick={() => setQuery(value => ({ ...value, page: value.page - 1 }))}>‹</button>{Array.from({ length: Math.min(pages, 5) }, (_, index) => <button className={index === query.page ? '' : 'secondary'} type="button" key={index} aria-current={index === query.page ? 'page' : undefined} disabled={disabled} onClick={() => setQuery(value => ({ ...value, page: index }))}>{index + 1}</button>)}<button className="secondary" type="button" disabled={disabled || query.page + 1 >= pages} onClick={() => setQuery(value => ({ ...value, page: query.page + 1 }))}>›</button><select aria-label="Số mục mỗi trang" value={query.size} disabled={disabled} onChange={event => setQuery(value => ({ ...value, size: Number(event.target.value), page: 0 }))}>{[10, 20, 50].map(size => <option key={size} value={size}>{size} / trang</option>)}</select></div></footer></>}
     {preview && <PreviewDialog kind={kind} record={preview} onClose={() => setPreview(null)} />}
   </section>
 }
@@ -191,13 +219,13 @@ function EditorModal({ children, busy, onCancel }) {
   </dialog>
 }
 
-function CatalogTable({ kind, items, columns, sort, onSort, disabled, onEdit, onPreview, onCopy, onTransition }) {
+function CatalogTable({ kind, items, columns, sort, onSort, disabled, onEdit, onPreview, onCopy, onTransition, onDelete }) {
   const [language] = useLandingLanguage(); const t = useText(language)
-  return <div className="extended-table-wrap"><table className="extended-table"><thead><tr>{columns.map(([id, label]) => <SortableHeader key={id} column={id} label={label} sort={sort} onSort={onSort} />)}<th>{t('Trạng thái')}</th><th>{t('Thao tác')}</th></tr></thead><tbody>{items.map(record => <tr key={record.id}>{columns.map(([id]) => <td key={id}>{renderCell(kind, id, record)}</td>)}<td><Status status={record.status} /></td><td><RowActions record={record} disabled={disabled} onEdit={onEdit} onPreview={onPreview} onCopy={onCopy} onTransition={onTransition} /></td></tr>)}</tbody></table></div>
+  return <div className="extended-table-wrap"><table className="extended-table"><thead><tr>{columns.map(([id, label]) => <SortableHeader key={id} column={id} label={label} sort={sort} onSort={onSort} />)}<th>{t('Trạng thái')}</th><th>{t('Thao tác')}</th></tr></thead><tbody>{items.map(record => <tr key={record.id}>{columns.map(([id]) => <td key={id}>{renderCell(kind, id, record)}</td>)}<td><Status status={record.status} /></td><td><RowActions record={record} disabled={disabled} onEdit={onEdit} onPreview={onPreview} onCopy={onCopy} onTransition={onTransition} onDelete={onDelete} /></td></tr>)}</tbody></table></div>
 }
 
-function CatalogGrid({ kind, items, disabled, onEdit, onPreview, onCopy, onTransition }) {
-  return <div className="extended-grid">{items.map(record => { const data = catalogData(record); return <article className="extended-grid-card" key={record.id}><Status status={record.status} /><h2 lang={kind === 'sounds' ? 'ko' : undefined}>{data.title ?? data.name ?? data.hangul ?? record.id}</h2><p>{data.korean || data.description || data.guidance || data.preview || data.category || '—'}</p><code>{record.id}</code><RowActions record={record} disabled={disabled} onEdit={onEdit} onPreview={onPreview} onCopy={onCopy} onTransition={onTransition} /></article> })}</div>
+function CatalogGrid({ kind, items, disabled, onEdit, onPreview, onCopy, onTransition, onDelete }) {
+  return <div className="extended-grid">{items.map(record => { const data = catalogData(record); return <article className="extended-grid-card" key={record.id}><Status status={record.status} /><h2 lang={kind === 'sounds' ? 'ko' : undefined}>{data.title ?? data.name ?? data.hangul ?? record.id}</h2><p>{data.korean || data.description || data.guidance || data.explanation || data.preview || data.category || '—'}</p><code>{record.id}</code><RowActions record={record} disabled={disabled} onEdit={onEdit} onPreview={onPreview} onCopy={onCopy} onTransition={onTransition} onDelete={onDelete} /></article> })}</div>
 }
 
 function SortableHeader({ column, label, sort, onSort }) {
@@ -212,25 +240,26 @@ function renderCell(kind, column, record) {
   if (column === 'sound') return <strong lang="ko" className="kr-text">{data.hangul || '—'}</strong>
   if (column === 'pronunciation') return <>{data.romanization || '—'} {data.audioUrl && <audio controls preload="none" src={data.audioUrl} aria-label={'Nghe ' + data.hangul} />}</>
   if (column === 'group' || column === 'category' || column === 'topic') return <span className="extended-tag">{data.group || data.category || data.collectionTitle || '—'}</span>
-  if (column === 'guidance' || column === 'description') return <span className="extended-clamp">{data.guidance || data.description || data.preview || '—'}</span>
+  if (column === 'guidance' || column === 'description') return <span className="extended-clamp">{data.guidance || data.explanation || data.description || data.preview || '—'}</span>
   if (column === 'title') return <><strong>{data.title || data.name || data.hangul || record.id}</strong>{data.korean && <small lang="ko" className="kr-text">{data.korean}</small>}</>
   if (column === 'author') return <>{data.publisher || data.channel || 'Admin Dami'}<small>{data.seller || data.publishedAt || '—'}</small></>
   if (column === 'content') return data.soundCodes ? `${data.soundCodes.length} âm · mã âm` : data.questions ? `${data.korean?.length ?? 0} chữ · ${data.questions.length} câu hỏi` : data.sections ? `${data.sections.length} phần · Chuẩn SEO` : data.videoId || data.description?.slice(0, 40) || '—'
-  if (column === 'level' || column === 'order') return <span className="extended-tag">{data.level || data.collectionTitle || (data.displayOrder != null ? '#' + data.displayOrder : '—')}</span>
+  if (column === 'level') return <span className="extended-tag">{data.level ? `TOPIK ${data.level}` : '—'}</span>
+  if (column === 'order') return <span className="extended-tag">{data.displayOrder != null ? '#' + data.displayOrder : '—'}</span>
   return '—'
 }
 
 function Status({ status }) { const [language] = useLandingLanguage(); const t = useText(language); const label = status === 'PUBLISHED' ? 'Đang công bố' : status === 'DRAFT' ? 'Bản nháp' : status === 'REVISION' ? 'Có bản sửa nháp' : statuses[status] ?? status; return <span className={'extended-status ' + (status === 'PUBLISHED' ? 'is-published' : '')}><span aria-hidden="true" />{t(label)}</span> }
 
-function RowActions({ record, disabled, onEdit, onPreview, onTransition }) {
+function RowActions({ record, disabled, onEdit, onPreview, onTransition, onDelete }) {
   const [language] = useLandingLanguage(); const t = useText(language)
-  return <div className="extended-row-actions"><button type="button" className="secondary" disabled={disabled} onClick={() => onPreview(record)}>{t('Xem')}</button><button type="button" className="secondary" disabled={disabled} onClick={() => onEdit(record)}>{t('Chỉnh sửa')}</button>{record.draft && <button type="button" disabled={disabled} onClick={() => onTransition(record, 'publication')}>{t('Công bố')}</button>}{record.published && <button type="button" className="secondary" disabled={disabled} onClick={() => onTransition(record, 'unpublication')}>{t('Ngừng công bố')}</button>}</div>
+  return <div className="extended-row-actions"><button type="button" className="secondary" disabled={disabled} onClick={() => onPreview(record)}>{t('Xem')}</button><button type="button" className="secondary" disabled={disabled} onClick={() => onEdit(record)}>{t('Chỉnh sửa')}</button>{record.draft ? <button type="button" disabled={disabled} onClick={() => onTransition(record, 'publication')}>{t('Công bố')}</button> : record.published && <button type="button" className="secondary" disabled={disabled} onClick={() => onTransition(record, 'unpublication')}>{t('Ngừng công bố')}</button>}{onDelete && <button type="button" className="secondary" disabled={disabled} onClick={() => onDelete(record)}>{t('Xóa')}</button>}</div>
 }
 
 function PreviewDialog({ kind, record, onClose }) {
   const ref = useRef(null); const data = catalogData(record); const presentation = catalogPresentation(kind)
   useEffect(() => { if (ref.current && !ref.current.open) ref.current.showModal() }, [])
-  return <dialog ref={ref} className="extended-preview" onClose={onClose}><button type="button" className="extended-preview-close secondary" onClick={onClose}>Đóng</button><span className="eyebrow">XEM TRƯỚC {presentation.title.toUpperCase()}</span><h2>{data.title || data.name || data.hangul || record.id}</h2><p>{data.korean || data.description || data.guidance || data.preview || 'Chưa có mô tả.'}</p><dl><dt>Mã hệ thống</dt><dd><code>{record.id}</code></dd><dt>Trạng thái</dt><dd><Status status={record.status} /></dd></dl></dialog>
+  return <dialog ref={ref} className="extended-preview" onClose={onClose}><button type="button" className="extended-preview-close secondary" onClick={onClose}>Đóng</button><span className="eyebrow">XEM TRƯỚC {presentation.title.toUpperCase()}</span><h2>{data.title || data.name || data.hangul || record.id}</h2><p>{data.korean || data.description || data.guidance || data.explanation || data.preview || 'Chưa có mô tả.'}</p><dl><dt>Mã hệ thống</dt><dd><code>{record.id}</code></dd><dt>Trạng thái</dt><dd><Status status={record.status} /></dd></dl></dialog>
 }
 
 function exportCatalog(kind, records) {

@@ -94,7 +94,7 @@ export default function AppRoutes() {
   const [settings, saveSettings, settingsError] = useSettings()
   const learn = path.match(/^\/learn\/([^/]+)(\/practice)?$/)
   const workspace = path.match(/^\/(workspace|review)(?:\/([^/]+))?$/)
-  const catalogRoute = path.match(/^\/(manage|admin)\/catalog(?:\/(hangul|recognition|shadowing|topik))?$/)
+  const catalogRoute = path.match(/^\/(manage|admin)\/catalog(?:\/(hangul|recognition|shadowing|topik))?(?:\/(meaning|listening))?$/)
   const extendedRoute = path.match(/^\/(manage|admin)\/content(?:\/(grammar|sounds|pronunciation|reading|library|books|podcasts|blog|tutors))?$/)
   const communityReviewRoute = path.match(/^\/(manage|admin)\/community-shadowing$/)
   const rewardManagementRoute = path.match(/^\/(manage|admin)\/rewards$/)
@@ -273,7 +273,7 @@ export default function AppRoutes() {
       : <Status to={role === 'learner' ? '/login' : home} title="Không có quyền truy cập" description="Đăng nhập bằng tài khoản Manager hoặc Admin." />
   }
   else if (catalogRoute) {
-    const [, area, kind] = catalogRoute
+    const [, area, kind, recognitionSection] = catalogRoute
     const editable = role === 'manager' || role === 'admin'
     const permitted = Object.keys(catalogSections)
     const allowed = editable && (area !== 'admin' || role === 'admin')
@@ -281,7 +281,7 @@ export default function AppRoutes() {
       ? Object.fromEntries(Object.entries(api.data.staff).map(([section, snapshot]) => [section, snapshot.records]))
       : catalog
     screen = allowed
-      ? <CatalogPage key={location} area={area} kind={kind} catalog={staffCatalog} editable={editable} permitted={permitted}
+      ? <CatalogPage key={location} area={area} kind={kind} recognitionMode={kind === 'recognition' ? recognitionSection === 'listening' ? 'LISTENING' : 'MEANING' : undefined} catalog={staffCatalog} editable={editable} permitted={permitted}
         extension={catalogApiEnabled && !useStaffSample ? <ExtendedCatalogOverview area={area} /> : null}
         sample={useStaffSample || !catalogApiEnabled} canSwitchSource={catalogApiEnabled}
         storageError={useStaffSample ? sampleCatalogError : !catalogApiEnabled && catalogError}

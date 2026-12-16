@@ -39,6 +39,9 @@
 .catalog-option-row > input[type="radio"] { accent-color: var(--accent); }
 .catalog-option-row > span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #f0ede5; color: var(--muted); font-size: .75rem; font-weight: 700; }
 .catalog-option-row > input[type="text"] { min-width: 0; }
+.recognition-option-row { grid-template-columns: 18px 24px minmax(0, 1fr) auto; }
+.recognition-option-row > button { padding: 5px 10px; }
+.catalog-add-option { justify-self: start; }
 .stroke-template-notice { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #f3f7f1; color: var(--muted); }
 .stroke-template-notice strong { color: var(--accent); }
 .stroke-drawing-fieldset { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
@@ -97,15 +100,17 @@
 }
 .recognition-toolbar {
   display: grid;
-  grid-template-columns: minmax(280px, 1fr) 190px auto;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 220px) auto;
   align-items: end;
-  gap: 12px;
+  gap: 16px;
   margin: 18px 0;
-  padding: 14px;
+  padding: 16px;
 }
+.recognition-toolbar .catalog-search { width: 100%; max-width: none; min-width: 0; margin: 0; }
+.recognition-toolbar .catalog-search :is(input, select) { width: 100%; min-height: 44px; box-sizing: border-box; }
 .recognition-page-tools { justify-content: flex-start; gap: 8px; }
 .recognition-page-tools > button:last-child { margin-left: auto; }
-.recognition-result-count { padding: 10px 4px; color: var(--muted, #64748b); font-size: .88rem; }
+.recognition-result-count { display: flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--muted, #64748b); font-size: .88rem; white-space: nowrap; }
 .recognition-table-panel { overflow: hidden; padding: 0; }
 .recognition-table-wrap { overflow-x: auto; }
 .recognition-table { width: 100%; border-collapse: collapse; min-width: 900px; }
@@ -125,7 +130,8 @@
 .recognition-pagination button { min-width: 34px; padding: 7px 9px; font-size: .78rem; }
 .recognition-pagination button[aria-current="page"] { background: var(--accent); color: white; border-color: var(--accent); }
 @media (max-width: 800px) { .recognition-pagination { align-items: flex-start; flex-direction: column; } }
-@media (max-width: 800px) { .recognition-toolbar { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .recognition-toolbar { grid-template-columns: minmax(0, 1fr) minmax(160px, 220px); }.recognition-result-count { grid-column: 1 / -1; min-height: 0; } }
+@media (max-width: 560px) { .recognition-toolbar { grid-template-columns: minmax(0, 1fr); }.recognition-result-count { grid-column: auto; } }
 .management-page > h1 { margin-bottom: 3px; font-family: var(--sans); font-size: clamp(1.7rem, 2.3vw, 2rem); font-weight: 700; letter-spacing: -.025em; }
 .management-page > .lede { margin-bottom: 20px; color: #647068; font-size: .88rem; line-height: 1.5; }
 .management-breadcrumb { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; color: var(--muted); font-size: .82rem; }

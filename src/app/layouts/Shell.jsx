@@ -31,7 +31,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => Array.from(word)[0]).join('').toUpperCase()
   const t = useText(language)
   const studentGroups = [
-    { title: '', items: [['/study', 'Trang chính', '⌂'], ['/settings', 'Cài đặt', '⚙']] },
+    { title: '', items: [['/study', 'Trang chính', '⌂']] },
     { title: 'LUYỆN TẬP & THI CỬ', items: [
       [learningPaths.hangul, 'Luyện viết Hangul', '✎'],
       ['/recognize', 'Nhận diện', '◎'],
@@ -56,6 +56,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
       ['/books', 'Sách bản quyền', '▧'],
       ['/blog', 'Blog', '▤'],
     ] },
+    { title: 'HỆ THỐNG', items: [['/settings', 'Cài đặt', '⚙']] },
   ]
   const area = role === 'manager' ? '/manage' : '/admin'
   const extended = id => extendedCatalogs.find(([key]) => key === id)
@@ -66,6 +67,8 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
       [area + '/catalog/recognition', 'Câu hỏi nhận diện', '◉'],
       [area + '/catalog/shadowing', 'Video Shadowing', '▷'],
       [area + '/catalog/topik', 'Bộ đề TOPIK', '▣'],
+      [area + '/content/pronunciation', 'Lộ trình phát âm', '♫'],
+      [area + '/content/sounds', 'Bảng âm Hangul', '♪'],
       [area + '/content', 'Nội dung mở rộng', '▦'],
     ] },
     { title: 'TÀI NGUYÊN', items: [
@@ -73,7 +76,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
       [area + '/rewards', language === 'en' ? 'Collection management' : 'Quản lý bộ sưu tập', '▧'],
     ] },
     { title: 'HỆ THỐNG', items: [
-      [area + '/content/tutors', ...extended('tutors').slice(1)],
+      [area + '/content/tutors', 'Duyệt yêu cầu gia sư', '♙'],
       ...(role === 'admin' ? [['/accounts', 'Quản lý tài khoản', '⚑']] : []),
       ['/settings', 'Cài đặt', '⚙'],
     ] },
@@ -92,11 +95,18 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
         {groups.map(group => <div className="sidebar-group" key={group.title}>
           {group.title && <p className="sidebar-heading">{t(group.title)}</p>}
           {group.items.map(([url, label, icon]) => {
-            if (role !== 'learner' && url === area + '/content') return <details className="sidebar-content-dropdown" key={path + label}
-              open={path === url || ['grammar', 'sounds', 'pronunciation', 'reading'].some(id => path === url + '/' + id)}>
+            if (role !== 'learner' && url === area + '/catalog/recognition') return <details className="sidebar-content-dropdown" key={path + label}
+              open={path === url || path.startsWith(url + '/')}>
               <summary><span aria-hidden="true">{icon}</span>{t(label)}<span className="sidebar-dropdown-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span></summary>
               <div className="sidebar-content-submenu">
-                {['grammar', 'sounds', 'pronunciation', 'reading'].map(id => {
+                {[['meaning', 'Nhìn chữ → chọn nghĩa', 'Look → choose meaning'], ['listening', 'Nghe → chọn chữ', 'Listen → choose character']].map(([id, vi, english]) => <a key={id} href={'#' + url + '/' + id} aria-current={path === url + '/' + id ? 'page' : undefined} onClick={() => setSidebarOpen(false)}>{language === 'en' ? english : vi}</a>)}
+              </div>
+            </details>
+            if (role !== 'learner' && url === area + '/content') return <details className="sidebar-content-dropdown" key={path + label}
+              open={path === url || ['grammar', 'reading'].some(id => path === url + '/' + id)}>
+              <summary><span aria-hidden="true">{icon}</span>{t(label)}<span className="sidebar-dropdown-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span></summary>
+              <div className="sidebar-content-submenu">
+                {['grammar', 'reading'].map(id => {
                   const [, childLabel, childIcon] = extended(id)
                   const target = url + '/' + id
                   return <a key={id} href={'#' + target} aria-current={path === target ? 'page' : undefined}

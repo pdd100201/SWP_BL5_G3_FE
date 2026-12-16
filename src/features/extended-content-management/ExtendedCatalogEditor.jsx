@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react'
 import { catalogKinds } from './catalogFields.js'
+import { readCatalog } from './catalogApi.js'
 import { useLandingLanguage, useText } from '../language-settings/index.js'
 
 function Field({ label, value, onChange, type = 'text', required = false }) {
   const [language] = useLandingLanguage(); const t = useText(language)
-  return <label className="extended-field"><span>{t(label)}{required ? ' *' : ''}</span>
+  return <label className={'extended-field' + (type === 'textarea' ? ' extended-field-wide' : '')}><span>{t(label)}{required ? ' *' : ''}</span>
     {type === 'textarea'
       ? <textarea rows={4} value={value ?? ''} onChange={event => onChange(event.target.value)} required={required} />
       : <input type={type} value={value ?? ''} onChange={event => onChange(event.target.value)} required={required} />}
@@ -19,6 +21,18 @@ function StringRows({ title, values = [], onChange, label = 'Nội dung' }) {
     </div>)}
     {!values.length && <p>{t('Chưa có mục nào.')}</p>}
     <button className="secondary" type="button" onClick={() => onChange([...values, ''])}>{t('Thêm')} {t(label).toLowerCase()}</button>
+  </fieldset>
+}
+
+function SoundRows({ values = [], sounds = [], onChange }) {
+  const [language] = useLandingLanguage(); const t = useText(language)
+  return <fieldset className="extended-rows"><legend>{t('Các âm trong chặng')}</legend>
+    {values.map((value, index) => <div className="extended-string-row" key={index}>
+      <label className="extended-field"><span>{t('Âm')} {index + 1}</span><select required value={value} onChange={event => onChange(values.map((entry, at) => at === index ? event.target.value : entry))}><option value="">{t('Chọn âm trong Bảng âm')}</option>{sounds.map(sound => <option key={sound.code} value={sound.code}>{sound.hangul || sound.code} · {sound.romanization || '—'} ({sound.group || sound.category || '—'})</option>)}</select></label>
+      <button className="secondary" type="button" aria-label={t('Xóa âm') + ' ' + (index + 1)} onClick={() => onChange(values.filter((_, at) => at !== index))}>{t('Xóa')}</button>
+    </div>)}
+    {!values.length && <p>{t('Chưa có âm nào.')}</p>}
+    <button className="secondary" type="button" onClick={() => onChange([...values, ''])}>{t('Thêm âm')}</button>
   </fieldset>
 }
 
@@ -39,23 +53,90 @@ function ObjectRows({ title, values = [], fields, create, onChange, children }) 
   </fieldset>
 }
 
+function GrammarRows({ topics, values = [], onChange }) {
+  const [language] = useLandingLanguage(); const t = useText(language)
+  return <fieldset className="extended-rows"><legend>{t('Ngữ pháp trong bài')}</legend>
+    {values.map((item, index) => <div className="extended-nested-row" key={index}>
+      <strong>{t('Ngữ pháp')} {index + 1}</strong>
+      <label className="extended-field"><span>{t('Chọn ngữ pháp')}</span><select required value={item.code} onChange={event => onChange(values.map((entry, at) => at === index ? { ...entry, code: event.target.value } : entry))}><option value="">{t('Chọn ngữ pháp')}</option>{topics.map(topic => <option key={topic.code} value={topic.code}>{topic.label} ({topic.code})</option>)}</select></label>
+      <Field label={t('Ghi chú ngữ pháp')} type="textarea" value={item.note} onChange={note => onChange(values.map((entry, at) => at === index ? { ...entry, note } : entry))} />
+      <button className="secondary" type="button" aria-label={t('Xóa ngữ pháp') + ' ' + (index + 1)} onClick={() => onChange(values.filter((_, at) => at !== index))}>{t('Xóa')}</button>
+    </div>)}
+    {!values.length && <p>{t('Chưa có mục nào.')}</p>}
+    <button className="secondary" type="button" onClick={() => onChange([...values, { code: '', note: '' }])}>{t('Thêm mục')}</button>
+  </fieldset>
+}
+
 export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, busy, error }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const { data } = editor
+  const [grammarTopics, setGrammarTopics] = useState([])
+  const [readingCollections, setReadingCollections] = useState([])
+  const [collectionsError, setCollectionsError] = useState(false)
+  const [grammarError, setGrammarError] = useState(false)
+  const [sounds, setSounds] = useState([])
+  const [customSoundGroup, setCustomSoundGroup] = useState(false)
+  useEffect(() => {
+    if (kind !== 'reading' && kind !== 'pronunciation') return undefined
+    const controller = new AbortController()
+    async function load() {
+      const first = await readCatalog('grammar', { status: 'PUBLISHED', size: 100 }, controller.signal)
+      const pages = Math.ceil(first.total / 100)
+      const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, index) => readCatalog('grammar', { status: 'PUBLISHED', size: 100, page: index + 1 }, controller.signal)))
+      if (!controller.signal.aborted) setGrammarTopics([first, ...rest].flatMap(page => page.items).filter(item => item.published).map(item => ({ code: item.id, label: item.published.title || item.published.hangul || item.published.pattern || item.id })))
+    }
+    if (kind === 'reading') load().catch(() => { if (!controller.signal.aborted) setGrammarError(true) })
+    async function loadCollections() {
+      const first = await readCatalog('reading', { status: 'PUBLISHED', size: 100 }, controller.signal)
+      const pages = Math.ceil(first.total / 100)
+      const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, index) => readCatalog('reading', { status: 'PUBLISHED', size: 100, page: index + 1 }, controller.signal)))
+      if (!controller.signal.aborted) setReadingCollections([...new Map([first, ...rest].flatMap(page => page.items).filter(item => item.published?.collectionCode).map(item => [item.published.collectionCode, { code: item.published.collectionCode, title: item.published.collectionTitle }])).values()])
+    }
+    if (kind === 'reading') loadCollections().catch(() => { if (!controller.signal.aborted) setCollectionsError(true) })
+    async function loadSounds() {
+      const first = await readCatalog('sounds', { status: 'PUBLISHED', size: 100 }, controller.signal)
+      const pages = Math.ceil(first.total / 100)
+      const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, index) => readCatalog('sounds', { status: 'PUBLISHED', size: 100, page: index + 1 }, controller.signal)))
+      if (!controller.signal.aborted) setSounds([first, ...rest].flatMap(page => page.items).map(item => ({ code: item.id, ...(item.published || {}) })))
+    }
+    if (kind === 'pronunciation') loadSounds().catch(() => { if (!controller.signal.aborted) setCollectionsError(true) })
+    return () => controller.abort()
+  }, [kind])
   const update = patch => onChange({ ...editor, data: { ...data, ...patch }, dirty: true })
+  function previewHangul() {
+    if (!data.hangul || !('speechSynthesis' in window)) return
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(data.hangul)
+    utterance.lang = 'ko-KR'
+    utterance.rate = 0.82
+    window.speechSynthesis.speak(utterance)
+  }
   return <form className="extended-editor panel" onSubmit={event => { event.preventDefault(); onSave() }}>
     <h2>{t(editor.isNew ? 'Tạo bản nháp' : 'Chỉnh sửa bản nháp')}</h2>
     <p>{t('Bản đang công bố được giữ đến khi công bố bản nháp mới. Các trường có * là bắt buộc.')}</p>
     <fieldset disabled={busy} className="extended-editor-fields">
-      {kind !== 'podcasts' && <label className="extended-field"><span>{t('Mã học liệu')} *</span>
+      {kind !== 'podcasts' && kind !== 'reading' && kind !== 'pronunciation' && kind !== 'sounds' && <label className="extended-field"><span>{t('Mã học liệu')} *</span>
         <input value={editor.id} readOnly={!editor.isNew} required maxLength={80} onChange={event => onChange({ ...editor, id: event.target.value, dirty: true })} />
         <small>{t('1–80 chữ Latin, chữ số, dấu gạch ngang hoặc gạch dưới. Không đổi mã sau khi tạo.')}</small>
       </label>}
-      <div className="extended-field-grid">{catalogKinds[kind].fields.filter(([key]) => kind !== 'podcasts' || key !== 'videoId').map(([key, label, type]) => kind === 'podcasts' && key === 'url'
+      {kind === 'reading' && <><Field label="Tiêu đề" required value={data.title} onChange={title => update({ title })} />
+        <label className="extended-field"><span>{t('Cấp độ')} *</span><select required value={data.level ?? ''} onChange={event => update({ level: Number(event.target.value) || '' })}><option value="">{t('Chọn cấp độ')}</option>{[1, 2, 3, 4, 5, 6].map(level => <option key={level} value={level}>TOPIK {level}</option>)}</select></label>
+      </>}
+      {kind === 'pronunciation' && <Field label="Tên chặng" required value={data.title} onChange={title => update({ title })} />}
+      {kind === 'pronunciation' && <><label className="extended-field"><span>{t('Chặng số')} *</span><input type="number" min="1" max="999" required value={data.displayOrder ?? ''} onChange={event => update({ displayOrder: event.target.value === '' ? '' : Number(event.target.value) })} /></label><Field label="Mô tả chặng" type="textarea" value={data.description} onChange={description => update({ description })} /></>}
+      <div className="extended-field-grid">{catalogKinds[kind].fields.filter(([key]) => (kind !== 'podcasts' || key !== 'videoId') && (kind !== 'sounds' || key !== 'audioUrl') && (kind !== 'reading' && kind !== 'pronunciation' || !['title', 'collectionCode', 'collectionTitle'].includes(key))).map(([key, label, type]) => kind === 'sounds' && key === 'hangul'
+        ? <label className="extended-field" key={key}><span>{t(label)} *</span><div className="extended-inline-field"><input value={data[key] ?? ''} required onChange={event => update({ [key]: event.target.value })} /><button type="button" className="secondary" disabled={!data.hangul} onClick={previewHangul}>{t('Nghe thử')}</button></div></label>
+        : kind === 'sounds' && key === 'group'
+        ? <div key={key} className="extended-field"><label className="extended-field"><span>{t(label)} *</span><select value={customSoundGroup || data.group && !['Nguyên âm', 'Phụ âm', 'Âm ghép'].includes(data.group) ? '__other__' : data.group ?? ''} required onChange={event => { setCustomSoundGroup(event.target.value === '__other__'); update({ group: event.target.value === '__other__' ? '' : event.target.value }) }}><option value="">{t('Chọn nhóm âm')}</option><option value="Nguyên âm">{t('Nguyên âm')}</option><option value="Phụ âm">{t('Phụ âm')}</option><option value="Âm ghép">{t('Âm ghép')}</option><option value="__other__">{t('Khác')}</option></select></label>{(customSoundGroup || data.group && !['Nguyên âm', 'Phụ âm', 'Âm ghép'].includes(data.group)) && <label className="extended-field"><span>{t('Tên nhóm âm khác')} *</span><input required maxLength={80} value={data.group ?? ''} onChange={event => update({ group: event.target.value })} /></label>}</div>
+        : kind === 'podcasts' && key === 'url'
         ? <label className="extended-field" key={key}><span>{t('Liên kết podcast hoặc video')}</span><input type="url" placeholder="https://www.youtube.com/…" value={data.url ?? ''} onChange={event => update({ url: event.target.value })} /><small>{t('Dán đường link YouTube, Spotify hoặc nguồn khác. Mã video sẽ được lấy tự động khi cần.')}</small></label>
         : <Field key={key} label={t(kind === 'podcasts' && key === 'channel' ? 'Tên kênh' : label)} type={type === 'textarea' || type === 'url' ? type : 'text'} required={type === 'required'} value={data[key]} onChange={text => update({ [key]: text })} />)}</div>
       {kind === 'grammar' && <ObjectRows title={t('Ví dụ')} values={data.examples} fields={[[ 'korean', t('Tiếng Hàn'), 'required' ], [ 'translation', t('Bản dịch'), 'required' ]]} create={() => ({ korean: '', translation: '' })} onChange={examples => update({ examples })} />}
-      {kind === 'pronunciation' && <StringRows title="Các âm trong bài" label="Mã âm" values={data.soundCodes} onChange={soundCodes => update({ soundCodes })} />}
+      {kind === 'pronunciation' && <SoundRows values={data.soundCodes} sounds={sounds} onChange={soundCodes => update({ soundCodes })} />}
+      {kind === 'reading' && <>
+        <GrammarRows topics={grammarTopics} values={data.grammarItems?.length ? data.grammarItems : (data.grammarCodes?.length ? data.grammarCodes.map(code => ({ code, note: '' })) : (data.grammarCode ? [{ code: data.grammarCode, note: data.grammarNote ?? '' }] : []))} onChange={grammarItems => update({ grammarItems, grammarCodes: grammarItems.map(item => item.code).filter(Boolean), grammarCode: grammarItems.find(item => item.code)?.code ?? '', grammarNote: grammarItems.find(item => item.code)?.note ?? '' })} />
+        {grammarError && <small role="alert">{t('Không tải được danh sách ngữ pháp. Hãy tải lại trang rồi thử lại.')}</small>}
+      </>}
       {kind === 'reading' && <ObjectRows title="Câu hỏi" values={data.questions} fields={[[ 'prompt', 'Câu hỏi', 'required' ], [ 'explanation', 'Giải thích', 'textarea' ]]} create={() => ({ prompt: '', options: ['', ''], correct: 0, explanation: '' })} onChange={questions => update({ questions })}>
         {(question, change, index) => <>
           <StringRows title="Lựa chọn" label="Đáp án" values={question.options} onChange={options => {

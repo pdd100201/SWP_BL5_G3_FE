@@ -49,6 +49,7 @@ export default function SettingsPage({ settings, save, progress, storageError })
   return <Page title="Cài đặt" description="Thiết lập hồ sơ và trải nghiệm học tiếng Hàn trên trình duyệt này.">
     {storageError && <p role="alert">Trình duyệt không cho lưu cài đặt. Thay đổi chỉ có hiệu lực khi ứng dụng đang mở.</p>}
     <div className="settings-grid">
+      <div className="settings-column">
       <Panel className="settings-panel">
         <h2>Hồ sơ</h2>
         <form onSubmit={event => {
@@ -77,7 +78,18 @@ export default function SettingsPage({ settings, save, progress, storageError })
           <button type="button" className="secondary" onClick={exportData}>Xuất JSON</button>
         </Preference>
       </Panel>
-
+      <Panel className="settings-panel">
+        <h2>Âm thanh</h2>
+        <Toggle title="Hiệu ứng âm thanh" detail="Phát tiếng nhẹ khi hoàn thành một nét" checked={settings.sound} onChange={change('sound')} />
+        <Toggle title="Rung phản hồi" detail="Rung nhẹ sau một nét trên thiết bị hỗ trợ" checked={settings.vibration} onChange={change('vibration')} />
+      </Panel>
+      <Panel className="settings-panel">
+        <h2>Về ứng dụng</h2>
+        <Preference title="Phiên bản Dami"><span>{version}</span></Preference>
+        <LinkButton to="/practise" secondary>Hướng dẫn luyện viết Hangul</LinkButton>
+      </Panel>
+      </div>
+      <div className="settings-column">
       <Panel className="settings-panel">
         <h2>Học tập</h2>
         <Preference title={<label htmlFor="settings-goal">Mục tiêu mỗi ngày</label>} detail={`Đã luyện ${lettersToday}/${settings.goal} chữ Hangul hôm nay`}>
@@ -99,13 +111,6 @@ export default function SettingsPage({ settings, save, progress, storageError })
         <Toggle title="Hiện gợi ý nét" detail="Thứ tự và mẹo viết trên màn luyện Hangul" checked={settings.hints} onChange={change('hints')} />
         <Toggle title="Hiện bạn đồng hành" detail="Hiện hình đại diện cạnh lời chào" checked={settings.companion} onChange={change('companion')} />
       </Panel>
-
-      <Panel className="settings-panel">
-        <h2>Âm thanh</h2>
-        <Toggle title="Hiệu ứng âm thanh" detail="Phát tiếng nhẹ khi hoàn thành một nét" checked={settings.sound} onChange={change('sound')} />
-        <Toggle title="Rung phản hồi" detail="Rung nhẹ sau một nét trên thiết bị hỗ trợ" checked={settings.vibration} onChange={change('vibration')} />
-      </Panel>
-
       <Panel className="settings-panel">
         <h2>Hiển thị</h2>
         <Preference title={<label htmlFor="settings-theme">Tông màu giao diện</label>} detail="Chọn tông màu hoặc đổi theo giờ thiết bị">
@@ -120,12 +125,7 @@ export default function SettingsPage({ settings, save, progress, storageError })
         <Toggle title="Ánh sáng nền" detail="Thêm quầng sáng nhẹ phía sau nội dung" checked={settings.ambient} onChange={change('ambient')} />
         <Toggle title="Giảm chuyển động" detail="Giảm hiệu ứng và cuộn mượt" checked={settings.reducedMotion} onChange={change('reducedMotion')} />
       </Panel>
-
-      <Panel className="settings-panel">
-        <h2>Về ứng dụng</h2>
-        <Preference title="Phiên bản Dami"><span>{version}</span></Preference>
-        <LinkButton to="/practise" secondary>Hướng dẫn luyện viết Hangul</LinkButton>
-      </Panel>
+      </div>
     </div>
   </Page>
 }

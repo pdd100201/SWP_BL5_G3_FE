@@ -19,7 +19,7 @@ function statusLabel(record, copy) {
   return { PUBLISHED: copy.common.published, DRAFT: copy.common.draft, REVISION: copy.common.revision }[statusKey(record)] ?? statusKey(record)
 }
 
-export default function CatalogPage({ area, kind, catalog, editable, permitted, onChange, storageError, sample, canSwitchSource, extension }) {
+export default function CatalogPage({ area, kind, recognitionMode, catalog, editable, permitted, onChange, storageError, sample, canSwitchSource, extension }) {
   const { language, copy } = useCatalogMessages()
   const t = value => translateCatalogLabel(value, language)
   const [editing, setEditing] = useState('')
@@ -51,7 +51,8 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
         <span className="management-category-icon" aria-hidden="true">{({ hangul: '한', recognition: '◉', shadowing: '▷', topik: '▣' })[id]}</span>
         <h2>{copy.sections[id].title}</h2>
         <p>{(catalog[id] ?? []).filter(record => record.published).length} {t('đang công bố')} · {(catalog[id] ?? []).filter(record => record.draft).length} {t('bản nháp')}</p>
-        <LinkButton to={base + '/' + id + sampleQuery}>{t('Quản lý danh mục →')}</LinkButton>
+        {id === 'recognition' ? <div className="catalog-actions"><LinkButton to={base + '/recognition/meaning' + sampleQuery} secondary>{copy.editor.meaningMode}</LinkButton><LinkButton to={base + '/recognition/listening' + sampleQuery} secondary>{copy.editor.listeningMode}</LinkButton></div>
+          : <LinkButton to={base + '/' + id + sampleQuery}>{t('Quản lý danh mục →')}</LinkButton>}
       </Panel>)}
     </div>
     {!sections.length && <p>{t('Bạn chưa được giao mô-đun học liệu nào.')}</p>}
@@ -60,6 +61,8 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
 
   const section = catalogSections[kind]
   const records = catalog[kind] ?? []
+  const sectionRecords = kind === 'recognition' && recognitionMode
+    ? records.filter(record => (record.draft ?? record.published)?.mode === recognitionMode) : records
   const selected = records.find(record => record.id === editing)
   const normalize = value => value.toLocaleLowerCase('vi').normalize('NFC')
   const visible = records.filter(record => {
@@ -100,7 +103,7 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
     setSaving(true)
     try {
       await onChange(kind, id, action, transitionData, updateCatalog(records, id, action, transitionData))
-      setNotice({ draft: copy.common.saved, publish: sampleQuery ? copy.common.publishedSample : copy.common.publishedStudent, archive: copy.common.archived }[action])
+      setNotice({ draft: copy.common.saved, publish: sampleQuery ? copy.common.publishedSample : copy.common.publishedStudent, archive: copy.common.archived, delete: copy.recognition.deleted }[action])
       return true
     } catch (error) {
       setNotice(error.status === 409 ? copy.common.changed
@@ -144,10 +147,10 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
     onSave={async data => { if (await apply(selected?.id ?? crypto.randomUUID(), 'draft', data)) setEditing('') }}
     onTransition={apply} onBulk={applyMany} storageError={storageError} notice={notice} />
 
-  if (kind === 'recognition' && !editing) return <Page className="management-page" title={copy.sections[kind].title}
+  if (kind === 'recognition' && !editing) return <Page className="management-page" title={recognitionMode === 'LISTENING' ? copy.editor.listeningMode : copy.editor.meaningMode}
     description={t('Soạn câu hỏi, kiểm tra đáp án rồi công bố cho học viên.')}
-    breadcrumb={<ManagementBreadcrumb area={area} title={copy.sections[kind].title} copy={copy} />}>
-    <RecognitionBank records={records} sourceToggle={sourceToggle} sample={sample}
+    breadcrumb={<ManagementBreadcrumb area={area} title={recognitionMode === 'LISTENING' ? copy.editor.listeningMode : copy.editor.meaningMode} copy={copy} />}>
+    <RecognitionBank records={sectionRecords} sourceToggle={sourceToggle} sample={sample}
       editable={editable} saving={saving} editing={editing} onEdit={setEditing} onAdd={() => setEditing('new')}
       onTransition={apply} notice={notice} search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} />
   </Page>
@@ -201,15 +204,15 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
     breadcrumb={<ManagementBreadcrumb area={area} title={copy.sections[kind].title} copy={copy} />}>
     <div className="page-tools management-page-tools">
       {kind !== 'topik' && sourceToggle}
-      {kind !== 'topik' && !sampleQuery && <LinkButton to={section.student + (!sample ? '?source=published' : '')} secondary>{t('Xem màn Student')}</LinkButton>}
+      {kind !== 'topik' && kind !== 'recognition' && !sampleQuery && <LinkButton to={section.student + (!sample ? '?source=published' : '')} secondary>{t('Xem màn Student')}</LinkButton>}
       {editable && !editing && <button type="button" onClick={() => setEditing('new')}>{copy.common.addVerb} {copy.sections[kind].item}</button>}
     </div>
     {storageError ? <p role="alert">{t('Trình duyệt không cho lưu phiên. Thay đổi hiện chỉ có trong ứng dụng đang mở.')}</p>
       : <p role="status">{notice}</p>}
-    {editing ? <CatalogEditor key={editing} kind={kind} value={selected?.draft ?? selected?.published} saving={saving}
+    {editing ? <CatalogEditor key={editing} kind={kind} recognitionMode={recognitionMode} value={selected?.draft ?? selected?.published} saving={saving}
       onCancel={() => setEditing('')} onSave={async data => {
         if (selected) { setPendingUpdate(data); return }
-        if (await apply(crypto.randomUUID(), 'publish', data)) setEditing('')
+        if (await apply(crypto.randomUUID(), 'draft', data)) setEditing('')
       }} /> : <>
       <div className="catalog-filters">
         <label className="catalog-search">{t('Tìm')} {copy.sections[kind].item}
@@ -243,7 +246,7 @@ export default function CatalogPage({ area, kind, catalog, editable, permitted, 
       </div>
       {!visible.length && <p role="status">{t('Không tìm thấy học liệu.')}</p>}
     </>}
-    <ConfirmModal open={Boolean(pendingUpdate)} title={t('Xác nhận cập nhật')} message={t('Bạn có chắc muốn cập nhật học liệu này?')} confirmLabel={t('Cập nhật')} cancelLabel={t('Hủy')} onCancel={() => setPendingUpdate(null)} onConfirm={async () => { if (await apply(selected?.id, 'publish', pendingUpdate)) { setPendingUpdate(null); setEditing('') } }} />
+    <ConfirmModal open={Boolean(pendingUpdate)} title={t('Xác nhận cập nhật')} message={t('Bạn có chắc muốn cập nhật học liệu này?')} confirmLabel={t('Cập nhật')} cancelLabel={t('Hủy')} onCancel={() => setPendingUpdate(null)} onConfirm={async () => { if (await apply(selected?.id, 'draft', pendingUpdate)) { setPendingUpdate(null); setEditing('') } }} />
   </Page>
 }
 

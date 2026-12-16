@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Panel } from '../../../shared/ui/UI.jsx'
+import { ConfirmModal, Panel } from '../../../shared/ui/UI.jsx'
 import { useCatalogMessages } from '../catalogMessages.js'
 
 const pageSize = 8
@@ -11,6 +11,7 @@ function statusOf(record) {
 export default function RecognitionBank({ records, sourceToggle, sample, editable, saving, editing, onEdit, onAdd, onTransition, notice, search, setSearch, statusFilter, setStatusFilter }) {
   const { copy } = useCatalogMessages()
   const [page, setPage] = useState(0)
+  const [pendingDelete, setPendingDelete] = useState(null)
   const visible = records.filter(record => {
     const item = record.draft ?? record.published
     const haystack = [item.title, item.prompt, item.explanation, ...(item.options ?? [])].filter(Boolean).join(' ').toLocaleLowerCase('vi')
@@ -24,7 +25,6 @@ export default function RecognitionBank({ records, sourceToggle, sample, editabl
   return <>
     <div className="page-tools recognition-page-tools">
       {sourceToggle}
-      {!sample && <a className="button secondary" href="#/recognize">{copy.common.student}</a>}
       {editable && !editing && <button type="button" onClick={onAdd}>+ {copy.recognition.add}</button>}
     </div>
     {notice && <p role="status">{notice}</p>}
@@ -47,7 +47,7 @@ export default function RecognitionBank({ records, sourceToggle, sample, editabl
           const item = record.draft ?? record.published
           const status = statusOf(record)
           return <tr key={record.id}>
-            <td><strong>{item.title}</strong><small>{record.id}</small></td>
+            <td><strong>{item.title}</strong></td>
             <td><span className="recognition-type">{item.mode === 'LISTENING' ? copy.recognition.listen : copy.recognition.look}</span></td>
             <td><strong className="recognition-prompt" lang="ko">{item.prompt}</strong><small>{item.explanation}</small></td>
             <td>{item.options?.length ?? 0} {copy.recognition.answers}</td>
@@ -56,6 +56,7 @@ export default function RecognitionBank({ records, sourceToggle, sample, editabl
               {editable && <button type="button" className="secondary" disabled={saving} onClick={() => onEdit(record.id)}>{copy.common.edit}</button>}
               {editable && record.draft && <button type="button" disabled={saving} onClick={() => onTransition(record.id, 'publish')}>{copy.common.publish}</button>}
               {editable && record.published && <button type="button" className="secondary" disabled={saving} onClick={() => onTransition(record.id, 'archive')}>{copy.recognition.stop}</button>}
+              {editable && <button type="button" className="secondary" disabled={saving} onClick={() => setPendingDelete(record)}>{copy.recognition.delete}</button>}
             </div></td>
           </tr>
         })}
@@ -68,5 +69,11 @@ export default function RecognitionBank({ records, sourceToggle, sample, editabl
           <button type="button" className="secondary" disabled={currentPage + 1 >= pageCount} onClick={() => setPage(currentPage + 1)}>{copy.common.next} →</button></div>
       </nav>}
     </Panel>
+    <ConfirmModal open={Boolean(pendingDelete)} title={copy.recognition.deleteTitle}
+      message={pendingDelete ? `${copy.recognition.deleteConfirm} “${(pendingDelete.draft ?? pendingDelete.published)?.title}”?` : ''}
+      confirmLabel={copy.recognition.delete} cancelLabel={copy.common.cancel}
+      onCancel={() => setPendingDelete(null)} onConfirm={async () => {
+        if (pendingDelete && await onTransition(pendingDelete.id, 'delete')) setPendingDelete(null)
+      }} />
   </>
 }
