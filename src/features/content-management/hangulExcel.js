@@ -44,7 +44,7 @@ function validateRow(row, rowNumber) {
   }
 }
 
-export function parseHangulWorkbook(arrayBuffer) {
+export function parseHangulWorkbook(arrayBuffer, existingRecords = []) {
   const workbook = XLSX.read(arrayBuffer, { type: 'array' })
   const sheetName = workbook.SheetNames[0]
   if (!sheetName) return { items: [], errors: [{ row: 0, column: '', message: 'File không có sheet dữ liệu.' }] }
@@ -54,12 +54,14 @@ export function parseHangulWorkbook(arrayBuffer) {
   const items = []
   const errors = []
   const seen = new Set()
+  const existingTexts = new Set(existingRecords.map(record => (record.draft ?? record.published)?.text).filter(Boolean))
   rows.forEach((row, index) => {
     if (!Object.values(row).some(value => String(value ?? '').trim())) return
     const result = validateRow(row, index + 2)
     errors.push(...result.errors)
     if (result.item && !result.errors.length) {
-      if (seen.has(result.item.text)) errors.push({ row: index + 2, column: 'Chữ cái', message: `Chữ ${result.item.text} bị lặp trong file.` })
+      if (existingTexts.has(result.item.text)) errors.push({ row: index + 2, column: 'Chữ cái', message: `Chữ ${result.item.text} đã tồn tại trong ngân hàng.` })
+      else if (seen.has(result.item.text)) errors.push({ row: index + 2, column: 'Chữ cái', message: `Chữ ${result.item.text} bị lặp trong file.` })
       else {
         seen.add(result.item.text)
         items.push(result.item)

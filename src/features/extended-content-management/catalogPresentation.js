@@ -60,7 +60,11 @@ export function catalogData(record) {
 export function catalogFilterValue(kind, record) {
   const presentation = catalogPresentation(kind)
   const data = catalogData(record)
-  return kind === 'reading' ? (data.level ? `TOPIK ${data.level}` : '') : (data[presentation.filterKey] || '')
+  // Reading now filters by level; retain the older collection label as a
+  // compatibility fallback for existing draft/sample records without level.
+  return kind === 'reading'
+    ? (data.level ? `TOPIK ${data.level}` : (data.collectionTitle || ''))
+    : (data[presentation.filterKey] || '')
 }
 
 export function catalogFilterOptions(kind, records) {

@@ -132,7 +132,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
     event.target.value = ''
     if (!file || !onImport) return
     try {
-      const preview = parseHangulWorkbook(await file.arrayBuffer())
+      const preview = parseHangulWorkbook(await file.arrayBuffer(), records)
       setImportPreview(preview)
     } catch (error) {
       window.alert(error.message || 'Không thể đọc file Excel.')

@@ -19,3 +19,12 @@ test('Hangul Excel parser accepts valid rows and reports row-level errors', () =
   assert.equal(result.items[0].text, 'ㅏ')
   assert.ok(result.errors.some(error => error.row === 3 && error.column === 'Chữ cái'))
 })
+
+test('Hangul Excel parser rejects a character already in the bank', () => {
+  const sheet = XLSX.utils.json_to_sheet([{ 'Chữ cái': 'ㅏ', 'Âm': '아', 'Từ vựng': '아기', 'Nghĩa': 'Em bé', 'Ghi chú': 'Mẫu.' }])
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, sheet, 'Hangul')
+  const result = parseHangulWorkbook(XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }), [{ published: { text: 'ㅏ' } }])
+  assert.equal(result.items.length, 0)
+  assert.ok(result.errors.some(error => error.message.includes('đã tồn tại')))
+})

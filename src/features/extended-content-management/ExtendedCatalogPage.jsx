@@ -5,6 +5,9 @@ import { catalogKinds, initialData, statuses, youtubeVideoId } from './catalogFi
 import { changeItem, errorMessage, readCatalog, readItem } from './catalogApi.js'
 import ExtendedCatalogEditor from './ExtendedCatalogEditor.jsx'
 import { catalogData, catalogFilterOptions, catalogFilterValue, catalogPresentation, sortCatalogItems } from './catalogPresentation.js'
+import { downloadPronunciationExport, parsePronunciationWorkbook } from './pronunciationExcel.js'
+import { downloadSoundsExport, parseSoundsWorkbook } from './soundsExcel.js'
+import { downloadLibraryExport, parseLibraryWorkbook } from './libraryExcel.js'
 import './extended-content-management.css'
 
 function areaPath(area) { return area === 'admin' ? '/admin' : '/manage' }
@@ -78,6 +81,9 @@ function CatalogContent({ kind, area }) {
   const [transitionRequest, setTransitionRequest] = useState(null)
   const [deleteRequest, setDeleteRequest] = useState(null)
   const [preview, setPreview] = useState(null)
+  const [excelPreview, setExcelPreview] = useState(null)
+  const [excelKind, setExcelKind] = useState(null)
+  const [excelSaving, setExcelSaving] = useState(false)
   const [busy, setBusy] = useState(false)
   const searchInput = useRef(null)
   const active = useRef(false)
@@ -171,6 +177,46 @@ function CatalogContent({ kind, area }) {
   }
   function refreshVersion() { perform(async () => { const latest = editor && !editor.isNew ? await readItem(kind, editor.id) : await readCatalog(kind, { size: 1 }); if (!active.current) return; if (editor) setEditor(value => ({ ...value, version: latest.version })); setConflict(false); setNotice(t('Đã tải phiên bản mới và giữ nội dung đang sửa.')); setReload(value => value + 1) }) }
 
+  async function handleExcelImport(event, importKind) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    try {
+      const requests = [readCatalog(importKind, { status: 'ALL', page: 0, size: 1000 })]
+      if (importKind === 'pronunciation') requests.push(readCatalog('sounds', { status: 'PUBLISHED', page: 0, size: 1000 }))
+      const [allRecords, sounds] = await Promise.all(requests)
+      const parsed = importKind === 'pronunciation'
+        ? parsePronunciationWorkbook(await file.arrayBuffer(), allRecords.items ?? [], sounds?.items ?? [])
+        : importKind === 'sounds'
+          ? parseSoundsWorkbook(await file.arrayBuffer(), allRecords.items ?? [])
+          : parseLibraryWorkbook(await file.arrayBuffer(), allRecords.items ?? [])
+      setExcelKind(importKind)
+      setExcelPreview(parsed)
+      setError('')
+    } catch (problem) {
+      setError(problem.message || 'Không thể đọc file Excel.')
+    }
+  }
+
+  async function confirmExcelImport() {
+    if (!excelPreview?.items.length || excelPreview.errors.length) return
+    setExcelSaving(true); setError(''); setNotice('')
+    try {
+      let version = catalog.version
+      for (const item of excelPreview.items) {
+        const result = await changeItem(excelKind, item.id, 'create', version, item)
+        version = result.version
+      }
+      setExcelPreview(null); setExcelKind(null)
+      setNotice(`Đã nhập ${excelPreview.items.length} chặng ở trạng thái bản nháp.`)
+      setReload(value => value + 1)
+    } catch (problem) {
+      setError(errorMessage(problem) + ' Nếu một phần dữ liệu đã được lưu, hãy kiểm tra lại danh sách trước khi nhập lại.')
+    } finally {
+      setExcelSaving(false)
+    }
+  }
+
   const rawItems = catalog?.items ?? []
   const filterOptions = kind === 'pronunciation' ? [] : catalogFilterOptions(kind, rawItems)
   const filteredItems = sortCatalogItems(kind, rawItems.filter(record => kind === 'pronunciation' || !filter || catalogFilterValue(kind, record) === filter), sort)
@@ -181,7 +227,7 @@ function CatalogContent({ kind, area }) {
 
   return <section className="extended-management extended-catalog-page" aria-busy={busy || loading}>
     <nav className="extended-breadcrumb" aria-label={t('Đường dẫn')}><a href={'#' + base + '/content'}>← {t('Nội dung mở rộng')}</a><span aria-hidden="true">/</span><strong>{t(presentation.title)}</strong></nav>
-    <div className="extended-heading"><div><h1>{t(presentation.title)} <span className="extended-count">{catalog?.total ?? '—'} {t(presentation.noun)}</span></h1><p>{t(presentation.description)}</p></div><div className="extended-heading-actions">{kind !== 'pronunciation' && kind !== 'sounds' && kind !== 'tutors' && <button type="button" className="secondary" disabled={!catalog || loading} onClick={() => exportCatalog(kind, filteredItems)}>⇩ {t('Xuất dữ liệu')}</button>}{kind !== 'tutors' && <button type="button" disabled={disabled} onClick={createDraft}>＋ {t('Thêm ' + presentation.action)}</button>}</div></div>
+    <div className="extended-heading"><div><h1>{t(presentation.title)} <span className="extended-count">{catalog?.total ?? '—'} {t(presentation.noun)}</span></h1><p>{t(presentation.description)}</p></div><div className="extended-heading-actions">{(kind === 'pronunciation' || kind === 'sounds' || kind === 'library') && <><button type="button" className="secondary" disabled={!catalog || loading} onClick={() => kind === 'pronunciation' ? downloadPronunciationExport(filteredItems) : kind === 'sounds' ? downloadSoundsExport(filteredItems) : downloadLibraryExport(filteredItems)}>⇩ Tải Excel</button><label className="secondary extended-file-button">⇧ Nhập Excel<input type="file" accept=".xlsx,.xls" hidden disabled={busy} onChange={event => handleExcelImport(event, kind)} /></label></>}{kind !== 'pronunciation' && kind !== 'sounds' && kind !== 'library' && kind !== 'tutors' && <button type="button" className="secondary" disabled={!catalog || loading} onClick={() => exportCatalog(kind, filteredItems)}>⇩ {t('Xuất dữ liệu')}</button>}{kind !== 'tutors' && <button type="button" disabled={disabled} onClick={createDraft}>＋ {t('Thêm ' + presentation.action)}</button>}</div></div>
     {notice && <p className="extended-notice" role="status">{notice}</p>}{error && <p className="extended-error" role="alert">{error}</p>}{conflict && <button type="button" className="secondary" disabled={busy} onClick={refreshVersion}>Tải phiên bản mới, giữ nội dung đang sửa</button>}
     {editor && <EditorModal busy={busy} onCancel={() => { if (editor.dirty) setCloseRequested(true); else { setEditor(null); setError(''); setConflict(false) } }}>
       {() => <ExtendedCatalogEditor kind={kind} editor={editor} onChange={value => { setEditor(value); setError('') }} busy={busy} error={error} onSave={saveDraft} />}
@@ -194,6 +240,7 @@ function CatalogContent({ kind, area }) {
     {loading && <p role="status">Đang tải danh mục…</p>}{listError && <div className="extended-error" role="alert"><p>{listError}</p><button className="secondary" type="button" disabled={busy} onClick={() => setReload(value => value + 1)}>Thử tải lại</button></div>}
     {!loading && !listError && catalog && <>{view === 'table' ? <CatalogTable kind={kind} items={filteredItems} columns={presentation.columns} sort={sort} onSort={updateSort} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} onDelete={kind === 'sounds' || kind === 'pronunciation' ? remove : undefined} /> : <CatalogGrid kind={kind} items={filteredItems} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} onDelete={kind === 'sounds' || kind === 'pronunciation' ? remove : undefined} />}{!filteredItems.length && <p className="extended-empty" role="status">Không có {presentation.noun} phù hợp. Thử đổi từ khóa hoặc bộ lọc.</p>}<footer className="extended-footer"><span>Hiển thị {filteredItems.length} trên {catalog.total} {presentation.noun} · Trang {query.page + 1} / {pages}</span><div><button className="secondary" type="button" disabled={disabled || query.page === 0} onClick={() => setQuery(value => ({ ...value, page: value.page - 1 }))}>‹</button>{Array.from({ length: Math.min(pages, 5) }, (_, index) => <button className={index === query.page ? '' : 'secondary'} type="button" key={index} aria-current={index === query.page ? 'page' : undefined} disabled={disabled} onClick={() => setQuery(value => ({ ...value, page: index }))}>{index + 1}</button>)}<button className="secondary" type="button" disabled={disabled || query.page + 1 >= pages} onClick={() => setQuery(value => ({ ...value, page: query.page + 1 }))}>›</button><select aria-label="Số mục mỗi trang" value={query.size} disabled={disabled} onChange={event => setQuery(value => ({ ...value, size: Number(event.target.value), page: 0 }))}>{[10, 20, 50].map(size => <option key={size} value={size}>{size} / trang</option>)}</select></div></footer></>}
     {preview && <PreviewDialog kind={kind} record={preview} onClose={() => setPreview(null)} />}
+    {(kind === 'pronunciation' || kind === 'sounds' || kind === 'library') && excelPreview && <ExcelImportDialog kind={excelKind} preview={excelPreview} saving={excelSaving} onCancel={() => { setExcelPreview(null); setExcelKind(null) }} onConfirm={confirmExcelImport} />}
   </section>
 }
 
@@ -260,6 +307,21 @@ function PreviewDialog({ kind, record, onClose }) {
   const ref = useRef(null); const data = catalogData(record); const presentation = catalogPresentation(kind)
   useEffect(() => { if (ref.current && !ref.current.open) ref.current.showModal() }, [])
   return <dialog ref={ref} className="extended-preview" onClose={onClose}><button type="button" className="extended-preview-close secondary" onClick={onClose}>Đóng</button><span className="eyebrow">XEM TRƯỚC {presentation.title.toUpperCase()}</span><h2>{data.title || data.name || data.hangul || record.id}</h2><p>{data.korean || data.description || data.guidance || data.explanation || data.preview || 'Chưa có mô tả.'}</p><dl><dt>Mã hệ thống</dt><dd><code>{record.id}</code></dd><dt>Trạng thái</dt><dd><Status status={record.status} /></dd></dl></dialog>
+}
+
+function ExcelImportDialog({ kind, preview, saving, onCancel, onConfirm }) {
+  const ref = useRef(null)
+  useEffect(() => { if (ref.current && !ref.current.open) ref.current.showModal() }, [])
+  return <dialog ref={ref} className="extended-import-dialog" onClose={onCancel}>
+    <button type="button" className="extended-preview-close secondary" onClick={onCancel} disabled={saving}>Đóng</button>
+    <span className="eyebrow">NHẬP DỮ LIỆU</span>
+    <h2>Xem trước nhập Excel</h2>
+    <p>Kiểm tra dữ liệu trước khi tạo bản nháp trong {kind === 'sounds' ? 'Bảng âm' : kind === 'library' ? 'Thư viện' : 'lộ trình phát âm'}.</p>
+    <div className="extended-import-summary"><strong>{preview.items.length}</strong><span>dòng hợp lệ</span><strong className={preview.errors.length ? 'has-errors' : ''}>{preview.errors.length}</strong><span>dòng lỗi</span></div>
+    {preview.errors.length > 0 && <div className="extended-error"><strong>Không thể nhập dữ liệu:</strong><ul>{preview.errors.slice(0, 12).map((error, index) => <li key={index}>Dòng {error.row}{error.column ? ` · ${error.column}` : ''}: {error.message}</li>)}{preview.errors.length > 12 && <li>… và {preview.errors.length - 12} lỗi khác.</li>}</ul></div>}
+    <div className="extended-import-table-wrap"><table className="extended-table"><thead><tr>{kind === 'sounds' ? <><th>Dòng</th><th>ID</th><th>Hangul</th><th>Nhóm âm</th><th>Phiên âm</th><th>Audio</th></> : kind === 'library' ? <><th>Dòng</th><th>ID</th><th>Tên tài liệu</th><th>Chuyên mục</th><th>Nguồn</th></> : <><th>Dòng</th><th>ID</th><th>Tên chặng</th><th>Chuyên đề</th><th>Thứ tự</th><th>Mã âm</th></>}</tr></thead><tbody>{preview.items.slice(0, 10).map((item, index) => kind === 'sounds' ? <tr key={item.id}><td>✓ {index + 2}</td><td><code>{item.id}</code></td><td className="kr-text">{item.hangul}</td><td>{item.group}</td><td>{item.romanization || '—'}</td><td>{item.audioUrl ? 'Có' : '—'}</td></tr> : kind === 'library' ? <tr key={item.id}><td>✓ {index + 2}</td><td><code>{item.id}</code></td><td>{item.title}</td><td>{item.category || '—'}</td><td>{item.path || item.url}</td></tr> : <tr key={item.id}><td>✓ {index + 2}</td><td><code>{item.id}</code></td><td>{item.title}</td><td>{item.collectionTitle}</td><td>{item.displayOrder}</td><td>{item.soundCodes.length} mã</td></tr>)}</tbody></table></div>
+    <footer className="extended-import-actions"><span>{preview.errors.length ? 'Sửa file Excel rồi nhập lại.' : 'Dữ liệu hợp lệ và sẽ được tạo dưới dạng bản nháp.'}</span><div><button type="button" className="secondary" onClick={onCancel} disabled={saving}>Hủy</button><button type="button" onClick={onConfirm} disabled={saving || !preview.items.length || preview.errors.length}>Nhập dữ liệu</button></div></footer>
+  </dialog>
 }
 
 function exportCatalog(kind, records) {

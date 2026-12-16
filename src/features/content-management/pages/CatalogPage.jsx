@@ -6,6 +6,7 @@ import HangulBank from '../components/HangulBank.jsx'
 import RecognitionBank from '../components/RecognitionBank.jsx'
 import { catalogSections, updateCatalog } from '../catalog.js'
 import { translateCatalogLabel, useCatalogMessages } from '../catalogMessages.js'
+import { nextRecognitionId } from '../recognitionIds.js'
 import './catalog.css'
 
 function statusKey(record) {
@@ -171,7 +172,7 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
     let current = records
     try {
       for (const item of items) {
-        const id = crypto.randomUUID()
+        const id = nextRecognitionId(current, item.mode)
         const nextRecords = updateCatalog(current, id, 'draft', item)
         await onChange(kind, id, 'draft', item, nextRecords)
         current = nextRecords
@@ -303,7 +304,7 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
     {editing ? <CatalogEditor key={editing} kind={kind} recognitionMode={recognitionMode} value={selected?.draft ?? selected?.published} saving={saving}
       onCancel={() => setEditing('')} onSave={async data => {
         if (selected) { setPendingUpdate(data); return }
-        if (await apply(crypto.randomUUID(), 'draft', data)) setEditing('')
+        if (await apply(kind === 'recognition' ? nextRecognitionId(records, data.mode) : crypto.randomUUID(), 'draft', data)) setEditing('')
       }} /> : <>
       <div className="catalog-filters">
         <label className="catalog-search">{t('Tìm')} {copy.sections[kind].item}

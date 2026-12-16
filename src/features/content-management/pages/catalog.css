@@ -110,6 +110,38 @@
 .recognition-toolbar .catalog-search :is(input, select) { width: 100%; min-height: 44px; box-sizing: border-box; }
 .recognition-page-tools { justify-content: flex-start; gap: 8px; }
 .recognition-page-tools > button:last-child { margin-left: auto; }
+.recognition-import-dialog { width: min(920px, calc(100vw - 28px)); max-height: min(90dvh, 760px); overflow: hidden; padding: 0; border: 0; border-radius: 16px; background: #fffdf8; color: #1e2922; box-shadow: 0 20px 70px #0004; }
+.recognition-import-dialog::backdrop { background: #15251b85; backdrop-filter: blur(3px); }
+.recognition-import-shell { display: flex; max-height: min(90dvh, 760px); flex-direction: column; }
+.recognition-import-header { display: flex; justify-content: space-between; gap: 24px; padding: 28px 32px 22px; border-bottom: 1px solid #e6e3da; background: linear-gradient(135deg, #f7f3e9, #fffdf8); }
+.recognition-import-header span { color: #2d684b; font-size: .7rem; font-weight: 800; letter-spacing: .14em; }
+.recognition-import-header h2 { margin: 4px 0 6px; color: #17271e; font-size: 1.5rem; }
+.recognition-import-header p { margin: 0; color: #667269; font-size: .92rem; }
+.recognition-import-close { display: grid; flex: 0 0 auto; width: 36px; height: 36px; place-items: center; border: 1px solid #d8d8cf; border-radius: 50%; background: #fff; color: #536158; font-size: 1.25rem; cursor: pointer; }
+.recognition-import-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 18px 32px 0; }
+.recognition-import-stats > div { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 12px 16px; border: 1px solid #e2e0d8; border-radius: 12px; background: #fff; }
+.recognition-import-stats strong { font-size: 1.55rem; }
+.recognition-import-stats span { color: #647168; font-size: .85rem; font-weight: 700; }
+.recognition-import-stats .is-valid { border-color: #b9e3cb; background: #f1fbf5; color: #1e7548; }
+.recognition-import-stats .is-error { border-color: #f0c1b7; background: #fff5f2; color: #b3422e; }
+.recognition-import-stats .is-neutral { background: #f7f7f3; color: #58645c; }
+.recognition-import-errors { max-height: 180px; overflow: auto; margin: 16px 32px 0; padding: 14px 16px; border: 1px solid #efc0b5; border-radius: 12px; background: #fff5f2; color: #963a2b; }
+.recognition-import-errors ul { margin: 8px 0 0; padding-left: 20px; }
+.recognition-import-errors li { margin: 4px 0; font-size: .86rem; }
+.recognition-import-errors p { margin: 8px 0 0; color: #b15a4c; font-size: .82rem; }
+.recognition-import-preview { min-height: 0; margin: 18px 32px 0; overflow: hidden; border: 1px solid #dfded6; border-radius: 12px; background: #fff; }
+.recognition-import-preview > div:first-child { display: flex; justify-content: space-between; gap: 16px; padding: 13px 16px; border-bottom: 1px solid #e7e6df; }
+.recognition-import-preview > div:first-child span { color: #7a847d; font-size: .8rem; }
+.recognition-import-table-scroll { max-height: 270px; overflow: auto; }
+.recognition-import-preview table { width: 100%; border-collapse: collapse; }
+.recognition-import-preview th { position: sticky; top: 0; z-index: 1; padding: 10px 12px; background: #2d5b45; color: #fff; font-size: .76rem; text-align: left; }
+.recognition-import-preview td { padding: 11px 12px; border-bottom: 1px solid #eeece6; color: #445047; font-size: .86rem; white-space: nowrap; }
+.recognition-import-preview tr:last-child td { border-bottom: 0; }
+.recognition-import-prompt { color: #28624f !important; font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif; font-size: 1.1rem !important; font-weight: 700; }
+.recognition-import-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; padding: 20px 32px 26px; }
+.recognition-import-actions > span { color: #68736b; font-size: .82rem; }
+.recognition-import-actions > div { display: flex; gap: 10px; }
+@media (max-width: 600px) { .recognition-import-header, .recognition-import-stats, .recognition-import-actions { padding-left: 18px; padding-right: 18px; } .recognition-import-errors, .recognition-import-preview { margin-left: 18px; margin-right: 18px; } .recognition-import-actions { align-items: flex-end; flex-direction: column; } .recognition-import-actions > div { width: 100%; } .recognition-import-actions button { flex: 1; } }
 .recognition-result-count { display: flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--muted, #64748b); font-size: .88rem; white-space: nowrap; }
 .recognition-table-panel { overflow: hidden; padding: 0; }
 .recognition-table-wrap { overflow-x: auto; }
