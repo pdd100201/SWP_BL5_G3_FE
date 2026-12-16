@@ -28,6 +28,7 @@ function ReadingAttempt({ passage, onComplete, reload }) {
       setNotice(error.status === 409 ? 'Bài đọc đã thay đổi. Hãy tải nội dung mới trước khi làm tiếp.'
         : error.status === 400 ? 'Hãy chọn một đáp án cho mỗi câu hỏi.'
           : error.status === 401 || error.status === 403 ? 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.'
+            : error.status === 503 ? 'Máy chủ không truy cập được cơ sở dữ liệu hoặc cấu trúc bảng chưa sẵn sàng. Hãy kiểm tra backend và MySQL.'
             : 'Không kiểm tra được bài làm. Hãy thử lại.')
     } finally {
       setPending(false)
