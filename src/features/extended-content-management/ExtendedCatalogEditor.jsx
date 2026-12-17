@@ -76,6 +76,16 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
   const [grammarError, setGrammarError] = useState(false)
   const [sounds, setSounds] = useState([])
   const [customSoundGroup, setCustomSoundGroup] = useState(false)
+  const [blogCategories, setBlogCategories] = useState([])
+  const [customBlogCategory, setCustomBlogCategory] = useState(false)
+  useEffect(() => {
+    if (kind !== 'blog') return undefined
+    const controller = new AbortController()
+    readCatalog('blog', { status: 'ALL', size: 100 }, controller.signal)
+      .then(result => { if (!controller.signal.aborted) setBlogCategories([...new Set(result.items.flatMap(item => [item.draft?.category, item.published?.category]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'))) })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [kind])
   useEffect(() => {
     if (kind !== 'reading' && kind !== 'pronunciation') return undefined
     const controller = new AbortController()
@@ -115,10 +125,11 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
     <h2>{t(editor.isNew ? 'Tạo bản nháp' : 'Chỉnh sửa bản nháp')}</h2>
     <p>{t('Bản đang công bố được giữ đến khi công bố bản nháp mới. Các trường có * là bắt buộc.')}</p>
     <fieldset disabled={busy} className="extended-editor-fields">
-      {kind !== 'podcasts' && kind !== 'reading' && kind !== 'pronunciation' && kind !== 'sounds' && <label className="extended-field"><span>{t('Mã học liệu')} *</span>
+      {kind !== 'podcasts' && kind !== 'reading' && kind !== 'pronunciation' && kind !== 'sounds' && kind !== 'blog' && <label className="extended-field"><span>{t('Mã học liệu')} *</span>
         <input value={editor.id} readOnly={!editor.isNew} required maxLength={80} onChange={event => onChange({ ...editor, id: event.target.value, dirty: true })} />
         <small>{t('1–80 chữ Latin, chữ số, dấu gạch ngang hoặc gạch dưới. Không đổi mã sau khi tạo.')}</small>
       </label>}
+      {kind === 'blog' && !editor.isNew && <p className="extended-field"><span>Đường dẫn bài viết</span><code>{editor.id}</code></p>}
       {kind === 'reading' && <><Field label="Tiêu đề" required value={data.title} onChange={title => update({ title })} />
         <label className="extended-field"><span>{t('Cấp độ')} *</span><select required value={data.level ?? ''} onChange={event => update({ level: Number(event.target.value) || '' })}><option value="">{t('Chọn cấp độ')}</option>{[1, 2, 3, 4, 5, 6].map(level => <option key={level} value={level}>TOPIK {level}</option>)}</select></label>
       </>}
@@ -130,6 +141,8 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
         ? <div key={key} className="extended-field"><label className="extended-field"><span>{t(label)} *</span><select value={customSoundGroup || data.group && !['Nguyên âm', 'Phụ âm', 'Âm ghép'].includes(data.group) ? '__other__' : data.group ?? ''} required onChange={event => { setCustomSoundGroup(event.target.value === '__other__'); update({ group: event.target.value === '__other__' ? '' : event.target.value }) }}><option value="">{t('Chọn nhóm âm')}</option><option value="Nguyên âm">{t('Nguyên âm')}</option><option value="Phụ âm">{t('Phụ âm')}</option><option value="Âm ghép">{t('Âm ghép')}</option><option value="__other__">{t('Khác')}</option></select></label>{(customSoundGroup || data.group && !['Nguyên âm', 'Phụ âm', 'Âm ghép'].includes(data.group)) && <label className="extended-field"><span>{t('Tên nhóm âm khác')} *</span><input required maxLength={80} value={data.group ?? ''} onChange={event => update({ group: event.target.value })} /></label>}</div>
         : kind === 'podcasts' && key === 'url'
         ? <label className="extended-field" key={key}><span>{t('Liên kết podcast hoặc video')}</span><input type="url" placeholder="https://www.youtube.com/…" value={data.url ?? ''} onChange={event => update({ url: event.target.value })} /><small>{t('Dán đường link YouTube, Spotify hoặc nguồn khác. Mã video sẽ được lấy tự động khi cần.')}</small></label>
+        : kind === 'blog' && key === 'category'
+        ? <div key={key} className="extended-field"><label className="extended-field"><span>Phân loại</span><select value={customBlogCategory || data.category && !blogCategories.includes(data.category) ? '__other__' : data.category ?? ''} onChange={event => { setCustomBlogCategory(event.target.value === '__other__'); update({ category: event.target.value === '__other__' ? '' : event.target.value }) }}><option value="">Chọn phân loại</option>{blogCategories.map(category => <option key={category} value={category}>{category}</option>)}<option value="__other__">Phân loại mới…</option></select></label>{(customBlogCategory || data.category && !blogCategories.includes(data.category)) && <label className="extended-field"><span>Tên phân loại mới</span><input maxLength={80} value={data.category ?? ''} onChange={event => update({ category: event.target.value })} /></label>}</div>
         : <Field key={key} label={t(kind === 'podcasts' && key === 'channel' ? 'Tên kênh' : label)} type={type === 'textarea' || type === 'url' ? type : 'text'} required={type === 'required'} value={data[key]} onChange={text => update({ [key]: text })} />)}</div>
       {kind === 'grammar' && <ObjectRows title={t('Ví dụ')} values={data.examples} fields={[[ 'korean', t('Tiếng Hàn'), 'required' ], [ 'translation', t('Bản dịch'), 'required' ]]} create={() => ({ korean: '', translation: '' })} onChange={examples => update({ examples })} />}
       {kind === 'pronunciation' && <SoundRows values={data.soundCodes} sounds={sounds} onChange={soundCodes => update({ soundCodes })} />}
@@ -157,7 +170,7 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
         </>}
       </ObjectRows>}
       {kind === 'blog' && <>
-        <StringRows title="Ảnh bìa" label="Ảnh bìa" values={data.cover} onChange={cover => update({ cover })} />
+        <StringRows title="Chữ trang trí bìa" label="Dòng chữ" values={data.cover} onChange={cover => update({ cover })} />
         <ObjectRows title="Phần bài viết" values={data.sections} fields={[[ 'title', 'Tiêu đề phần', 'required' ], [ 'text', 'Nội dung', 'textarea' ]]} create={() => ({ title: '', text: '' })} onChange={sections => update({ sections })} />
         <fieldset className="extended-rows"><legend>{t('Hoạt động liên quan')}</legend>
           <label className="extended-checkbox"><input type="checkbox" checked={data.activity != null} onChange={event => update({ activity: event.target.checked ? { path: '', label: '' } : null })} />{t('Thêm liên kết hoạt động')}</label>

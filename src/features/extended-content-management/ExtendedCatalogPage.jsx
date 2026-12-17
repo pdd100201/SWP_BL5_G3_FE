@@ -5,10 +5,15 @@ import { catalogKinds, initialData, statuses, youtubeVideoId } from './catalogFi
 import { changeItem, errorMessage, readCatalog, readItem } from './catalogApi.js'
 import ExtendedCatalogEditor from './ExtendedCatalogEditor.jsx'
 import { catalogData, catalogFilterOptions, catalogFilterValue, catalogPresentation, sortCatalogItems } from './catalogPresentation.js'
+<<<<<<< Updated upstream
 import { downloadPronunciationExport, parsePronunciationWorkbook } from './pronunciationExcel.js'
 import { downloadSoundsExport, parseSoundsWorkbook } from './soundsExcel.js'
 import { downloadLibraryExport, parseLibraryWorkbook } from './libraryExcel.js'
 import { downloadReadingExport, parseReadingWorkbook } from './readingExcel.js'
+=======
+import { accountRequest } from '../../shared/api/accountRequest.js'
+import { getAuthSession } from '../authentication/index.js'
+>>>>>>> Stashed changes
 import './extended-content-management.css'
 
 function areaPath(area) { return area === 'admin' ? '/admin' : '/manage' }
@@ -46,7 +51,57 @@ export function ExtendedCatalogOverview({ area = 'manage' }) {
 
 export function ExtendedCatalogPage({ kind, area = 'manage' }) {
   if (!Object.hasOwn(catalogKinds, kind)) return <Page title="Không tìm thấy danh mục"><LinkButton to={areaPath(area) + '/content'}>Về danh mục mở rộng</LinkButton></Page>
+  if (kind === 'tutors') return <TutorApplicationManagement area={area} />
   return <CatalogContent key={kind} kind={kind} area={area} />
+}
+
+function TutorApplicationManagement({ area }) {
+  const [items, setItems] = useState([])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [selected, setSelected] = useState(null)
+  const [editing, setEditing] = useState(false)
+  async function load() { try { const session = await getAuthSession(); setItems(await accountRequest('/tutor-applications/management', session)) } catch { setError('Không tải được danh sách yêu cầu gia sư.') } }
+  useEffect(() => { load() }, [])
+  async function review(id, action) {
+    setBusy(true); setError('')
+    try { const session = await getAuthSession(); await accountRequest(`/tutor-applications/management/${id}/${action}`, session, 'PUT'); await load() }
+    catch { setError('Không cập nhật được trạng thái yêu cầu.') } finally { setBusy(false) }
+  }
+  async function remove(id) {
+    if (!window.confirm('Xóa đơn đăng ký gia sư này?')) return
+    setBusy(true); setError('')
+    try { const session = await getAuthSession(); await accountRequest(`/tutor-applications/management/${id}`, session, 'DELETE'); await load() }
+    catch { setError('Không xóa được đơn đăng ký.') } finally { setBusy(false) }
+  }
+  async function saveEdit(event) {
+    event.preventDefault()
+    const data = Object.fromEntries(new FormData(event.currentTarget))
+    const payload = { ...data, locations: [data.location], subjects: [data.subject] }
+    setBusy(true); setError('')
+    try { const session = await getAuthSession(); await accountRequest(`/tutor-applications/management/${selected.id}`, session, 'PUT', payload); setEditing(false); setSelected(null); await load() }
+    catch { setError('Không lưu được hồ sơ gia sư.') } finally { setBusy(false) }
+  }
+  return <Page title="Duyệt yêu cầu gia sư" description="Xem và duyệt các hồ sơ đăng ký làm gia sư.">
+    <div className="extended-management extended-catalog-page"><div className="extended-table-wrap"><table className="extended-table"><thead><tr><th>Ứng viên</th><th>Hình thức &amp; chuyên môn</th><th>Giới thiệu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+      {items.map(item => <tr key={item.id}><td><strong>{item.displayName}</strong><small>{item.applicant}</small></td><td>{item.location} · {item.subject}</td><td>{item.description}</td><td><span className={'extended-status' + (item.status === 'APPROVED' ? ' is-published' : '')}>{item.status === 'PENDING' ? 'Chờ duyệt' : item.status === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối'}</span></td><td><span className="extended-row-actions"><button type="button" className="secondary" disabled={busy} onClick={() => { setSelected(item); setEditing(false) }}>Xem</button>{item.status === 'PENDING' ? <><button type="button" disabled={busy} onClick={() => review(item.id, 'approve')}>Duyệt</button><button type="button" className="secondary" disabled={busy} onClick={() => review(item.id, 'reject')}>Từ chối</button></> : item.status === 'APPROVED' ? <><button type="button" className="secondary" disabled={busy} onClick={() => { setSelected(item); setEditing(true) }}>Sửa</button><button type="button" className="secondary" disabled={busy} onClick={() => review(item.id, 'reject')}>Ngừng công bố</button></> : null}</span></td></tr>)}
+    </tbody></table></div>{error && <p className="extended-error" role="alert">{error}</p>}{!items.length && !error && <p className="extended-empty">Chưa có yêu cầu đăng ký gia sư.</p>}</div>
+    {selected && <ConfirmModal open className="tutor-detail-modal" title={editing ? 'Sửa hồ sơ gia sư' : 'Chi tiết đơn đăng ký'} confirmLabel="Đóng" onConfirm={() => { setSelected(null); setEditing(false) }} onCancel={() => { setSelected(null); setEditing(false) }}>
+      {editing ? <form className="tutor-detail-edit-form" onSubmit={saveEdit}>{[['displayName','Tên hiển thị'],['initials','Tên viết tắt'],['credential','Chứng chỉ'],['lesson','Tên lớp'],['format','Hình thức học'],['location','Khu vực'],['subject','Chuyên môn']].map(([name,label]) => <label key={name}>{label}<input name={name} defaultValue={name === 'location' ? selected.location : name === 'subject' ? selected.subject : selected[name] || ''} required /></label>)}<label>Giới thiệu lớp<textarea name="description" defaultValue={selected.description || ''} required /></label><button type="submit" disabled={busy}>Lưu thay đổi</button></form> : <>
+      <div className="tutor-detail-grid">
+        <div><span>Ứng viên</span><strong>{selected.displayName}</strong></div>
+        <div><span>Tài khoản</span><strong>{selected.applicant}</strong></div>
+        <div><span>Tên viết tắt</span><strong>{selected.initials || selected.displayName?.split(/\s+/).map(part => part[0]).join('').slice(0, 8).toUpperCase() || '—'}</strong></div>
+        <div><span>Chứng chỉ</span><strong>{selected.credential || selected.subject || '—'}</strong></div>
+        <div><span>Tên lớp</span><strong>{selected.lesson || selected.description || selected.subject || '—'}</strong></div>
+        <div><span>Hình thức học</span><strong>{selected.format || 'Chưa cập nhật'}</strong></div>
+        <div><span>Khu vực</span><strong>{selected.locations?.join(' · ') || selected.location}</strong></div>
+        <div><span>Chuyên môn</span><strong>{selected.subjects?.join(' · ') || selected.subject}</strong></div>
+        <div className="tutor-detail-full"><span>Giới thiệu lớp</span><p>{selected.description || '—'}</p></div>
+      </div>
+      </>}
+    </ConfirmModal>}
+  </Page>
 }
 
 function validateData(kind, data) {
@@ -137,7 +192,8 @@ function CatalogContent({ kind, area }) {
   function edit(record) { perform(async () => { const detail = await readItem(kind, record.id); if (!active.current) return; setConflict(false); setEditor({ id: record.id, isNew: false, version: detail.version, data: initialData(kind, detail.item.draft ?? detail.item.published), dirty: false }) }) }
   function saveDraft() {
     const id = editor.isNew && (kind === 'reading' || kind === 'pronunciation' || kind === 'sounds') ? generatedCode(kind, editor.data.title || editor.data.hangul)
-      : editor.isNew && kind === 'podcasts' ? podcastId(editor.data.title) : editor.id
+      : editor.isNew && kind === 'podcasts' ? podcastId(editor.data.title)
+      : editor.isNew && kind === 'blog' ? generatedCode('blog', editor.data.title) : editor.id
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) { setError(t('Mã học liệu chỉ được dùng chữ Latin, số, dấu gạch ngang hoặc gạch dưới.')); return }
     const readingData = kind === 'reading' ? { ...editor.data, collectionCode: `reading-topik-${editor.data.level}`, collectionTitle: `Đọc hiểu TOPIK ${editor.data.level}` } : kind === 'pronunciation' ? { ...editor.data, collectionCode: editor.data.collectionCode || generatedCode('pronunciation-set', editor.data.title), collectionTitle: editor.data.title } : editor.data
     const validation = validateData(kind, readingData)
@@ -293,7 +349,7 @@ function renderCell(kind, column, record) {
   if (column === 'guidance' || column === 'description') return <span className="extended-clamp">{data.guidance || data.explanation || data.description || data.preview || '—'}</span>
   if (column === 'title') return <><strong>{data.title || data.name || data.hangul || record.id}</strong>{data.korean && <small lang="ko" className="kr-text">{data.korean}</small>}</>
   if (column === 'author') return <>{data.publisher || data.channel || 'Admin Dami'}<small>{data.seller || data.publishedAt || '—'}</small></>
-  if (column === 'content') return data.soundCodes ? `${data.soundCodes.length} âm · mã âm` : data.questions ? `${data.korean?.length ?? 0} chữ · ${data.questions.length} câu hỏi` : data.sections ? `${data.sections.length} phần · Chuẩn SEO` : data.videoId || data.description?.slice(0, 40) || '—'
+  if (column === 'content') return data.soundCodes ? `${data.soundCodes.length} âm · mã âm` : data.questions ? `${data.korean?.length ?? 0} chữ · ${data.questions.length} câu hỏi` : data.sections ? `${data.sections.length} phần` : data.videoId || data.description?.slice(0, 40) || '—'
   if (column === 'level') return <span className="extended-tag">{data.level ? `TOPIK ${data.level}` : '—'}</span>
   if (column === 'order') return <span className="extended-tag">{data.displayOrder != null ? '#' + data.displayOrder : '—'}</span>
   return '—'

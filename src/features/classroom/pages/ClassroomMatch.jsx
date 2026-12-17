@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Panel } from '../../../shared/ui/UI.jsx'
-import { classroomQuestions } from '../classroomQuestions.js'
+import { accountRequest } from '../../../shared/api/accountRequest.js'
+import { getAuthSession } from '../../authentication/index.js'
 
 const colors = [
   ['Xanh lá', '#89bda8'], ['Xanh dương', '#93bcd1'], ['Hồng', '#dfa5a2'],
@@ -67,11 +68,20 @@ function Round({ question, seconds, team, last, onAdvance }) {
 
 export default function ClassroomMatch() {
   const [teams, setTeams] = useState(defaultTeams)
-  const [source, setSource] = useState('syllables')
-  const [mode, setMode] = useState('meaning')
+  const [questions, setQuestions] = useState([])
+  const [questionError, setQuestionError] = useState('')
   const [count, setCount] = useState(12)
   const [seconds, setSeconds] = useState(20)
   const [match, setMatch] = useState(null)
+  const [classes, setClasses] = useState([])
+  const [classId, setClassId] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  useEffect(() => {
+    getAuthSession().then(session => accountRequest('/classroom/classes', session)).then(setClasses).catch(() => {})
+    getAuthSession().then(session => accountRequest('/classroom/match-questions', session)).then(setQuestions)
+      .catch(() => setQuestionError('Không tải được câu hỏi thi đấu.'))
+  }, [])
 
   function updateTeam(index, updates) {
     setTeams(teams.map((team, position) => position === index ? { ...team, ...updates } : team))
@@ -96,6 +106,9 @@ export default function ClassroomMatch() {
           } : current)} />
       </> : <Panel className="classroom-round">
         <h2>{tied ? 'Hai đội hòa nhau' : winner.name + ' chiến thắng!'}</h2>
+        <p>{teams[0].name}: {match.scores[0]} · {teams[1].name}: {match.scores[1]}</p>
+        <button type="button" disabled={saved} onClick={async () => { try { const session = await getAuthSession(); await accountRequest('/classroom/classes/activities', session, 'POST', { type: 'MATCH', title: `${teams[0].name} vs ${teams[1].name}`, classId: classId ? Number(classId) : null, details: { teams: teams.map(team => team.name), scores: match.scores, questionIds: match.questions.map(item => item.id), seconds } }); setSaved(true); setSaveError('') } catch { setSaveError('Không lưu được trận đấu.') } }}>{saved ? 'Đã lưu kết quả' : 'Lưu kết quả trận đấu'}</button>
+        {saveError && <p role="alert">{saveError}</p>}
         <button type="button" onClick={() => setMatch(null)}>Thiết lập trận mới</button>
       </Panel>}
     </>
@@ -105,7 +118,9 @@ export default function ClassroomMatch() {
     event.preventDefault()
     if (teams.some(team => !team.name.trim())) return
     setTeams(teams.map(team => ({ ...team, name: team.name.trim() })))
-    setMatch({ questions: classroomQuestions(source, mode, count), index: 0, scores: [0, 0] })
+    if (!questions.length) { setQuestionError('Chưa có câu hỏi. Admin cần tạo câu hỏi trong Quản lý chế độ lớp học.'); return }
+    setQuestionError('')
+    setMatch({ questions: [...questions].sort(() => Math.random() - 0.5).slice(0, count), index: 0, scores: [0, 0] })
   }}>
     <section>
       <h2>Người chơi</h2>
@@ -119,13 +134,14 @@ export default function ClassroomMatch() {
     </section>
     <section>
       <h2>Thiết lập trận đấu</h2>
+      <label>Gắn với lớp<select value={classId} onChange={event => setClassId(event.target.value)}><option value="">Không gắn lớp</option>{classes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       <div className="classroom-options">
-        <ChoiceGroup label="Nguồn câu hỏi" selected={source} onChange={setSource} values={[[ 'syllables', 'Một âm tiết'], ['words', 'Nhiều âm tiết'], ['sentences', 'Xếp câu']]} />
-        {source !== 'sentences' && <ChoiceGroup label="Chế độ câu" selected={mode} onChange={setMode} values={[[ 'meaning', 'Nhìn chữ → nghĩa'], ['listen', 'Nghe → chữ'], ['mixed', 'Trộn']]} />}
+        {questionError && <p role="alert">{questionError}</p>}
+        <p>{questions.length} câu hỏi từ ngân hàng câu hỏi.</p>
         <ChoiceGroup label="Số câu" selected={count} onChange={setCount} values={[8, 12, 16].map(value => [value, value])} />
         <ChoiceGroup label="Giờ mỗi câu" selected={seconds} onChange={setSeconds} values={[0, 15, 20, 30, 40].map(value => [value, value ? value + ' giây' : 'Tắt'])} />
       </div>
     </section>
-    <button className="classroom-start" type="submit" disabled={teams.some(team => !team.name.trim())}>Bắt đầu trận →</button>
+    <button className="classroom-start" type="submit" disabled={!questions.length || teams.some(team => !team.name.trim())}>Bắt đầu trận →</button>
   </form>
 }

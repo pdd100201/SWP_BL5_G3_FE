@@ -18,6 +18,7 @@
 .tutors-title p, .tutor-card-heading p {
   margin: 0;
 }
+.tutors-title-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
 .tutors-stats, .tutors-steps, .tutors-grid {
   display: grid;
@@ -83,6 +84,17 @@
 .tutors-filter-options button { border-radius: 999px; }
 .tutors-filter-options button[aria-pressed='true'] { background: var(--accent); color: white; }
 .tutors-results { margin-block: 16px; }
+.tutor-applications-modal { width: min(560px, calc(100% - 32px)); max-height: min(75vh, 700px); padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: inherit; }
+.tutor-applications-modal::backdrop { background: rgb(20 31 26 / 55%); }
+.tutor-applications-modal-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+.tutor-applications-modal-heading h2 { margin: 0; }
+.tutor-applications-list { display: grid; gap: 10px; }
+.tutor-application-status { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; }
+.tutor-application-status h3, .tutor-application-status p { margin: 0; }
+.tutor-application-status p { margin-top: 4px; color: var(--muted); }
+.tutor-application-status-pending { background: #f5edda; color: #795b1b; }
+.tutor-application-status-approved { background: #dcefe2; color: var(--accent); }
+.tutor-application-status-rejected { background: #f3dfda; color: #994735; }
 .tutors-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .tutor-card-heading { align-items: center; gap: 12px; margin-bottom: 16px; }
 .tutor-card-heading h2 { margin-bottom: 2px; }
@@ -101,11 +113,18 @@
   font-weight: 700;
 }
 
-.tutors-application { display: grid; gap: 16px; justify-items: start; max-width: 660px; }
+.tutors-application { display: grid; gap: 16px; justify-items: start; width: min(100%, 760px); margin-inline: auto; }
 .tutors-application .panel { width: 100%; }
 .tutors-application form { display: grid; gap: 14px; justify-items: start; }
-.tutors-application label { display: grid; gap: 6px; width: 100%; font-weight: 650; }
+.tutors-application label { display: grid; gap: 6px; width: 100%; font-weight: 500; }
+.tutors-application label :is(input, select, textarea) { font-weight: 400; }
 .tutors-application form p { margin: 0; }
+.tutors-application .tutor-application-rows { display: grid; gap: 12px; width: 100%; min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+.tutors-application .tutor-application-rows legend { padding-inline: 6px; font-weight: 650; }
+.tutors-application .tutor-application-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: end; min-width: 0; }
+.tutors-application .tutor-application-row label { grid-column: 1 / -1; }
+.tutors-application .tutor-application-row input { width: 100%; min-width: 0; }
+.tutors-application .tutor-application-rows > button { justify-self: start; }
 
 @media (max-width: 650px) {
   .tutors-stats, .tutors-steps, .tutors-grid { grid-template-columns: minmax(0, 1fr); }

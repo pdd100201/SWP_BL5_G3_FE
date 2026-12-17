@@ -33,7 +33,7 @@ const presentations = {
     title: 'Blog', noun: 'bài viết', action: 'bài viết',
     description: 'Quản lý bài viết chia sẻ kinh nghiệm học tiếng Hàn, lộ trình tự học, văn hóa và tin tức cập nhật.',
     search: 'Tìm theo tiêu đề bài viết, tag, slug...', filter: 'Danh mục Blog', filterKey: 'category',
-    columns: [['title', 'Bài viết'], ['category', 'Danh mục'], ['author', 'Tác giả & ngày xuất bản'], ['content', 'SEO & lượt đọc'], ['id', 'Đường dẫn']],
+    columns: [['title', 'Bài viết'], ['category', 'Danh mục'], ['author', 'Tác giả & ngày xuất bản'], ['id', 'Đường dẫn']],
   },
   podcasts: {
     title: 'Podcast', noun: 'tập podcast', action: 'tập podcast',

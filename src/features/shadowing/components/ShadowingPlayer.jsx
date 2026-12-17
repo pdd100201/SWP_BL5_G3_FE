@@ -5,7 +5,7 @@ import { loadYouTubePlayer } from '../youtubePlayer.js'
 import { accountRequest } from '../../../shared/api/accountRequest.js'
 import { getAuthSession } from '../../authentication/index.js'
 
-export default function ShadowingPlayer({ lesson, saved, onSave }) {
+export default function ShadowingPlayer({ lesson, saved, onSave, community = false }) {
   const container = useRef(null)
   const player = useRef(null)
   const { videoId, cues } = lesson
@@ -15,11 +15,11 @@ export default function ShadowingPlayer({ lesson, saved, onSave }) {
   const [status, setStatus] = useState('loading')
   const [showRomanization, setShowRomanization] = useState(true)
   const [showTranslation, setShowTranslation] = useState(true)
-  const [score, setScore] = useState(75)
   const [completion, setCompletion] = useState(null)
   const [completing, setCompleting] = useState(false)
   const activeIndex = activeCueAt(time, lesson)
   const cue = cues[activeIndex]
+  const hasRomanization = cues.some(item => item.romanization?.trim())
   const source = 'https://www.youtube.com/watch?v=' + videoId
   const notes = cues.map(item =>
     `${formatTime(item.start)}  ${item.korean}\n${item.romanization}\n${item.meaning}`,
@@ -29,7 +29,8 @@ export default function ShadowingPlayer({ lesson, saved, onSave }) {
     setCompleting(true)
     try {
       const session = await getAuthSession()
-      const result = await accountRequest('/video/lessons/' + lesson.id + '/completion', session, 'POST', { score: Number(score) })
+      const completionPath = community ? '/community/shadowing/' + lesson.id + '/completion' : '/video/lessons/' + lesson.id + '/completion'
+      const result = await accountRequest(completionPath, session, 'POST', { score: 100 })
       setCompletion(result)
       onSave({ complete: true, videoId })
     } catch (error) { setCompletion({ error: error.message }) }
@@ -98,8 +99,8 @@ export default function ShadowingPlayer({ lesson, saved, onSave }) {
     <div className="shadowing-tools">
       <a className="button secondary" href={`data:text/plain;charset=utf-8,${encodeURIComponent(notes)}`}
         download="shadowing-chao-hoi.txt">Tải lời luyện</a>
-      <button type="button" className={showRomanization ? '' : 'secondary'} aria-pressed={showRomanization}
-        onClick={() => setShowRomanization(!showRomanization)}>Phiên âm</button>
+      {hasRomanization && <button type="button" className={showRomanization ? '' : 'secondary'} aria-pressed={showRomanization}
+        onClick={() => setShowRomanization(!showRomanization)}>Phiên âm</button>}
       <button type="button" className={showTranslation ? '' : 'secondary'} aria-pressed={showTranslation}
         onClick={() => setShowTranslation(!showTranslation)}>Bản dịch</button>
     </div>
@@ -140,7 +141,6 @@ export default function ShadowingPlayer({ lesson, saved, onSave }) {
         </ol>
         <div className="shadowing-tools">
           {saved?.complete || completion?.xp !== undefined ? <p role="status">Đã hoàn thành · +{completion?.xp ?? 0} XP</p> : <>
-            <label className="shadowing-score">Điểm luyện (0–100)<input type="number" min="0" max="100" value={score} onChange={event => setScore(event.target.value)} /></label>
             <button type="button" disabled={completing} onClick={completeLesson}>{completing ? 'Đang lưu…' : 'Đánh dấu đã luyện xong'}</button>
           </>}
           {completion?.error && <p role="alert">{completion.error}</p>}

@@ -31,13 +31,16 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
   const listPath = community ? '/community-shadowing' : '/learn/shadowing'
   const isList = path === listPath
   const [communityVideos, setCommunityVideos] = useState([])
+  const [myVideos, setMyVideos] = useState([])
+  const [communityTab, setCommunityTab] = useState('community')
   const [showSubmit, setShowSubmit] = useState(false)
   const [form, setForm] = useState({ title: '', videoUrl: '', koreanSubtitles: '', vietnameseSubtitles: '' })
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    if (!community || !isList) return
+    if (!community) return
     fetch('/api/v1/community/shadowing').then(response => response.ok ? response.json() : []).then(items => setCommunityVideos(items.map(normalizeCommunity)))
+    if (isList) fetch('/api/v1/community/shadowing/mine', { credentials: 'same-origin' }).then(response => response.ok ? response.json() : []).then(items => setMyVideos(items.map(normalizeCommunity)))
   }, [community, isList])
 
   async function submit(event) {
@@ -56,8 +59,10 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
         body: JSON.stringify({ title: form.title, videoUrl: form.videoUrl, cues })
       })
       if (!response.ok) throw new Error(response.status === 401 ? 'Vui lòng đăng nhập để gửi video.' : 'Không thể gửi video.')
+      const created = await response.json()
       setForm({ title: '', videoUrl: '', koreanSubtitles: '', vietnameseSubtitles: '' })
       setShowSubmit(false)
+      setMyVideos(value => [normalizeCommunity(created), ...value])
       setMessage('Đã gửi video. Bài đang chờ quản lý duyệt.')
     } catch (error) { setMessage(error.message) }
   }
@@ -66,34 +71,46 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
   const activeLesson = community ? communityVideos.find(item => String(item.id) === path.split('/').pop()) : lesson
 
   return <Page title={community ? 'Shadowing cộng đồng' : 'Shadowing video'}
-    description={community ? 'Video do cộng đồng gửi và được quản lý duyệt.' : 'Xem video tiếng Hàn, chọn từng câu và nhắc lại theo giọng mẫu.'}>
+    description={community && isList ? 'Video do cộng đồng gửi và được quản lý duyệt.' : 'Xem video tiếng Hàn, chọn từng câu và nhắc lại theo giọng mẫu.'}>
     {isList ? <>
-      <div className="page-tools"><button type="button" onClick={() => setShowSubmit(value => !value)}>{showSubmit ? 'Đóng biểu mẫu' : 'Gửi video shadowing'}</button></div>
-      {message && <p role="status">{message}</p>}
-      {showSubmit && <Panel className="shadowing-submit">
-        <h2>Gửi video shadowing</h2>
-        <p>Video sẽ chỉ hiển thị sau khi Manager hoặc Admin duyệt.</p>
-        <form onSubmit={submit}>
-          <label>Tên bài<input required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
-          <label>Link YouTube<input required type="url" value={form.videoUrl} onChange={event => setForm({ ...form, videoUrl: event.target.value })} /></label>
-          <label>Phụ đề tiếng Hàn *<textarea required rows={7} placeholder={'0:00\n안녕하세요.\n\n0:03\n만나서 반가워요.'} value={form.koreanSubtitles} onChange={event => setForm({ ...form, koreanSubtitles: event.target.value })} /></label>
-          <label>Bản dịch tiếng Việt<textarea rows={7} placeholder={'0:00\nXin chào.\n\n0:03\nRất vui được gặp bạn.'} value={form.vietnameseSubtitles} onChange={event => setForm({ ...form, vietnameseSubtitles: event.target.value })} /></label>
-          <small>Mỗi mốc thời gian đặt trên một dòng, câu tương ứng đặt ở dòng kế tiếp.</small>
-          <button type="submit">Gửi duyệt</button>
-        </form>
-      </Panel>}
-      <div className="module-grid">{list.map(video => <Panel key={video.id} className="shadowing-lesson">
-      <h2>{video.title}</h2>
-      <p>{video.author} · {video.cues.length} câu luyện</p>
+      {community && <div className="page-tools shadowing-community-tools"><button type="button" onClick={() => setShowSubmit(true)}>↥ &nbsp;Gửi video shadowing</button></div>}
+      {community && message && <p role="status">{message}</p>}
+      {community && showSubmit && <div className="shadowing-submit-backdrop" role="presentation" onClick={event => { if (event.target === event.currentTarget) setShowSubmit(false) }}>
+        <Panel className="shadowing-submit shadowing-submit-modal" role="dialog" aria-modal="true" aria-labelledby="shadowing-submit-title">
+          <button type="button" className="shadowing-submit-close" aria-label="Đóng biểu mẫu" onClick={() => setShowSubmit(false)}>×</button>
+          <h2 id="shadowing-submit-title">Gửi video shadowing</h2>
+          <p>Video sẽ chỉ hiển thị sau khi Manager hoặc Admin duyệt.</p>
+          <form onSubmit={submit}>
+            <label>Tên bài<input required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
+            <label>Link YouTube<input required type="url" value={form.videoUrl} onChange={event => setForm({ ...form, videoUrl: event.target.value })} /></label>
+            <label>Phụ đề tiếng Hàn *<textarea required rows={7} placeholder={'0:00\n안녕하세요.\n\n0:03\n만나서 반가워요.'} value={form.koreanSubtitles} onChange={event => setForm({ ...form, koreanSubtitles: event.target.value })} /></label>
+            <label>Bản dịch tiếng Việt<textarea rows={7} placeholder={'0:00\nXin chào.\n\n0:03\nRất vui được gặp bạn.'} value={form.vietnameseSubtitles} onChange={event => setForm({ ...form, vietnameseSubtitles: event.target.value })} /></label>
+            <small>Mỗi mốc thời gian đặt trên một dòng, câu tương ứng đặt ở dòng kế tiếp.</small>
+            <button type="submit">Gửi duyệt</button>
+          </form>
+        </Panel>
+      </div>}
+      {community && <nav className="shadowing-community-tabs" aria-label="Nội dung Shadowing cộng đồng"><button type="button" className={communityTab === 'community' ? 'active' : ''} aria-pressed={communityTab === 'community'} onClick={() => setCommunityTab('community')}>Video cộng đồng</button><button type="button" className={communityTab === 'mine' ? 'active' : ''} aria-pressed={communityTab === 'mine'} onClick={() => setCommunityTab('mine')}>Video shadowing của bạn</button></nav>}
+      {community && communityTab === 'mine' && <section className="shadowing-community-owned" aria-labelledby="my-shadowing-title">
+        <h2 id="my-shadowing-title">Video shadowing của bạn</h2>
+        {!myVideos.length ? <p>Bạn chưa gửi video shadowing nào.</p> : <div className="shadowing-community-list">{myVideos.map(video => <Panel key={video.id} className="shadowing-community-card">
+          <div className="shadowing-community-thumb">{video.videoId ? <img src={'https://img.youtube.com/vi/' + video.videoId + '/hqdefault.jpg'} alt="" loading="lazy" /> : <><span aria-hidden="true">▷</span><i aria-hidden="true">▥</i></>}</div>
+          <div className="shadowing-community-card-body"><h3>{video.title}</h3><p><span className={'shadowing-community-status status-' + video.status.toLowerCase()}>{({ PENDING_REVIEW: 'Chờ duyệt', PUBLISHED: 'Đã duyệt', HIDDEN: 'Đã ngừng công bố', REJECTED: 'Đã từ chối' }[video.status] ?? video.status)}</span> <span>· {video.cues.length} câu luyện</span></p>{video.reviewNote && <small>{video.reviewNote}</small>}</div>
+        </Panel>)}</div>}
+      </section>}
+      {(!community || communityTab === 'community') && <div className={'module-grid ' + (community ? 'shadowing-community-list' : '')}>{list.map(video => community ? <Panel key={video.id} className="shadowing-lesson shadowing-community-card">
+      <div className="shadowing-community-thumb">{video.videoId ? <img src={'https://img.youtube.com/vi/' + video.videoId + '/hqdefault.jpg'} alt="" loading="lazy" /> : <><span aria-hidden="true">▷</span><i aria-hidden="true">▥</i></>}</div>
+      <div className="shadowing-community-card-body"><h2>{video.title}</h2><p><span className="shadowing-community-author">◉</span> {video.author} <span aria-hidden="true">·</span> <span className="shadowing-community-cue-count">♧ {video.cues.length} câu luyện</span></p></div>
       <LinkButton to={listPath + '/' + video.id}>Học</LinkButton>
-    </Panel>)}
-      {!list.length && <p>Chưa có video cộng đồng được quản lý duyệt.</p>}
-    </div></> : <>
+    </Panel> : <Panel key={video.id} className="shadowing-lesson"><h2>{video.title}</h2><p>{video.author} · {video.cues.length} câu luyện</p><LinkButton to={listPath + '/' + video.id}>Học</LinkButton></Panel>)}
+      {!list.length && <p>{community ? 'Chưa có video cộng đồng được quản lý duyệt.' : 'Chưa có video Shadowing nào.'}</p>}
+    </div>}
+    </> : <>
       <div className="shadowing-lesson-heading">
         <LinkButton to={listPath} secondary>← Quay lại danh sách</LinkButton>
-        <h2>{lesson.title}</h2>
       </div>
-      {activeLesson ? <ShadowingPlayer lesson={activeLesson} saved={saved} onSave={onSave} /> : <p>Đang tải video cộng đồng…</p>}
+      <Panel className="shadowing-detail-header"><h2>{(activeLesson ?? lesson)?.title ?? 'Đang tải video cộng đồng…'}</h2></Panel>
+      {activeLesson ? <ShadowingPlayer lesson={activeLesson} saved={saved} onSave={onSave} community={community} /> : <p>Đang tải video cộng đồng…</p>}
     </>}
   </Page>
 }

@@ -83,11 +83,17 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
     ] },
     { title: 'TÀI NGUYÊN', items: [
       ...['library', 'books', 'podcasts', 'blog'].map(id => [area + '/content/' + id, ...extended(id).slice(1)]),
+      [area + '/community-shadowing', 'Shadowing cộng đồng', '♧'],
+      [area + '/content/tutors', 'Duyệt yêu cầu gia sư', '♙'],
+      [area + '/classroom', 'Quản lý chế độ lớp học', '⚑'],
       [area + '/rewards', language === 'en' ? 'Collection management' : 'Quản lý bộ sưu tập', '▧'],
     ] },
     { title: 'HỆ THỐNG', items: [
+<<<<<<< Updated upstream
       ...(role === 'admin' ? [['/admin/game-box', 'Quản lý Game Box', '⊞']] : []),
       [area + '/content/tutors', 'Duyệt yêu cầu gia sư', '♙'],
+=======
+>>>>>>> Stashed changes
       ...(role === 'admin' ? [['/accounts', 'Quản lý tài khoản', '⚑']] : []),
       ['/settings', 'Cài đặt', '⚙'],
     ] },

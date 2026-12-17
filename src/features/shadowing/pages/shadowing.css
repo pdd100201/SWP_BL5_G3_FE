@@ -1,11 +1,44 @@
 .shadowing-lesson {
   max-width: 540px;
 }
+.shadowing-lesson > h2 { margin: 0 0 10px; line-height: 1.3; }
+.shadowing-lesson > p { margin: 0 0 16px; color: var(--muted); }
+.shadowing-lesson > a { display: inline-flex; margin-top: 2px; }
 .shadowing-submit { max-width: 760px; margin: 16px 0; padding: 22px; }
 .shadowing-submit form { display: grid; gap: 14px; }
 .shadowing-submit label { display: grid; gap: 6px; font-weight: 600; }
 .shadowing-submit input, .shadowing-submit textarea { width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
 .shadowing-submit textarea { font-family: ui-monospace, monospace; }
+.shadowing-submit-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: rgb(24 38 31 / 42%); }
+.shadowing-submit-modal { position: relative; width: min(760px, calc(100vw - 48px)); max-height: calc(100vh - 48px); margin: 0; overflow: auto; box-shadow: 0 24px 80px rgb(32 49 40 / 25%); }
+.shadowing-submit-close { position: absolute; top: 14px; right: 14px; min-height: 32px !important; padding: 4px 10px !important; border: 0; background: transparent; color: #315d49; font-size: 1.35rem; line-height: 1; }
+.shadowing-community-tools { justify-content: space-between; margin: 0 0 42px; padding-bottom: 34px; border-bottom: 1px solid #e5e0d5; }
+.shadowing-community-tools button { min-height: 34px; padding: 8px 14px; font-size: .8rem; }
+.shadowing-community-tabs { display: flex; gap: 4px; margin: 0 0 22px; padding: 4px; border-radius: 12px; background: #f0eee7; width: fit-content; }
+.shadowing-community-tabs button { min-height: 34px; padding: 7px 13px; border: 0; border-radius: 9px; background: transparent; color: #687269; font-size: .8rem; }
+.shadowing-community-tabs button.active { background: #315d49; color: #fff; }
+.shadowing-community-list { display: grid; gap: 16px; }
+.module-grid.shadowing-community-list { grid-template-columns: minmax(0, 1fr); }
+.shadowing-community-card { display: grid; grid-template-columns: 168px minmax(0, 1fr) auto; align-items: center; gap: 18px; width: 100%; max-width: none; min-height: 132px; padding: 17px; }
+.shadowing-community-thumb { display: grid; place-items: center; align-content: center; gap: 0; height: 96px; border-radius: 8px; background: #e7f1eb; color: #315d49; }
+.shadowing-community-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.shadowing-community-thumb span { font-size: 2.2rem; line-height: .9; }
+.shadowing-community-thumb i { margin-left: 28px; font-size: 1.1rem; font-style: normal; letter-spacing: 3px; }
+.shadowing-community-card-body { min-width: 0; }
+.shadowing-community-card h2 { margin: 0 0 10px; font-size: 1rem; line-height: 1.35; }
+.shadowing-community-card p { margin: 0; color: #687269; font-size: .8rem; }
+.shadowing-community-author { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: #d7e9df; color: #315d49; font-size: .7rem; }
+.shadowing-community-cue-count { display: inline-block; padding: 4px 9px; border-radius: 999px; background: #f3f0e8; color: #687269; }
+.shadowing-community-card > a { white-space: nowrap; }
+.shadowing-community-owned { margin: 0 0 38px; }
+.shadowing-community-owned > h2 { margin: 0 0 16px; font-size: 1.15rem; }
+.shadowing-community-owned > p { color: #687269; }
+.shadowing-community-owned .shadowing-community-card { min-height: 108px; }
+.shadowing-community-card h3 { margin: 0 0 9px; font-size: 1rem; line-height: 1.35; }
+.shadowing-community-status { display: inline-block; padding: 4px 9px; border: 1px solid #dfd5bf; border-radius: 999px; background: #f7f1e5; color: #87632d; font-size: .75rem; }
+.shadowing-community-status.status-published { border-color: #b9e7c9; background: #eaf8f0; color: #08764f; }
+.shadowing-community-status.status-rejected { color: #994735; background: #fff1ed; border-color: #e4c5bb; }
+.shadowing-community-card-body small { display: block; margin-top: 7px; color: #994735; }
 
 .shadowing-lesson-heading, .shadowing-tools, .shadowing-cues-heading {
   display: flex;
@@ -18,6 +51,9 @@
 .shadowing-lesson-heading h2, .shadowing-cues-heading h2 {
   margin: 0;
 }
+.shadowing-detail-header { margin: 14px 0 10px; padding: 16px; border-radius: 12px; }
+.shadowing-detail-header h2 { margin: 0; font-size: 1rem; line-height: 1.35; }
+.shadowing-detail-header + .shadowing-tools { margin: -10px 0 16px; padding: 0 16px 14px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; }
 
 .shadowing-workspace {
   display: grid;
@@ -93,4 +129,8 @@
 
 @media (max-width: 700px) {
   .shadowing-workspace { grid-template-columns: minmax(0, 1fr); }
+  .shadowing-community-tools { margin-bottom: 24px; padding-bottom: 22px; }
+  .shadowing-community-card { grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; padding: 12px; }
+  .shadowing-community-thumb { height: 76px; }
+  .shadowing-community-card h2 { font-size: .9rem; }
 }

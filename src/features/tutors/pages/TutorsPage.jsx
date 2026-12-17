@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LinkButton, Panel } from '../../../shared/ui/UI.jsx'
+import { accountRequest } from '../../../shared/api/accountRequest.js'
+import { useApiData } from '../../../shared/hooks/useApiData.js'
+import { getAuthSession } from '../../authentication/index.js'
 import { findTutors, locations, subjects, tutors } from '../tutors.js'
 import './tutors.css'
 
@@ -32,11 +35,42 @@ function TutorCard({ tutor }) {
   </article>
 }
 
-export default function TutorsPage({ items = tutors }) {
+export default function TutorsPage({ items = tutors, apiEnabled = false }) {
   const [query, setQuery] = useState('')
   const [location, setLocation] = useState('')
   const [subject, setSubject] = useState('')
-  const results = findTutors({ query, location, subject }, items)
+  const [applications, setApplications] = useState([])
+  const [applicationsError, setApplicationsError] = useState('')
+  const applicationsDialog = useRef(null)
+  const tutorCatalog = useApiData(apiEnabled ? '/api/v1/tutors?page=0&size=50' : null)
+  const approvedTutors = applications.filter(application => application.status === 'APPROVED').map(application => ({
+    id: `application-${application.id}`,
+    name: application.displayName,
+    initials: application.initials || application.displayName?.slice(0, 2).toUpperCase(),
+    credential: application.credential,
+    lesson: application.lesson || application.subject,
+    locations: application.locations?.length ? application.locations : [application.location],
+    subjects: application.subjects?.length ? application.subjects : [application.subject],
+    description: application.description,
+    format: application.format,
+  }))
+  const catalogItems = apiEnabled && Array.isArray(tutorCatalog.data?.items) ? tutorCatalog.data.items : items
+  const results = findTutors({ query, location, subject }, [...approvedTutors, ...catalogItems])
+
+  useEffect(() => {
+    let active = true
+    async function loadApplications() {
+      try {
+        const session = await getAuthSession()
+        const result = await accountRequest('/tutor-applications/mine', session)
+        if (active) setApplications(Array.isArray(result) ? result : [])
+      } catch {
+        if (active) setApplicationsError('Không kiểm tra được trạng thái đơn đăng ký.')
+      }
+    }
+    loadApplications()
+    return () => { active = false }
+  }, [])
 
   function resetFilters() {
     setQuery('')
@@ -51,18 +85,11 @@ export default function TutorsPage({ items = tutors }) {
           <h1>Gia sư &amp; Lớp học tiếng Hàn</h1>
           <p className="lede">Khám phá hình thức học kèm và lớp nhóm theo mục tiêu của bạn.</p>
         </div>
-        <LinkButton to="/tutors/apply">Đăng ký làm gia sư</LinkButton>
+        <div className="tutors-title-actions">
+          {!applicationsError && (applications.length === 0 || applications.every(application => application.status === 'REJECTED')) && <LinkButton to="/tutors/apply">{applications.length ? 'Đăng ký lại làm gia sư' : 'Đăng ký làm gia sư'}</LinkButton>}
+          {!applicationsError && applications.length > 0 && <button type="button" className="secondary" onClick={() => applicationsDialog.current?.showModal()}>Đơn đăng ký của bạn</button>}
+        </div>
       </div>
-      <dl className="tutors-stats">
-        <div><dt>Hồ sơ mẫu</dt><dd>{items.length}</dd></div>
-        <div><dt>Có hình thức online</dt><dd>{findTutors({ location: 'Online' }, items).length}</dd></div>
-        <div><dt>Chuyên môn</dt><dd>{subjects.length}</dd></div>
-      </dl>
-      <ol className="tutors-steps" aria-label="Các bước tìm lớp">
-        <li><strong>Chọn nhu cầu học</strong><p>Lọc theo khu vực hoặc kỹ năng muốn luyện.</p></li>
-        <li><strong>So sánh hồ sơ</strong><p>Xem chứng chỉ và nội dung các lớp mẫu.</p></li>
-        <li><strong>Xem hình thức học</strong><p>Mở từng thẻ để xem lớp nhóm, học kèm và thời lượng.</p></li>
-      </ol>
     </Panel>
     <Panel className="tutors-search">
       <label htmlFor="tutors-query">Tìm gia sư hoặc lớp học</label>
@@ -74,6 +101,16 @@ export default function TutorsPage({ items = tutors }) {
     <p className="tutors-results" role="status">
       {results.length ? `${results.length} hồ sơ mẫu` : 'Không tìm thấy hồ sơ phù hợp.'}
     </p>
+    <dialog ref={applicationsDialog} className="tutor-applications-modal" aria-labelledby="tutor-applications-title">
+      <div className="tutor-applications-modal-heading"><h2 id="tutor-applications-title">Đơn đăng ký của bạn</h2><button type="button" className="secondary" onClick={() => applicationsDialog.current?.close()} aria-label="Đóng">Đóng</button></div>
+      <div className="tutor-applications-list">
+        {applications.map(application => <article className="panel tutor-application-status" key={application.id}>
+          <div><h3>{application.lesson || application.subject}</h3><p>{application.location}</p></div>
+          <span className={'badge tutor-application-status-' + String(application.status || '').toLowerCase()}>{({ PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối' })[application.status] || application.status}</span>
+        </article>)}
+      </div>
+    </dialog>
+    {applicationsError && <p role="alert">{applicationsError} Vui lòng tải lại trang sau khi máy chủ ổn định.</p>}
     {results.length ? <div className="tutors-grid">
       {results.map(tutor => <TutorCard key={tutor.id} tutor={tutor} />)}
     </div> : <button className="secondary" type="button" onClick={resetFilters}>Xóa bộ lọc</button>}

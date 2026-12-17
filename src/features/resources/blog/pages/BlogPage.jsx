@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { LinkButton, Panel } from '../../../../shared/ui/UI.jsx'
 import { posts } from '../posts.js'
+import { usePublicCatalog, usePublicRequest } from '../../hooks/usePublicCatalog.js'
 import './blog.css'
 
 const suggestions = [
@@ -49,34 +50,39 @@ function PostCard({ post }) {
   </article>
 }
 
-export default function BlogPage({ post, items = posts }) {
+export default function BlogPage({ post, items = posts, slug, apiEnabled = false }) {
   const heading = useRef(null)
-  const slug = post?.slug
+  const catalog = usePublicCatalog('blog', { apiEnabled })
+  const article = usePublicRequest(apiEnabled && slug ? '/api/v1/blog/articles/' + encodeURIComponent(slug) : null)
+  const currentPost = apiEnabled ? article.data : post ?? (slug ? items.find(item => item.slug === slug) : null)
+  const visibleItems = apiEnabled ? catalog.items : items
   useEffect(() => {
     heading.current?.focus()
   }, [slug])
 
   return <section className="blog-page">
-    {post ? <>
+    {currentPost ? <>
       <LinkButton to="/blog" secondary>← Về Blog</LinkButton>
       <article className="blog-article">
-        <p className="eyebrow">{post.category}</p>
-        <h1 ref={heading} tabIndex={-1}>{post.title}</h1>
-        <p className="lede">{post.preview}</p>
-        {post.sections.map(section => <section key={section.title}>
+        <p className="eyebrow">{currentPost.category}</p>
+        <h1 ref={heading} tabIndex={-1}>{currentPost.title}</h1>
+        <p className="lede">{currentPost.preview}</p>
+        {currentPost.sections.map(section => <section key={section.title}>
           <h2>{section.title}</h2>
           <p>{section.text}</p>
         </section>)}
-        <LinkButton to={post.activity.path}>{post.activity.label} →</LinkButton>
+        {currentPost.activity?.path && <LinkButton to={currentPost.activity.path}>{currentPost.activity.label} →</LinkButton>}
       </article>
-    </> : <>
+    </> : slug ? <><LinkButton to="/blog" secondary>← Về Blog</LinkButton><p role={article.error ? 'alert' : 'status'}>{article.loading ? 'Đang tải bài viết…' : article.error ? 'Không tải được bài viết.' : 'Không tìm thấy bài viết.'}</p></> : <>
       <header>
         <h1 ref={heading} tabIndex={-1}>Blog</h1>
         <p className="lede">Bài viết và mẹo thực hành tiếng Hàn từ Dami.</p>
       </header>
       <div className="blog-grid">
-        {items.map(item => <PostCard key={item.slug} post={item} />)}
+        {visibleItems.map(item => <PostCard key={item.slug} post={item} />)}
       </div>
+      {apiEnabled && catalog.loading && <p role="status">Đang tải bài viết…</p>}
+      {apiEnabled && catalog.error && <p role="alert">Không tải được danh sách Blog.</p>}
     </>}
     <BookSearch />
   </section>

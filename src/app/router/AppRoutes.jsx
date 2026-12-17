@@ -40,6 +40,7 @@ import { StudyRoomPage } from '../../features/study-collections/index.jsx'
 import { AchievementsPage } from '../../features/achievements/index.jsx'
 import { GameBoxPage, GameBoxManagementPage } from '../../features/game-box/index.js'
 import { ClassroomPage } from '../../features/classroom/index.jsx'
+import ClassroomManagement from '../../features/classroom/pages/ClassroomManagement.jsx'
 import Shell from '../layouts/Shell.jsx'
 import { LinkButton, Page } from '../../shared/ui/UI.jsx'
 import { useDemoSession } from '../../shared/hooks/useDemoSession.js'
@@ -97,7 +98,11 @@ export default function AppRoutes() {
   const extendedRoute = path.match(/^\/(manage|admin)\/content(?:\/(grammar|sounds|pronunciation|reading|library|books|podcasts|blog|tutors))?$/)
   const communityReviewRoute = path.match(/^\/(manage|admin)\/community-shadowing$/)
   const rewardManagementRoute = path.match(/^\/(manage|admin)\/rewards$/)
+<<<<<<< Updated upstream
   const gameBoxManagementRoute = path === '/admin/game-box'
+=======
+  const classroomManagementRoute = path.match(/^\/(manage|admin)\/classroom(?:\/(classes|matches|tests))?$/)
+>>>>>>> Stashed changes
   const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)
   const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
   const catalog = demoEnabled ? demoCatalog : initialCatalog
@@ -166,8 +171,20 @@ export default function AppRoutes() {
     complete={Boolean(progress.hangul?.letters?.[writing[1]])} onComplete={finishHangul} />
 
   if (path === '/') return <LandingPage session={api.data?.session} sessionLoading={catalogApiEnabled && !api.data && !api.error} home={home} />
+  if (path === '/classroom/management') {
+    window.location.replace('#' + (role === 'manager' ? '/manage/classroom' : '/admin/classroom'))
+    return null
+  }
   if (path === '/classroom' || path.startsWith('/classroom/')) {
-    return <ClassroomPage key={location} path={path} testId={query.get('test')} />
+    return <Shell path={path} role={role} setRole={switchRole} apiEnabled={catalogApiEnabled}
+      hangulCount={catalogApiEnabled ? api.data?.staff?.hangul?.records.length : catalog.hangul.length}
+      accountCount={accountCount}
+      signOut={catalogApiEnabled && api.data?.session.authenticated ? async () => {
+        await api.signOut()
+        window.location.hash = '/study'
+      } : undefined}>
+      <ClassroomPage key={location} path={path} testId={query.get('test')} />
+    </Shell>
   }
   if (path === '/login' || path === '/register') return <AuthPage key={path} register={path === '/register'}
     apiEnabled={catalogApiEnabled}
@@ -257,6 +274,12 @@ export default function AppRoutes() {
   else if (learnModule) screen = <Learn key={location} module={learnModule} lesson={Boolean(learn[2])} sampleId={query.get('lesson')} saved={progress[learnModule.id]} onSave={data => {
     saveProgress({ ...progress, [learnModule.id]: progress[learnModule.id]?.complete ? progress[learnModule.id] : data })
   }} />
+  else if (classroomManagementRoute) {
+    const allowed = catalogApiEnabled && (role === 'manager' || role === 'admin')
+      && (classroomManagementRoute[1] !== 'admin' || role === 'admin')
+    screen = allowed ? <ClassroomManagement area={classroomManagementRoute[1]} section={classroomManagementRoute[2]} />
+      : <Status title="Không có quyền truy cập" description="Đăng nhập bằng tài khoản Manager hoặc Admin." />
+  }
   else if (rewardManagementRoute) {
     const allowed = catalogApiEnabled && (role === 'manager' || role === 'admin')
       && (rewardManagementRoute[1] !== 'admin' || role === 'admin')
