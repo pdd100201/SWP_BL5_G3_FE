@@ -23,13 +23,15 @@ function initialRows(kind, value) {
   return []
 }
 
-function StructuredCatalogEditor({ kind, value, onSave, onCancel, saving }) {
+function StructuredCatalogEditor({ kind, recognitionMode, value, onSave, onCancel, saving }) {
   const { language, copy } = useCatalogMessages()
   const questionCopy = questionMessages[language]
   const [rows, setRows] = useState(() => initialRows(kind, value))
   const [error, setError] = useState('')
   const [hangulText, setHangulText] = useState(value?.text ?? '')
   const [hangulPaths, setHangulPaths] = useState(() => canonicalLetter(value?.text)?.paths ?? value?.paths ?? [])
+  const [recognitionOptions, setRecognitionOptions] = useState(() => value?.options?.length ? [...value.options] : ['', '', ''])
+  const [recognitionCorrect, setRecognitionCorrect] = useState(value?.correct ?? 0)
 
   function field(index, name) {
     return {
@@ -76,13 +78,20 @@ function StructuredCatalogEditor({ kind, value, onSave, onCancel, saving }) {
         </div>
       </> : kind === 'recognition' ? <>
         <label>{copy.editor.title}<input name="title" required maxLength={140} defaultValue={value?.title} placeholder={copy.editor.recognitionExample} /></label>
-        <div className="catalog-field-grid">
-          <label>{copy.editor.questionMode}<select name="mode" defaultValue={value?.mode ?? 'MEANING'}><option value="MEANING">{copy.editor.meaningMode}</option><option value="LISTENING">{copy.editor.listeningMode}</option></select></label>
-          <label>{copy.editor.correct}<input name="correct" type="number" min={1} max={6} required defaultValue={(value?.correct ?? 0) + 1} /></label>
-        </div>
-        <label>{copy.editor.prompt}<input name="prompt" required maxLength={120} defaultValue={value?.prompt} placeholder="ㅏ / 아" /></label>
+        <label>{copy.editor.questionMode}{recognitionMode ? <><input type="hidden" name="mode" value={recognitionMode} /><span>{recognitionMode === 'LISTENING' ? copy.editor.listeningMode : copy.editor.meaningMode}</span></> : <select name="mode" defaultValue={value?.mode ?? 'MEANING'}><option value="MEANING">{copy.editor.meaningMode}</option><option value="LISTENING">{copy.editor.listeningMode}</option></select>}</label>
+        <label>{copy.editor.question} ({copy.editor.prompt})<input name="prompt" required maxLength={120} defaultValue={value?.prompt} placeholder="ㅏ / 아" /></label>
         <label>{copy.editor.explanation}<textarea name="explanation" required rows={2} maxLength={400} defaultValue={value?.explanation} placeholder={copy.editor.explanationExample} /></label>
-        <label>{copy.editor.choices}<textarea name="options" required rows={5} maxLength={800} defaultValue={value?.options?.join('\n')} placeholder={'ㅏ\nㅓ\nㅗ'} /></label>
+        <div className="catalog-options-field"><span className="catalog-field-label">{copy.editor.choices}<small>{questionCopy.correctChoiceHint}</small></span>
+          {recognitionOptions.map((option, index) => <div className="catalog-option-row recognition-option-row" key={index}>
+            <input type="radio" name="recognition-correct" checked={recognitionCorrect === index} onChange={() => setRecognitionCorrect(index)} aria-label={`${questionCopy.correctChoice} ${String.fromCharCode(65 + index)}`} />
+            <span>{String.fromCharCode(65 + index)}</span>
+            <input type="text" required maxLength={120} value={option} onChange={event => setRecognitionOptions(items => items.map((item, i) => i === index ? event.target.value : item))} placeholder={`${questionCopy.option} ${String.fromCharCode(65 + index)}`} aria-label={`${questionCopy.option} ${String.fromCharCode(65 + index)}`} />
+            {recognitionOptions.length > 2 && <button type="button" className="secondary" onClick={() => { setRecognitionOptions(items => items.filter((_, i) => i !== index)); setRecognitionCorrect(current => current === index ? 0 : current > index ? current - 1 : current) }} aria-label={`${copy.editor.removeRow} ${String.fromCharCode(65 + index)}`}>×</button>}
+          </div>)}
+          {recognitionOptions.length < 6 && <button type="button" className="secondary catalog-add-option" onClick={() => setRecognitionOptions(items => [...items, ''])}>+ {questionCopy.option}</button>}
+          <input type="hidden" name="options" value={recognitionOptions.join('\n')} />
+          <input type="hidden" name="correct" value={recognitionCorrect + 1} />
+        </div>
       </> : <>
         <label>{copy.editor.title}<input name="title" required maxLength={140} defaultValue={value?.title} /></label>
         <div className="catalog-field-grid">

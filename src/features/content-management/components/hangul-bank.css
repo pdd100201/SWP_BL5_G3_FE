@@ -80,6 +80,41 @@
 .hangul-bank-dialog::backdrop { background: #15251b85; backdrop-filter: blur(3px); }
 .hangul-bank-dialog .catalog-editor { max-width: none; margin: 0; }
 .hangul-bank-dialog-close { position: absolute; z-index: 1; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; min-height: 34px !important; padding: 0 !important; border: 1px solid #deddd5; border-radius: 50% !important; background: #fff; color: #1e2420; font-size: 1.35rem !important; line-height: 1; cursor: pointer; }
+.hangul-bank-import-dialog { width: min(820px, calc(100vw - 28px)); max-height: min(90dvh, 760px); overflow: hidden; background: #fffdf8; color: #1e2922; }
+.hangul-bank-import-shell { display: flex; max-height: min(90dvh, 760px); flex-direction: column; }
+.hangul-bank-import-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding: 28px 32px 22px; border-bottom: 1px solid #e6e3da; background: linear-gradient(135deg, #f7f3e9, #fffdf8); }
+.hangul-bank-import-header h2 { margin: 4px 0 6px; color: #17271e; font-size: clamp(1.25rem, 2vw, 1.55rem); letter-spacing: -.02em; }
+.hangul-bank-import-header p { margin: 0; color: #667269; font-size: .92rem; }
+.hangul-bank-import-eyebrow { color: #2d684b; font-size: .7rem; font-weight: 800; letter-spacing: .14em; }
+.hangul-bank-import-dialog .hangul-bank-dialog-close { position: static; flex: 0 0 auto; width: 36px; min-height: 36px !important; border-color: #d8d8cf; color: #536158; font-size: 1.25rem !important; }
+.hangul-bank-import-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 18px 32px 0; }
+.hangul-bank-import-stat { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 12px 16px; border: 1px solid #e2e0d8; border-radius: 12px; background: #fff; }
+.hangul-bank-import-stat strong { font-size: 1.55rem; line-height: 1; }
+.hangul-bank-import-stat span { color: #647168; font-size: .85rem; font-weight: 700; }
+.hangul-bank-import-stat.is-valid { border-color: #b9e3cb; background: #f1fbf5; color: #1e7548; }
+.hangul-bank-import-stat.is-error { border-color: #f0c1b7; background: #fff5f2; color: #b3422e; }
+.hangul-bank-import-stat.is-neutral { background: #f7f7f3; color: #58645c; }
+.hangul-bank-import-errors { max-height: 180px; overflow: auto; margin: 16px 32px 0; padding: 14px 16px; border: 1px solid #efc0b5; border-radius: 12px; background: #fff5f2; color: #963a2b; }
+.hangul-bank-import-error-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.hangul-bank-import-error-heading span, .hangul-bank-import-more { color: #b15a4c; font-size: .82rem; }
+.hangul-bank-import-errors ul { margin: 0; padding-left: 20px; }
+.hangul-bank-import-errors li { margin: 4px 0; font-size: .86rem; }
+.hangul-bank-import-more { margin: 8px 0 0; }
+.hangul-bank-import-preview { min-height: 0; margin: 18px 32px 0; overflow: hidden; border: 1px solid #dfded6; border-radius: 12px; background: #fff; }
+.hangul-bank-import-preview-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 16px; border-bottom: 1px solid #e7e6df; }
+.hangul-bank-import-preview-heading span { color: #7a847d; font-size: .8rem; }
+.hangul-bank-import-table-scroll { max-height: 270px; overflow: auto; }
+.hangul-bank-import-preview table { width: 100%; border-collapse: collapse; }
+.hangul-bank-import-preview th { position: sticky; top: 0; z-index: 1; padding: 10px 12px; background: #2d5b45; color: #fff; font-size: .76rem; font-weight: 800; text-align: left; }
+.hangul-bank-import-preview td { padding: 11px 12px; border-bottom: 1px solid #eeece6; color: #445047; font-size: .86rem; white-space: nowrap; }
+.hangul-bank-import-preview tbody tr:last-child td { border-bottom: 0; }
+.hangul-bank-import-preview tbody tr:hover { background: #f8fbf8; }
+.hangul-bank-import-korean { color: #17271e !important; font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif; font-weight: 700; }
+.hangul-bank-import-check { display: inline-grid; width: 20px; height: 20px; place-items: center; border-radius: 50%; background: #e2f5e9; color: #238151; font-weight: 800; }
+.hangul-bank-import-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; padding: 20px 32px 26px; }
+.hangul-bank-import-actions > span { color: #68736b; font-size: .82rem; }
+.hangul-bank-import-actions > div { display: flex; gap: 10px; }
+@media (max-width: 600px) { .hangul-bank-import-header, .hangul-bank-import-stats, .hangul-bank-import-actions { padding-left: 18px; padding-right: 18px; } .hangul-bank-import-errors, .hangul-bank-import-preview { margin-left: 18px; margin-right: 18px; } .hangul-bank-import-actions { align-items: flex-end; flex-direction: column; } .hangul-bank-import-actions > div { width: 100%; } .hangul-bank-import-actions button { flex: 1; } }
 .hangul-bank-dialog-close:hover { background: #f3f2ec; }
 .hangul-bank-dialog-close:disabled { cursor: not-allowed; opacity: .55; }
 @media (max-width: 1120px) { .hangul-bank-toolbar { flex-wrap: wrap; } .hangul-bank-count { margin-left: auto; } .hangul-bank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

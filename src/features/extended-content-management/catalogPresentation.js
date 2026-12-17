@@ -3,10 +3,10 @@ const presentations = {
     title: 'Bảng âm', noun: 'âm tiết', action: 'âm tiết',
     description: 'Quản lý hệ thống nguyên âm, phụ âm tiếng Hàn, file âm thanh chuẩn và phiên âm.',
     search: 'Tìm theo ký tự Hangul, phiên âm, mã...', filter: 'Nhóm âm', filterKey: 'group',
-    columns: [['sound', 'Âm tiết'], ['pronunciation', 'Phiên âm & âm thanh'], ['group', 'Nhóm âm'], ['guidance', 'Mô tả cách phát âm'], ['id', 'Mã hệ thống']],
+    columns: [['sound', 'Âm tiết'], ['pronunciation', 'Phiên âm & âm thanh'], ['group', 'Nhóm âm'], ['guidance', 'Mô tả cách phát âm']],
   },
   pronunciation: {
-    title: 'Bài phát âm', noun: 'bài học', action: 'bài phát âm',
+    title: 'Lộ trình phát âm', noun: 'chặng', action: 'lộ trình phát âm',
     description: 'Quản lý lộ trình bài học phát âm, quy tắc biến âm, audio mẫu và bài luyện đọc.',
     search: 'Tìm theo tên bài phát âm, quy tắc, mã...', filter: 'Chuyên đề', filterKey: 'collectionTitle',
     columns: [['order', 'Thứ tự'], ['title', 'Tên bài phát âm'], ['topic', 'Chuyên đề'], ['content', 'Nội dung đi kèm'], ['id', 'Mã hệ thống']],
@@ -14,7 +14,7 @@ const presentations = {
   reading: {
     title: 'Bài đọc hiểu', noun: 'bài đọc', action: 'bài đọc hiểu',
     description: 'Quản lý kho bài đọc tiếng Hàn phân cấp, từ vựng chú thích, audio luyện nghe và câu hỏi đọc hiểu.',
-    search: 'Tìm theo tiêu đề bài đọc, nội dung, mã...', filter: 'Cấp độ', filterKey: 'collectionTitle',
+    search: 'Tìm theo tiêu đề bài đọc, nội dung, mã...', filter: 'Cấp độ', filterKey: 'level',
     columns: [['title', 'Tiêu đề bài đọc'], ['topic', 'Chủ đề'], ['level', 'Cấp độ'], ['content', 'Chỉ số nội dung'], ['id', 'Mã hệ thống']],
   },
   library: {
@@ -41,6 +41,12 @@ const presentations = {
     search: 'Tìm theo tiêu đề, kênh, mã...', filter: 'Nền tảng', filterKey: 'platform',
     columns: [['title', 'Tiêu đề'], ['author', 'Kênh'], ['category', 'Nền tảng'], ['content', 'Mã video'], ['id', 'Mã hệ thống']],
   },
+  tutors: {
+    title: 'Duyệt yêu cầu gia sư', noun: 'yêu cầu', action: 'yêu cầu gia sư',
+    description: 'Xem thông tin và duyệt các yêu cầu đăng ký làm gia sư.',
+    search: 'Tìm theo tên, chuyên môn, mã...', filter: 'Hình thức', filterKey: 'format',
+    columns: [['title', 'Ứng viên'], ['category', 'Chuyên môn & hình thức'], ['description', 'Giới thiệu'], ['status', 'Trạng thái']],
+  },
 }
 
 export function catalogPresentation(kind) {
@@ -54,7 +60,11 @@ export function catalogData(record) {
 export function catalogFilterValue(kind, record) {
   const presentation = catalogPresentation(kind)
   const data = catalogData(record)
-  return data[presentation.filterKey] || (kind === 'reading' ? data.collectionTitle : '') || ''
+  // Reading now filters by level; retain the older collection label as a
+  // compatibility fallback for existing draft/sample records without level.
+  return kind === 'reading'
+    ? (data.level ? `TOPIK ${data.level}` : (data.collectionTitle || ''))
+    : (data[presentation.filterKey] || '')
 }
 
 export function catalogFilterOptions(kind, records) {
@@ -66,7 +76,8 @@ export function catalogSortValue(kind, column, record) {
   if (column === 'id') return record.id ?? ''
   if (column === 'sound') return data.hangul ?? ''
   if (column === 'title') return data.title ?? data.name ?? data.hangul ?? ''
-  if (column === 'group' || column === 'category' || column === 'topic' || column === 'level') return data.group ?? data.category ?? data.collectionTitle ?? ''
+  if (column === 'level') return Number(data.level ?? 0)
+  if (column === 'group' || column === 'category' || column === 'topic') return data.group ?? data.category ?? data.collectionTitle ?? ''
   if (column === 'order') return Number(data.displayOrder ?? 0)
   if (column === 'content') return (data.soundCodes?.length ?? data.questions?.length ?? data.description?.length ?? 0)
   return ''

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ConfirmModal, LinkButton } from '../../../shared/ui/UI.jsx'
 import { filterHangulBank, hangulStatus, hangulStrokeMismatch, hangulType, sortHangulBank } from '../hangulBank.js'
+import { downloadHangulExport, parseHangulWorkbook } from '../hangulExcel.js'
 import CatalogEditor from './CatalogEditor.jsx'
 import { useCatalogMessages } from '../catalogMessages.js'
 import './hangul-bank.css'
@@ -26,6 +27,22 @@ function EditorDialog({ value, saving, onSave, onCancel, copy }) {
   </dialog>
 }
 
+function ImportDialog({ preview, saving, onCancel, onConfirm }) {
+  const dialog = useRef(null)
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal()
+  }, [])
+  return <dialog ref={dialog} className="hangul-bank-dialog hangul-bank-import-dialog" onClick={event => { if (event.target === event.currentTarget && !saving) onCancel() }} onClose={onCancel} onCancel={event => { if (saving) event.preventDefault() }}>
+    <div className="hangul-bank-import-shell">
+      <header className="hangul-bank-import-header"><div><span className="hangul-bank-import-eyebrow">NHẬP DỮ LIỆU</span><h2>Xem trước nhập Excel</h2><p>Kiểm tra dữ liệu trước khi tạo bản nháp trong ngân hàng chữ.</p></div><button type="button" className="hangul-bank-dialog-close" onClick={onCancel} disabled={saving} aria-label="Đóng">×</button></header>
+      <div className="hangul-bank-import-stats" aria-live="polite"><div className="hangul-bank-import-stat is-valid"><strong>{preview.items.length}</strong><span>Dòng hợp lệ</span></div><div className={'hangul-bank-import-stat ' + (preview.errors.length ? 'is-error' : 'is-neutral')}><strong>{preview.errors.length}</strong><span>Dòng lỗi</span></div></div>
+      {!!preview.errors.length && <div className="hangul-bank-import-errors" role="alert"><div className="hangul-bank-import-error-heading"><strong>Cần sửa trước khi nhập</strong><span>{preview.errors.length} lỗi được phát hiện</span></div><ul>{preview.errors.slice(0, 8).map(error => <li key={`${error.row}-${error.column}-${error.message}`}>Dòng {error.row}{error.column && ` · ${error.column}`}: {error.message}</li>)}</ul>{preview.errors.length > 8 && <p className="hangul-bank-import-more">… và {preview.errors.length - 8} lỗi khác.</p>}</div>}
+      {!!preview.items.length && <div className="hangul-bank-import-preview"><div className="hangul-bank-import-preview-heading"><strong>Dữ liệu sẽ được nhập</strong><span>Hiển thị tối đa 10 bản ghi đầu tiên</span></div><div className="hangul-bank-import-table-scroll"><table><thead><tr><th>Bản ghi</th><th>Chữ cái</th><th>Âm</th><th>Từ vựng</th><th>Nghĩa</th></tr></thead><tbody>{preview.items.slice(0, 10).map((item, index) => <tr key={`${item.text}-${item.word}`}><td><span className="hangul-bank-import-check">✓</span> {index + 1}</td><td lang="ko" className="hangul-bank-import-korean">{item.text}</td><td lang="ko">{item.sound}</td><td lang="ko">{item.word}</td><td>{item.meaning}</td></tr>)}</tbody></table></div></div>}
+      <footer className="hangul-bank-import-actions"><span>{preview.errors.length ? 'Sửa file Excel rồi nhập lại.' : 'Dữ liệu hợp lệ và sẵn sàng nhập.'}</span><div><button type="button" className="secondary" onClick={onCancel} disabled={saving}>Hủy</button><button type="button" onClick={onConfirm} disabled={saving || !preview.items.length || preview.errors.length}>Nhập dữ liệu</button></div></footer>
+    </div>
+  </dialog>
+}
+
 function Status({ status, copy }) {
   return <span className={'hangul-bank-status is-' + status}><span aria-hidden="true" />{copy.common[status]}</span>
 }
@@ -41,7 +58,7 @@ function RowActions({ record, status, editable, saving, onEdit, onTransition, on
 }
 
 export default function HangulBank({ area, records, sourceToggle, studentPath, editable, saving, editing, selected,
-  onEdit, onSave, onCancel, onTransition, onBulk, storageError, notice }) {
+  onEdit, onSave, onTransition, onBulk, onImport, onCancel, storageError, notice }) {
   const { copy } = useCatalogMessages()
   const typeLabel = value => ({ 'Nguyên âm cơ bản': copy.hangul.vowel, 'Phụ âm đơn': copy.hangul.consonant, 'Nguyên âm ghép': copy.hangul.combinedVowel, 'Chữ Hangul': copy.hangul.other })[value] ?? value
   const [search, setSearch] = useState('')
@@ -53,7 +70,9 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
   const [selectedIds, setSelectedIds] = useState(() => new Set())
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [pendingUpdate, setPendingUpdate] = useState(null)
+  const [importPreview, setImportPreview] = useState(null)
   const searchInput = useRef(null)
+  const importInput = useRef(null)
   const filtered = sortHangulBank(filterHangulBank(records, { search, status, type }), sort)
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, pageCount - 1)
@@ -108,6 +127,17 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
     setType('')
     setPage(0)
   }
+  async function handleImport(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !onImport) return
+    try {
+      const preview = parseHangulWorkbook(await file.arrayBuffer(), records)
+      setImportPreview(preview)
+    } catch (error) {
+      window.alert(error.message || 'Không thể đọc file Excel.')
+    }
+  }
   const activeFilters = [
     search && [copy.hangul.keyword, search, () => updateFilter(setSearch, '')],
     status && [copy.common.status, copy.common[status], () => updateFilter(setStatus, '')],
@@ -121,6 +151,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
       <div className="hangul-bank-heading-actions">
         <LinkButton to={studentPath} secondary>◉ {copy.common.student}</LinkButton>
         {sourceToggle}
+        {editable && <><input ref={importInput} type="file" accept=".xlsx,.xls" hidden onChange={handleImport} /><button type="button" className="secondary" disabled={saving} onClick={() => downloadHangulExport(filtered)}>⇩ Tải Excel</button><button type="button" className="secondary" disabled={saving} onClick={() => importInput.current?.click()}>⇧ Nhập Excel</button></>}
         {editable && <button type="button" disabled={saving} onClick={() => onEdit('new')}>＋ {copy.hangul.add}</button>}
       </div>
     </div>
@@ -190,6 +221,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
       <Pagination page={currentPage} pageCount={pageCount} total={filtered.length} onPage={setPage} copy={copy} />
     </>}
     {editing && <EditorDialog value={selected?.draft ?? selected?.published} saving={saving} onSave={data => selected ? setPendingUpdate(data) : onSave(data)} onCancel={onCancel} copy={copy} />}
+    {importPreview && <ImportDialog preview={importPreview} saving={saving} onCancel={() => setImportPreview(null)} onConfirm={async () => { await onImport(importPreview.items); setImportPreview(null) }} />}
     <ConfirmModal open={Boolean(confirmDelete)} title={copy.common.archive === 'Unpublish' ? 'Confirm deletion' : 'Xác nhận xóa'} message={copy.common.archive === 'Unpublish' ? 'Delete this character?' : 'Bạn có chắc muốn xóa chữ này?'} confirmLabel={copy.common.archive === 'Unpublish' ? 'Delete' : 'Xóa'} cancelLabel={copy.common.cancel} onCancel={() => setConfirmDelete(null)} onConfirm={() => { onTransition(confirmDelete, 'delete'); setConfirmDelete(null) }} />
     <ConfirmModal open={Boolean(pendingUpdate)} title={copy.common.archive === 'Unpublish' ? 'Confirm update' : 'Xác nhận cập nhật'} message={copy.common.archive === 'Unpublish' ? 'Update this learning material?' : 'Bạn có chắc muốn cập nhật học liệu này?'} confirmLabel={copy.common.archive === 'Unpublish' ? 'Update' : 'Cập nhật'} cancelLabel={copy.common.cancel} onCancel={() => setPendingUpdate(null)} onConfirm={() => { onSave(pendingUpdate); setPendingUpdate(null) }} />
   </section>

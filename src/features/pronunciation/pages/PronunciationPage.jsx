@@ -52,7 +52,7 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
     try {
       const result = await accountRequest('/pronunciation/sessions/' + active.id + '/submission', active.session, 'PUT', { completedSoundCodes: active.lesson.sounds.map(sound => sound.code) })
       setActive({ ...active, ...result })
-      setNotice(`${t('Đã lưu phiên luyện.')} +${result.xp ?? 20} XP`)
+      setNotice(`${t('Đã lưu phiên luyện.')}${result.xp > 0 ? ` +${result.xp} XP` : ''}`)
     } catch { setNotice(t('Không lưu được phiên luyện.')) }
   }
 
@@ -62,7 +62,7 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
 
   return <section className="pronunciation-page">
     {!embedded && <><h1>{t('Luyện phát âm')}</h1><p className="lede">{t('Lộ trình phát âm và bảng âm tiếng Hàn.')}</p><h2 className="pronunciation-study-title">{t('Bàn học')} <em>{t('của bạn')}</em></h2><p className="pronunciation-study-copy">{t('Luyện từng nhóm âm, nghe mẫu và ghi nhớ cách phát âm tiếng Hàn theo từng chặng.')}</p></>}
-    <div className="pronunciation-tabs">{[['path','Lộ trình phát âm'],['chart','Bảng âm Hangul']].map(([id,label]) => <button key={id} aria-pressed={section === id} className={section === id ? 'selected' : ''} onClick={() => { setSection(id); setStage(null); setActive(null) }}>{t(label)}</button>)}</div>
+    <div className="pronunciation-tabs">{[['path','Lộ trình phát âm'],['chart','Bảng âm Hangul']].map(([id,label]) => <button key={id} aria-pressed={section === id} className={section === id ? 'selected' : ''} onClick={() => { setSection(id); setStage(null); setActive(null); setNotice('') }}>{t(label)}</button>)}</div>
     {section === 'path' && <p className="pronunciation-path-copy">{t('Các chặng được sắp theo thứ tự từ nền tảng đến quy tắc phát âm trong câu.')}</p>}
     {apiEnabled ? <ApiStatus error={current.error} retry={current.retry} loading={!current.data && !current.error} empty={section === 'path' ? stageItems?.length === 0 : soundItems?.length === 0} /> : <p>{t('Dữ liệu mẫu')} · {completed.length}/{demoStages.length} {t('chặng đã luyện')}</p>}
     {section === 'chart' && <div className="pronunciation-chart">{soundItems?.map(sound => <Panel key={sound.code}><h2 lang="ko">{sound.hangul}</h2><p>{t(sound.guidance)}</p>{sound.audioUrl ? <audio controls src={sound.audioUrl} /> : <button onClick={() => speak(sound)}>{t('Nghe mẫu')}</button>}</Panel>)}</div>}
@@ -73,13 +73,13 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
       <button onClick={() => { setStage(item); setNotice('') }}>{t('Mở chặng')}</button>
     </Panel>)}</div>}
     {showStageDetail && <div className="pronunciation-stage-detail">
-      <button className="pronunciation-back" onClick={() => setStage(null)}>← {t('Về lộ trình')}</button>
+      <button className="pronunciation-back" onClick={() => { setStage(null); setNotice('') }}>← {t('Về lộ trình')}</button>
       <Panel className="pronunciation-stage-summary"><h2>{t(stage.title)}</h2><p>{t('Chặng này có')} {lessonItems?.length || 0} {t('bài luyện')}. {t('Hãy hoàn thành từng bài để ghi nhớ cách phát âm tiếng Hàn.')}</p><button onClick={() => lessonItems?.[0] && startLesson(lessonItems[0])}>{t('Học bài 1')}</button></Panel>
       <Panel><h2>{t('Các bài trong chặng')}</h2><div className="pronunciation-lesson-grid">{lessonItems?.map((lesson, index) => <button key={lesson.code} className="pronunciation-lesson-card" onClick={() => startLesson(lesson)}><strong>{index + 1}</strong><small>{lesson.sounds?.length || 0} {t('âm')}</small></button>)}</div></Panel>
       {apiEnabled && <ApiStatus error={lessons.error} retry={lessons.retry} loading={!lessons.data && !lessons.error} empty={lessonItems?.length === 0} />}
     </div>}
     {showLesson && <div className="pronunciation-lesson-detail">
-      <button className="pronunciation-back" onClick={() => setActive(null)}>← {t('Về danh sách bài')}</button>
+      <button className="pronunciation-back" onClick={() => { setActive(null); setNotice('') }}>← {t('Về danh sách bài')}</button>
       <p className="pronunciation-lesson-progress">{t(stage.title)} · {t('Bài luyện')}</p>
       <Panel><h2>{t(active.lesson.title)}</h2>{active.lesson.sounds.map(sound => <div className="pronunciation-sound-row" key={sound.code}><p lang="ko">{sound.hangul}</p><p>{t(sound.guidance)}</p>{sound.audioUrl ? <audio controls src={sound.audioUrl} /> : <button onClick={() => speak(sound)}>{t('Nghe mẫu')}</button>}</div>)}<button disabled={active.status === 'COMPLETED'} onClick={completeLesson}>{active.status === 'COMPLETED' ? t('Đã hoàn thành') : t('Xác nhận đã luyện các âm')}</button></Panel>
     </div>}

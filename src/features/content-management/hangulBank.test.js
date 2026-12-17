@@ -29,6 +29,16 @@ test('Hangul bank sorts by stroke count without mutating source records', () => 
   assert.deepEqual(records.map(record => record.id), ['a', 'b'])
 })
 
+test('Hangul bank keeps the canonical practice-letter order after import', () => {
+  const records = [
+    { id: 'new-consonant', draft: { text: 'ㄱ' } },
+    { id: 'new-vowel', draft: { text: 'ㅏ' } },
+    { id: 'new-compound-vowel', draft: { text: 'ㅐ' } },
+    { id: 'unknown', draft: { text: '가' } },
+  ]
+  assert.deepEqual(sortHangulBank(records).map(record => record.id), ['new-vowel', 'new-compound-vowel', 'new-consonant', 'unknown'])
+})
+
 test('flags a published letter whose stroke count does not match the canonical sample', () => {
   assert.deepEqual(hangulStrokeMismatch({ text: 'ㅂ', paths: ['M1 1', 'M2 2', 'M3 3'] }), { actual: 3, expected: 4 })
   assert.equal(hangulStrokeMismatch({ text: 'ㅂ', paths: ['M1 1', 'M2 2', 'M3 3', 'M4 4'] }), null)
