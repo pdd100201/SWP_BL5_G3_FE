@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import './game-box.css'
 import { readGameBoxConfig } from './gameConfig.js'
+import { readGameBoxQuestions } from './gameBoxContent.js'
 
 const games = [
   { id: 'word_match', icon: '▦', title: 'Dọn Bàn Từ Vựng', description: 'Ghép từ tiếng Hàn với nghĩa tiếng Việt để dọn sạch bàn.', tone: 'sage' },
@@ -19,48 +20,96 @@ const audioRounds = [
   { word: '사과', meaning: 'Quả táo', first: ['사', '싸', '서'], second: ['과', '고', '궈'], answer: ['사', '과'] },
   { word: '친구', meaning: 'Bạn bè', first: ['친', '진', '천'], second: ['구', '쿠', '고'], answer: ['친', '구'] },
 ]
-const sentenceRounds = [
+const defaultSentenceRounds = [
   { prompt: 'Tôi uống cà phê ở quán cà phê.', correct: ['저는', '카페에서', '커피를', '마셔요'], note: 'Chủ ngữ + địa điểm + tân ngữ + động từ.' },
   { prompt: 'Tôi học tiếng Hàn.', correct: ['저는', '한국어를', '공부해요'], note: 'Chủ ngữ + tân ngữ + động từ.' },
   { prompt: 'Bạn tôi đến trường.', correct: ['친구가', '학교에', '가요'], note: 'Chủ ngữ + nơi đến + động từ.' },
 ]
+const horizontalVowels = new Set('ㅗㅛㅜㅠㅡ'.split(''))
 function shuffle(values, seed = 1) { const result = [...values]; let state = seed; for (let index = result.length - 1; index > 0; index--) { state = (state * 9301 + 49297) % 233280; const swap = Math.floor(state / 233280 * (index + 1)); [result[index], result[swap]] = [result[swap], result[index]] } return result }
 
 export default function GameBoxPage() {
-  const [selected, setSelected] = useState(null); const [config, setConfig] = useState(readGameBoxConfig); const game = games.find(item => item.id === selected)
+  const [selected, setSelected] = useState(null); const [config, setConfig] = useState(readGameBoxConfig); const [questionBanks, setQuestionBanks] = useState(() => Object.fromEntries(games.map(item => [item.id, readGameBoxQuestions(item.id)]))); const game = games.find(item => item.id === selected)
   useEffect(() => { const sync = () => setConfig(readGameBoxConfig()); window.addEventListener('dami-game-box-config-changed', sync); return () => window.removeEventListener('dami-game-box-config-changed', sync) }, [])
+  useEffect(() => { const sync = event => { const gameId = event.detail?.gameId; if (gameId && Object.hasOwn(questionBanks, gameId)) setQuestionBanks(previous => ({ ...previous, [gameId]: readGameBoxQuestions(gameId) })) }; window.addEventListener('dami-game-box-questions-changed', sync); return () => window.removeEventListener('dami-game-box-questions-changed', sync) }, [questionBanks])
   const availableGames = games.filter(item => config[item.id]?.enabled)
-  return <section className="game-box-page"><header className="game-box-heading"><div><p className="eyebrow">GAME BOX · LUYỆN NHỚ</p><h1>Game Box</h1><p className="lede">Bốn trò chơi thẻ giấy giúp ghi nhớ tiếng Hàn theo nhịp học thư giãn.</p></div><span className="game-box-mark" aria-hidden="true">⊞</span></header>{!game ? <div className="game-box-grid">{availableGames.map(item => <button type="button" className="game-card" key={item.id} onClick={() => setSelected(item.id)}><span className={'game-card-icon ' + item.tone}>{item.icon}</span><strong>{item.title}</strong><p>{item.description}</p><span className="game-card-link">▷ Chơi ngay</span></button>)}</div> : <GameRound game={game} onBack={() => setSelected(null)} />}</section>
+  return <section className="game-box-page"><header className="game-box-heading"><div><p className="eyebrow">GAME BOX · LUYỆN NHỚ</p><h1>Game Box</h1><p className="lede">Bốn trò chơi thẻ giấy giúp ghi nhớ tiếng Hàn theo nhịp học thư giãn.</p></div><span className="game-box-mark" aria-hidden="true">⊞</span></header>{!game ? <div className="game-box-grid">{availableGames.map(item => <button type="button" className="game-card" key={item.id} onClick={() => setSelected(item.id)}><span className={'game-card-icon ' + item.tone}>{item.icon}</span><strong>{item.title}</strong><p>{item.description}</p><span className="game-card-link">▷ Chơi ngay</span></button>)}</div> : <GameRound game={game} questions={questionBanks[game.id]} onBack={() => setSelected(null)} />}</section>
 }
-
-function GameRound({ game, onBack }) { const [restart, setRestart] = useState(0); const [timeLeft, setTimeLeft] = useState(readGameBoxConfig()[game.id]?.durationSeconds ?? 0); const [expired, setExpired] = useState(false); useEffect(() => { const seconds = readGameBoxConfig()[game.id]?.durationSeconds ?? 0; setTimeLeft(seconds); if (!seconds) return undefined; const timer = window.setInterval(() => setTimeLeft(value => { if (value <= 1) { window.clearInterval(timer); setExpired(true); return 0 } return value - 1 }), 1000); return () => window.clearInterval(timer) }, [game.id, restart]); return <div className="game-round"><button type="button" className="secondary game-back" onClick={onBack}>← Về Game Box</button><div className="game-paper"><div className="game-round-heading"><div><span className="badge">{game.icon} {game.title}</span><h2>{game.title}</h2><p>Chạm thẻ để chơi. {timeLeft ? `Còn ${timeLeft} giây.` : 'Không giới hạn thời gian.'}</p></div><button type="button" className="secondary game-reset" onClick={() => { setExpired(false); setRestart(value => value + 1) }}>↻ Chơi lại</button></div><GameBoard key={restart} gameId={game.id} expired={expired} /></div></div> }
-function GameBoard({ gameId, expired }) { const [complete, setComplete] = useState(expired ? { correct: 0, combo: 0, expired: true } : null); useEffect(() => { if (expired) setComplete({ correct: 0, combo: 0, expired: true }) }, [expired]); if (complete) return <Summary result={complete} onReplay={() => setComplete(null)} />; const finish = (correct, combo) => setComplete({ correct, combo }); if (gameId === 'word_match') return <WordMatch onFinish={finish} />; if (gameId === 'hangul_block') return <HangulBlock onFinish={finish} />; if (gameId === 'audio_snap') return <AudioSnap onFinish={finish} />; return <SentenceDomino onFinish={finish} /> }
+function GameRound({ game, questions, onBack }) { const [restart, setRestart] = useState(0); const [timeLeft, setTimeLeft] = useState(readGameBoxConfig()[game.id]?.durationSeconds ?? 0); const [expired, setExpired] = useState(false); useEffect(() => { const seconds = readGameBoxConfig()[game.id]?.durationSeconds ?? 0; setTimeLeft(seconds); if (!seconds) return undefined; const timer = window.setInterval(() => setTimeLeft(value => { if (value <= 1) { window.clearInterval(timer); setExpired(true); return 0 } return value - 1 }), 1000); return () => window.clearInterval(timer) }, [game.id, restart]); return <div className="game-round"><button type="button" className="secondary game-back" onClick={onBack}>← Về Game Box</button><div className="game-paper"><div className="game-round-heading"><div><span className="badge">{game.icon} {game.title}</span><h2>{game.title}</h2><p>Chạm thẻ để chơi. {timeLeft ? `Còn ${timeLeft} giây.` : 'Không giới hạn thời gian.'}</p></div><button type="button" className="secondary game-reset" onClick={() => { setExpired(false); setRestart(value => value + 1) }}>↻ Chơi lại</button></div><GameBoard key={restart} gameId={game.id} questions={questions} expired={expired} /></div></div> }
+function GameBoard({ gameId, questions, expired }) { const [complete, setComplete] = useState(expired ? { correct: 0, combo: 0, expired: true } : null); useEffect(() => { if (expired) setComplete({ correct: 0, combo: 0, expired: true }) }, [expired]); if (complete) return <Summary result={complete} onReplay={() => setComplete(null)} />; const finish = (correct, combo) => setComplete({ correct, combo }); if (gameId === 'word_match') return <WordMatch questions={questions} onFinish={finish} />; if (gameId === 'hangul_block') return <HangulBlock questions={questions} onFinish={finish} />; if (gameId === 'audio_snap') return <AudioSnap questions={questions} onFinish={finish} />; return <SentenceDomino questions={questions} onFinish={finish} /> }
 function GameProgress({ current, total, combo }) { return <div className="game-progress-row"><span>Đã hoàn thành: {current}/{total}</span><div className="game-progress"><span style={{ width: `${total ? current / total * 100 : 0}%` }} /></div><strong>🔥 Combo x{Math.max(1, combo)}</strong><span className="no-timer">⏱ Không giờ</span></div> }
 
-function WordMatch({ onFinish }) {
-  const cards = useMemo(() => shuffle(wordPairs.flatMap(([id, ko, vi]) => [{ id, value: ko, type: 'ko' }, { id, value: vi, type: 'vi' }]), 17), [])
+function WordMatch({ questions, onFinish }) {
+  const pairs = useMemo(() => questions?.length ? questions.map(question => [question.id, question.korean, question.meaning]) : wordPairs, [questions])
+  const cards = useMemo(() => shuffle(pairs.flatMap(([id, ko, vi]) => [{ id, value: ko, type: 'ko' }, { id, value: vi, type: 'vi' }]), 17), [pairs])
   const [selected, setSelected] = useState([]); const [cleared, setCleared] = useState(new Set()); const [wrong, setWrong] = useState(new Set()); const [combo, setCombo] = useState(0); const [mistakes, setMistakes] = useState(0)
-  const choose = card => { if (cleared.has(card.id) || selected.some(item => item.type === card.type)) return; const next = [...selected, card]; setSelected(next); if (next.length < 2) return; if (next[0].id === next[1].id) { const nextCleared = new Set([...cleared, card.id]); setCleared(nextCleared); setSelected([]); setCombo(value => value + 1); if (nextCleared.size === wordPairs.length) window.setTimeout(() => onFinish(wordPairs.length, combo + 1), 220) } else { setWrong(new Set(next.map(item => item.value))); setMistakes(value => value + 1); setCombo(0); window.setTimeout(() => { setWrong(new Set()); setSelected([]) }, 320) } }
-  return <div className="game-board"><GameProgress current={cleared.size} total={wordPairs.length} combo={combo} /><h3>DỌN BÀN TỪ VỰNG <small>Chạm 1 thẻ tiếng Hàn và 1 thẻ nghĩa tiếng Việt</small></h3><div className="match-grid">{cards.map(card => <button type="button" key={`${card.type}-${card.id}`} className={`dami-game-card ${selected.includes(card) ? 'is-selected' : ''} ${cleared.has(card.id) ? 'is-cleared' : ''} ${wrong.has(card.value) ? 'is-wrong' : ''}`} onClick={() => choose(card)}>{card.value}</button>)}</div><p className="game-hint">{mistakes ? `Ghép sai ${mistakes} lần · Hãy tìm cặp cùng màu.` : 'Ghép đúng sẽ tự động dọn cặp thẻ khỏi bàn.'}</p></div>
+  const choose = card => { if (cleared.has(card.id) || selected.some(item => item.type === card.type)) return; const next = [...selected, card]; setSelected(next); if (next.length < 2) return; if (next[0].id === next[1].id) { const nextCleared = new Set([...cleared, card.id]); setCleared(nextCleared); setSelected([]); setCombo(value => value + 1); if (nextCleared.size === pairs.length) window.setTimeout(() => onFinish(pairs.length, combo + 1), 220) } else { setWrong(new Set(next.map(item => item.value))); setMistakes(value => value + 1); setCombo(0); window.setTimeout(() => { setWrong(new Set()); setSelected([]) }, 320) } }
+  return <div className="game-board"><GameProgress current={cleared.size} total={pairs.length} combo={combo} /><h3>DỌN BÀN TỪ VỰNG <small>Chạm 1 thẻ tiếng Hàn và 1 thẻ nghĩa tiếng Việt</small></h3><div className="match-grid">{cards.map(card => <button type="button" key={`${card.type}-${card.id}`} className={`dami-game-card ${selected.includes(card) ? 'is-selected' : ''} ${cleared.has(card.id) ? 'is-cleared' : ''} ${wrong.has(card.value) ? 'is-wrong' : ''}`} onClick={() => choose(card)}>{card.value}</button>)}</div><p className="game-hint">{mistakes ? `Ghép sai ${mistakes} lần · Hãy tìm cặp cùng màu.` : 'Ghép đúng sẽ tự động dọn cặp thẻ khỏi bàn.'}</p></div>
 }
 
-function HangulBlock({ onFinish }) {
-  const [round, setRound] = useState(0); const [picked, setPicked] = useState([]); const [combo, setCombo] = useState(0); const item = blockRounds[round]; const target = item.syllables.flatMap(syllable => syllable.jamos); const tray = useMemo(() => shuffle([...target, 'ㅂ', 'ㅗ'], round + 3), [target, round])
-  const choose = (jamo, index) => { if (picked.some(item => item.index === index)) return; const next = [...picked, { jamo, index }]; setPicked(next); if (next.length === target.length) { const correct = next.map(item => item.jamo).join('') === target.join(''); if (correct) { const nextCombo = combo + 1; setCombo(nextCombo); window.setTimeout(() => { if (round === blockRounds.length - 1) onFinish(blockRounds.length, nextCombo); else { setRound(value => value + 1); setPicked([]) } }, 240) } else { setCombo(0); window.setTimeout(() => setPicked([]), 260) } } }
-  return <div className="game-board"><GameProgress current={round} total={blockRounds.length} combo={combo} /><h3>LẮP KHỐI ÂM TIẾT <small>Nghĩa: “{item.meaning}”</small></h3><div className="block-targets">{item.syllables.map(syllable => <div className="syllable-box" key={syllable.char}><strong>{syllable.jamos.map((jamo, index) => <span key={index}>{picked.map(item => item.jamo)[target.indexOf(jamo)] || '□'}</span>)}</strong><small>{syllable.char}</small></div>)}</div><p className="tray-label">KHAY MẢNH JAMO · Chạm để lắp vào khối</p><div className="jamo-tray">{tray.map((jamo, index) => <button type="button" className={picked.some(item => item.index === index) ? 'selected' : ''} disabled={picked.some(item => item.index === index)} key={`${jamo}-${index}`} onClick={() => choose(jamo, index)} lang="ko">{jamo}</button>)}</div><p className="game-hint">Chọn đủ các mảnh theo thứ tự để tạo từ đúng.</p></div>
+function RoundFeedback({ feedback }) {
+  return feedback ? <p className={`game-feedback ${feedback.type}`} role="status">{feedback.type === 'success' ? '✓ ' : '✕ '}{feedback.text}</p> : null
+}
+
+function syllableLayout(syllable) {
+  const vowel = syllable.jamos[1]
+  if (syllable.jamos.length === 3 && !horizontalVowels.has(vowel)) return 'vertical-final'
+  return horizontalVowels.has(vowel) ? 'horizontal' : 'vertical'
+}
+
+function HangulBlock({ questions, onFinish }) {
+  const rounds = questions?.length ? questions : blockRounds
+  const [round, setRound] = useState(0); const [picked, setPicked] = useState([]); const [combo, setCombo] = useState(0); const [feedback, setFeedback] = useState(null); const item = rounds[round]; const target = item.syllables.flatMap(syllable => syllable.jamos); const tray = useMemo(() => shuffle([...target, 'ㅂ', 'ㅗ'], round + 3), [target, round])
+  const choose = (jamo, index) => {
+    if (feedback || picked.some(item => item.index === index)) return
+    const next = [...picked, { jamo, index }]
+    setPicked(next)
+    if (next.length !== target.length) return
+    const correct = next.map(item => item.jamo).join('') === target.join('')
+    if (correct) {
+      const nextCombo = combo + 1
+      setCombo(nextCombo)
+      setFeedback({ type: 'success', text: `Chính xác: ${item.syllables.map(syllable => syllable.char).join('')}` })
+      window.setTimeout(() => { if (round === rounds.length - 1) onFinish(rounds.length, nextCombo); else { setRound(value => value + 1); setPicked([]); setFeedback(null) } }, 850)
+    } else {
+      setCombo(0)
+      setFeedback({ type: 'error', text: `Chưa đúng. Thứ tự hiện tại: ${next.map(item => item.jamo).join('')}` })
+      window.setTimeout(() => { setPicked([]); setFeedback(null) }, 1100)
+    }
+  }
+  const slotOffsets = item.syllables.map((_, index) => item.syllables.slice(0, index).reduce((total, current) => total + current.jamos.length, 0))
+  return <div className="game-board"><GameProgress current={round} total={rounds.length} combo={combo} /><h3>LẮP KHỐI ÂM TIẾT <small>Nghĩa: “{item.meaning}”</small></h3><div className="block-targets">{item.syllables.map((syllable, syllableIndex) => { const start = slotOffsets[syllableIndex]; return <div className={`syllable-box is-${syllableLayout(syllable)}`} key={syllable.char}><strong>{syllable.jamos.map((_, index) => <span key={index}>{picked[start + index]?.jamo || '□'}</span>)}</strong><small lang="ko">{syllable.char}</small></div> })}</div><RoundFeedback feedback={feedback} /><p className="tray-label">KHAY MẢNH JAMO · Chạm để lắp vào khối</p><div className="jamo-tray">{tray.map((jamo, index) => <button type="button" className={picked.some(item => item.index === index) ? 'selected' : ''} disabled={Boolean(feedback) || picked.some(item => item.index === index)} key={`${jamo}-${index}`} onClick={() => choose(jamo, index)} lang="ko">{jamo}</button>)}</div><p className="game-hint">Chọn đủ các mảnh theo thứ tự để tạo từ đúng.</p></div>
 }
 
 function speak(text, rate = 1) { if (!('speechSynthesis' in window)) return; window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'ko-KR'; utterance.rate = rate; window.speechSynthesis.speak(utterance) }
-function AudioSnap({ onFinish }) {
-  const [round, setRound] = useState(0); const [chosen, setChosen] = useState([]); const [combo, setCombo] = useState(0); const item = audioRounds[round]
-  const pick = (value, column) => { const next = [...chosen.filter(choice => choice.column !== column), { value, column }]; setChosen(next); if (next.length === 2) { const answer = [next.find(choice => choice.column === 0)?.value, next.find(choice => choice.column === 1)?.value]; if (answer.join('|') === item.answer.join('|')) { const nextCombo = combo + 1; setCombo(nextCombo); window.setTimeout(() => { if (round === audioRounds.length - 1) onFinish(audioRounds.length, nextCombo); else { setRound(value => value + 1); setChosen([]) } }, 600) } else { setCombo(0); window.setTimeout(() => setChosen([]), 300) } } }
-  return <div className="game-board"><GameProgress current={round} total={audioRounds.length} combo={combo} /><h3>PHẢN XẠ NGHE ÂM TIẾT <small>Nghe rồi chọn đủ hai âm tiết</small></h3><div className="listen-actions"><button type="button" className="secondary" onClick={() => speak(item.word)}>🔊 Nghe chuẩn</button><button type="button" className="secondary" onClick={() => speak(item.word, .7)}>🐢 Nghe chậm 0.7x</button></div><p className="audio-result"><span>{chosen.find(choice => choice.column === 0)?.value || '?'}</span> + <span>{chosen.find(choice => choice.column === 1)?.value || '?'}</span></p><div className="audio-columns">{[item.first, item.second].map((options, column) => <div key={column}><strong>CHỌN ÂM TIẾT {column + 1}</strong>{options.map(option => <button type="button" className={chosen.some(choice => choice.column === column && choice.value === option) ? 'selected' : ''} key={option} onClick={() => pick(option, column)} lang="ko">{option}</button>)}</div>)}</div><p className="game-hint">{item.meaning}</p></div>
+function AudioSnap({ questions, onFinish }) {
+  const rounds = questions?.length ? questions.map(question => ({ word: question.word, meaning: question.meaning, first: question.firstOptions, second: question.secondOptions, answer: question.answer })) : audioRounds
+  const [round, setRound] = useState(0); const [chosen, setChosen] = useState([]); const [combo, setCombo] = useState(0); const item = rounds[round]
+  const pick = (value, column) => { const next = [...chosen.filter(choice => choice.column !== column), { value, column }]; setChosen(next); if (next.length === 2) { const answer = [next.find(choice => choice.column === 0)?.value, next.find(choice => choice.column === 1)?.value]; if (answer.join('|') === item.answer.join('|')) { const nextCombo = combo + 1; setCombo(nextCombo); window.setTimeout(() => { if (round === rounds.length - 1) onFinish(rounds.length, nextCombo); else { setRound(value => value + 1); setChosen([]) } }, 600) } else { setCombo(0); window.setTimeout(() => setChosen([]), 300) } } }
+  return <div className="game-board"><GameProgress current={round} total={rounds.length} combo={combo} /><h3>PHẢN XẠ NGHE ÂM TIẾT <small>Nghe rồi chọn đủ hai âm tiết</small></h3><div className="listen-actions"><button type="button" className="secondary" onClick={() => speak(item.word)}>🔊 Nghe chuẩn</button><button type="button" className="secondary" onClick={() => speak(item.word, .7)}>🐢 Nghe chậm 0.7x</button></div><p className="audio-result"><span>{chosen.find(choice => choice.column === 0)?.value || '?'}</span> + <span>{chosen.find(choice => choice.column === 1)?.value || '?'}</span></p><div className="audio-columns">{[item.first, item.second].map((options, column) => <div key={column}><strong>CHỌN ÂM TIẾT {column + 1}</strong>{options.map(option => <button type="button" className={chosen.some(choice => choice.column === column && choice.value === option) ? 'selected' : ''} key={option} onClick={() => pick(option, column)} lang="ko">{option}</button>)}</div>)}</div><p className="game-hint">{item.meaning}</p></div>
 }
 
-function SentenceDomino({ onFinish }) {
-  const [round, setRound] = useState(0); const [selected, setSelected] = useState([]); const [combo, setCombo] = useState(0); const item = sentenceRounds[round]; const tiles = useMemo(() => shuffle(item.correct, round + 23), [item.correct, round])
-  const choose = tile => { if (selected.includes(tile)) return; const next = [...selected, tile]; setSelected(next); if (next.length === item.correct.length) { if (next.join('|') === item.correct.join('|')) { const nextCombo = combo + 1; setCombo(nextCombo); window.setTimeout(() => { if (round === sentenceRounds.length - 1) onFinish(sentenceRounds.length, nextCombo); else { setRound(value => value + 1); setSelected([]) } }, 300) } else { setCombo(0); window.setTimeout(() => setSelected([]), 300) } } }
-  return <div className="game-board"><GameProgress current={round} total={sentenceRounds.length} combo={combo} /><h3>TRẬT TỰ CÂU S-O-V <small>Câu mẫu: “{item.prompt}”</small></h3><div className="sentence-line">{selected.length ? selected.map(tile => <button type="button" key={tile} onClick={() => setSelected(value => value.filter(item => item !== tile))}>{tile}</button>) : <span>Chạm thẻ bên dưới để xếp câu</span>}</div><p className="tray-label">KHAY THẺ TỪ · Chạm để xếp lên trên</p><div className="domino-tray">{tiles.map(tile => <button type="button" key={tile} disabled={selected.includes(tile)} className={selected.includes(tile) ? 'selected' : ''} onClick={() => choose(tile)}>{tile}</button>)}</div><p className="game-hint">💡 {item.note}</p></div>
+function SentenceDomino({ questions, onFinish }) {
+  const sentenceRounds = questions?.length ? questions : defaultSentenceRounds
+  const rounds = sentenceRounds
+  const [round, setRound] = useState(0); const [selected, setSelected] = useState([]); const [combo, setCombo] = useState(0); const [feedback, setFeedback] = useState(null); const item = rounds[round]; const tiles = useMemo(() => shuffle(item.correct, round + 23), [item.correct, round])
+  const choose = tile => {
+    if (feedback || selected.includes(tile)) return
+    const next = [...selected, tile]
+    setSelected(next)
+    if (next.length !== item.correct.length) return
+    if (next.join('|') === item.correct.join('|')) {
+      const nextCombo = combo + 1
+      setCombo(nextCombo)
+      setFeedback({ type: 'success', text: 'Chính xác! Câu đã được sắp xếp đúng.' })
+      window.setTimeout(() => { if (round === rounds.length - 1) onFinish(rounds.length, nextCombo); else { setRound(value => value + 1); setSelected([]); setFeedback(null) } }, 850)
+    } else {
+      setCombo(0)
+      setFeedback({ type: 'error', text: 'Chưa đúng thứ tự. Hãy xem lại cấu trúc câu.' })
+      window.setTimeout(() => { setSelected([]); setFeedback(null) }, 1100)
+    }
+  }
+  return <div className="game-board"><GameProgress current={round} total={sentenceRounds.length} combo={combo} /><h3>TRẬT TỰ CÂU S-O-V <small>Câu mẫu: “{item.prompt}”</small></h3><div className="sentence-line">{selected.length ? selected.map(tile => <button type="button" key={tile} disabled={Boolean(feedback)} onClick={() => setSelected(value => value.filter(item => item !== tile))}>{tile}</button>) : <span>Chạm thẻ bên dưới để xếp câu</span>}</div><RoundFeedback feedback={feedback} /><p className="tray-label">KHAY THẺ TỪ · Chạm thẻ để xếp lên trên</p><div className="domino-tray">{tiles.map(tile => <button type="button" key={tile} disabled={Boolean(feedback) || selected.includes(tile)} className={selected.includes(tile) ? 'selected' : ''} onClick={() => choose(tile)}>{tile}</button>)}</div><p className="game-hint">💡 {item.note}</p></div>
 }
 
 function Summary({ result, onReplay }) { const xp = result.expired ? 0 : 50 + Math.min(20, Math.max(0, result.combo - 1) * 5); return <div className="game-result" role="status"><div className="game-result-icon">✦</div><h2>{result.expired ? 'Hết thời gian' : 'Hoàn thành lượt chơi!'}</h2><p>{result.expired ? 'Bạn có thể chơi lại với thời gian dài hơn.' : `Bạn hoàn thành đúng ${result.correct} mục với combo cao nhất x${result.combo}.`}</p><strong className="xp-award">+{xp} XP</strong><p className="game-hint">Kết quả đã được ghi nhận trong phiên kiểm thử.</p><button type="button" onClick={onReplay}>↻ Chơi lại</button></div> }

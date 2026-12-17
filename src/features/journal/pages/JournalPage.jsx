@@ -20,7 +20,7 @@ const missions = {
 
 export default function JournalPage({ apiEnabled, session, progress, lettersToday }) {
   const { language, t } = useJournalText()
-  const [tab, setTab] = useState('postcards')
+  const [tab, setTab] = useState('daily')
   const [today, setToday] = useState(() => new Date())
   const [notice, setNotice] = useState('')
   const [earned, saveEarned] = useDemoSession('journal-earned', [])
@@ -29,6 +29,8 @@ export default function JournalPage({ apiEnabled, session, progress, lettersToda
   const collectionTab = tab === 'postcards' || tab === 'stickers'
   const path = collectionTab && canLoad ? '/api/v1/journal/me/' + tab : null
   const list = useApiData(path)
+  const date = today.toLocaleDateString('en-CA')
+  const daily = useApiData(canLoad && tab === 'daily' ? '/api/v1/journal/me/daily?date=' + date : null)
   const unlocked = Object.values(collectibles).flat().filter(item => item.unlocked).map(item => item.code)
   const cards = path ? list.data?.items ?? [] : collectibles[tab] ?? []
   const newRewards = unlocked.some(code => !earned.includes(code))
@@ -69,11 +71,12 @@ export default function JournalPage({ apiEnabled, session, progress, lettersToda
     <div className="journal-toolbar">
       <h2>{t('Hành trình')} <em>{t('qua từng dấu mốc')}</em></h2>
       <div className="journal-tabs">{[
-        ['postcards', 'Bưu thiếp'], ['stickers', 'Sticker'], ['writing', 'Nhật ký viết'],
+        ['daily', 'Nhật ký ngày'], ['postcards', 'Bưu thiếp'], ['stickers', 'Sticker'], ['writing', 'Ghi chú tay'],
       ].map(([id, label]) => <button key={id} className={tab === id ? 'selected' : ''} aria-pressed={tab === id}
         onClick={() => { setTab(id); setNotice('') }}>{t(label)}{collectibles[id] && !canLoad ? ' · ' + collectibles[id].filter(item => item.unlocked).length + '/' + collectibles[id].length : ''}</button>)}</div>
     </div>
     {notice && <p role="status">{notice}</p>}
+    {tab === 'daily' && <DailyLog data={daily.data ?? (!canLoad ? { date, dailyGoalXp: 150, totalXp: Object.values(progress ?? {}).filter(item => item?.complete).length * 25, practiceSessions: [], learnedLetters: [], rewardsEarned: [] } : null)} loading={canLoad && !daily.data && !daily.error} error={daily.error} retry={daily.retry} progress={progress} />}
     {collectionTab && (path ? <>
       <ApiStatus error={list.error} retry={list.retry} loading={!list.data && !list.error} empty={list.data?.items.length === 0} />
       {renderCards(cards)}
@@ -91,4 +94,17 @@ export default function JournalPage({ apiEnabled, session, progress, lettersToda
       ? <WritingJournal session={session} />
       : <Panel><p>{t('Đăng nhập bằng tài khoản học viên để mở nhật ký viết.')}</p><LinkButton to="/login">{t('Đăng nhập')}</LinkButton></Panel>)}
   </section>
+}
+
+function DailyLog({ data, loading, error, retry, progress }) {
+  if (!data && loading) return <Panel><p>Đang tải nhật ký ngày…</p></Panel>
+  if (error) return <Panel><p role="alert">Không tải được nhật ký ngày.</p><small className="journal-error-detail">{error.status ? `Máy chủ trả HTTP ${error.status}.` : 'Không kết nối được backend tại cổng 8080.'}</small><button type="button" onClick={retry}>Thử lại</button></Panel>
+  const events = data?.practiceSessions ?? []
+  const totalXp = data?.totalXp ?? Object.values(progress ?? {}).filter(item => item?.complete).length * 25
+  const letters = data?.learnedLetters ?? []
+  const rules = data?.rewardRules ?? []
+  return <div className="journal-daily">
+    <div className="journal-kpi-grid"><Panel><strong>XP hôm nay</strong><b>+{totalXp} XP</b><small>Mục tiêu {data?.dailyGoalXp ?? 150} XP</small></Panel><Panel><strong>Chữ đã học</strong><b>{letters.length}</b><small>{letters.length ? letters.map(item => item.char).join(' · ') : 'Chưa có chữ'}</small></Panel><Panel><strong>Bài luyện & thi</strong><b>{events.length}</b><small>{events.filter(item => item.module !== 'topik').length} luyện</small></Panel><Panel><strong>Phần thưởng ngày</strong><b>{data?.rewardsEarned?.length ?? 0}</b><small>Đã mở khóa</small></Panel></div>
+    <div className="journal-daily-layout"><Panel><div className="journal-daily-heading"><h2>Hoạt động trong ngày</h2><strong>{data?.date ?? 'Hôm nay'}</strong></div>{letters.length > 0 && <div className="journal-letter-list"><h3>Chữ đã luyện</h3>{letters.map(item => <span key={item.char} title={`+${item.xp} XP`}>{item.char}<small>+{item.xp} XP</small></span>)}</div>}{events.length ? <ul className="journal-event-list">{events.map(item => <li key={item.id}><span><strong>{item.title}</strong><small>{item.summary}</small></span><b>+{item.xp} XP</b></li>)}</ul> : <p className="writing-journal-empty">Chưa có hoạt động học trong ngày này.</p>}</Panel><Panel><h2>Điều kiện nhận thưởng</h2><ul className="journal-reward-rules">{rules.map(rule => <li key={rule.type}><strong>{rule.type === 'sticker' ? 'Sticker' : 'Bưu thiếp'} · {rule.title}</strong><span>{rule.condition}</span><small>{rule.type === 'sticker' ? `${Math.min(letters.length, rule.target)}/${rule.target} chữ` : `${Math.min(totalXp, rule.target)}/${rule.target} XP`}</small></li>)}</ul><h2>Đã nhận hôm nay</h2>{data?.rewardsEarned?.length ? data.rewardsEarned.map(item => <p key={item.id ?? item.code}>✓ {item.name}</p>) : <p>Chưa có phần thưởng. Tiếp tục học để mở khóa.</p>}</Panel></div>
+  </div>
 }

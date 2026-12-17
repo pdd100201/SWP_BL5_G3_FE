@@ -40,7 +40,7 @@ import { StudyRoomPage } from '../../features/study-collections/index.jsx'
 import { AchievementsPage } from '../../features/achievements/index.jsx'
 import { GameBoxPage, GameBoxManagementPage } from '../../features/game-box/index.js'
 import { ClassroomPage } from '../../features/classroom/index.jsx'
-import ClassroomManagement from '../../features/classroom/pages/ClassroomManagement.jsx'
+import { ClassroomManagement } from '../../features/classroom/index.jsx'
 import Shell from '../layouts/Shell.jsx'
 import { LinkButton, Page } from '../../shared/ui/UI.jsx'
 import { useDemoSession } from '../../shared/hooks/useDemoSession.js'
@@ -98,7 +98,7 @@ export default function AppRoutes() {
   const extendedRoute = path.match(/^\/(manage|admin)\/content(?:\/(grammar|sounds|pronunciation|reading|library|books|podcasts|blog|tutors))?$/)
   const communityReviewRoute = path.match(/^\/(manage|admin)\/community-shadowing$/)
   const rewardManagementRoute = path.match(/^\/(manage|admin)\/rewards$/)
-  const gameBoxManagementRoute = path === '/admin/game-box'
+  const gameBoxManagementRoute = path.match(/^\/admin\/game-box(?:\/(word_match|hangul_block|audio_snap|sentence_domino))?$/)
   const classroomManagementRoute = path.match(/^\/(manage|admin)\/classroom(?:\/(classes|matches|tests))?$/)
   const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)
   const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
@@ -213,7 +213,7 @@ export default function AppRoutes() {
   else if (path === '/progress') screen = <Progress progress={progress} />
   else if (path === '/achievements') screen = <AchievementsPage />
   else if (path === '/game-box') screen = <GameBoxPage />
-  else if (gameBoxManagementRoute) screen = role === 'admin' ? <GameBoxManagementPage /> : <Status title="Không có quyền truy cập" description="Chỉ Admin được quản lý Game Box." to={home} />
+  else if (gameBoxManagementRoute) screen = role === 'admin' ? <GameBoxManagementPage key={gameBoxManagementRoute[1] ?? 'overview'} gameId={gameBoxManagementRoute[1]} /> : <Status title="Không có quyền truy cập" description="Chỉ Admin được quản lý Game Box." to={home} />
   else if (hangulPractice) {
     const letters = useHangulSamples ? publishedItems(initialCatalog.hangul) : published('hangul')
     const sourceLink = catalogApiEnabled ? (useHangulSamples

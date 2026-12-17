@@ -108,6 +108,13 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
         {groups.map(group => <div className="sidebar-group" key={group.title}>
           {group.title && <p className="sidebar-heading">{t(group.title)}</p>}
           {group.items.map(([url, label, icon]) => {
+            if (role === 'admin' && url === '/admin/game-box') return <details className="sidebar-content-dropdown" key={path + label}
+              open={path === url || path.startsWith(url + '/')}>
+              <summary><span aria-hidden="true">{icon}</span>{t(label)}<span className="sidebar-dropdown-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span></summary>
+              <div className="sidebar-content-submenu">
+                {[['word_match', 'Dọn Bàn Từ Vựng'], ['hangul_block', 'Lắp Khối Hangul'], ['audio_snap', 'Bắt Đúng Âm Tiết'], ['sentence_domino', 'Xếp Gạch Câu Ngắn']].map(([id, childLabel]) => { const target = url + '/' + id; return <a key={id} href={'#' + target} aria-current={path === target ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><span aria-hidden="true">⊞</span>{t(childLabel)}</a> })}
+              </div>
+            </details>
             if (role !== 'learner' && url === area + '/catalog/recognition') return <details className="sidebar-content-dropdown" key={path + label}
               open={path === url || path.startsWith(url + '/')}>
               <summary><span aria-hidden="true">{icon}</span>{t(label)}<span className="sidebar-dropdown-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span></summary>
@@ -130,7 +137,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
             const active = url && (path === url || path.startsWith(url + '/')) && label !== 'Góc học'
               && !group.items.some(([other]) => other?.startsWith(url + '/') && (path === other || path.startsWith(other + '/')))
             return url
-              ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><span aria-hidden="true">{icon}</span>{t(label)}{label === 'Bảng chữ cái Hangul' && Number.isInteger(hangulCount) && <small className="sidebar-count">{hangulCount}</small>}{label === 'Quản lý tài khoản' && accountCount != null && <small className="sidebar-count">{accountCount}</small>}</a>
+              ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><span aria-hidden="true">{icon}</span>{t(label)}{label === 'Quản lý tài khoản' && accountCount != null && <small className="sidebar-count">{accountCount}</small>}</a>
               : <button key={label} type="button" disabled title={t('Chưa triển khai')} aria-label={t(label) + ' — ' + t('Chưa triển khai')}><span aria-hidden="true">{icon}</span>{t(label)}<small>{t('Sắp có')}</small></button>
           })}
         </div>)}

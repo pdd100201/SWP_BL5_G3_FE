@@ -40,7 +40,11 @@ export default function HangulListPage({ demoLetters }) {
     getHangulPage(page, controller.signal).then(data => { if (!controller.signal.aborted) setResult(data) }).catch(() => { if (!controller.signal.aborted) setError(true) })
     return () => controller.abort()
   }, [page, demoLetters])
-  const available = useMemo(() => demoLetters ? practiceLetters : (result?.items ?? []).map(item => practiceLetters.find(letter => letter.text === item.text) ?? ({ text: item.text, sound: item.text, word: '', meaning: '', note: '', paths: [] })), [demoLetters, result])
+  const available = useMemo(() => {
+    if (demoLetters) return practiceLetters
+    const apiByText = new Map((result?.items ?? []).map(item => [item.text, item]))
+    return practiceLetters.map(letter => ({ ...letter, ...(apiByText.get(letter.text) ?? {}) }))
+  }, [demoLetters, result])
   const itemMap = useMemo(() => new Map(available.map(item => [item.text, item])), [available])
   const groupItems = available.filter(item => groupOf(item.text).id === activeGroup), selected = itemMap.get(selectedText) ?? groupItems[0]
   const currentGroup = groups.find(group => group.id === activeGroup) ?? groups[0]
