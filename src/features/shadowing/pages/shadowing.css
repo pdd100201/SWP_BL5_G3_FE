@@ -53,7 +53,7 @@
 }
 .shadowing-detail-header { margin: 14px 0 10px; padding: 16px; border-radius: 12px; }
 .shadowing-detail-header h2 { margin: 0; font-size: 1rem; line-height: 1.35; }
-.shadowing-detail-header + .shadowing-tools { margin: -10px 0 16px; padding: 0 16px 14px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; }
+.shadowing-detail-header + .shadowing-tools { margin: 8px 0 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
 
 .shadowing-workspace {
   display: grid;
