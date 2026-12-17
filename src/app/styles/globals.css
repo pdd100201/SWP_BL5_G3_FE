@@ -85,6 +85,14 @@ input[type="radio"] { accent-color: var(--accent); }
 .topbar .eyebrow { margin: 0; }
 .topbar-context { margin-right: auto; color: var(--muted); font-size: .82rem; }
 .top-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.notification-button { display: inline-grid; place-items: center; width: 42px; min-height: 42px; padding: 0; border-radius: 50%; color: var(--ink); }
+.notification-button:hover { color: var(--accent); background: var(--sidebar-bg); }
+.notification-wrap { position: relative; }
+.notification-popover { position: absolute; z-index: 20; top: calc(100% + 10px); right: 0; width: min(320px, calc(100vw - 32px)); padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface, #fff); box-shadow: 0 16px 40px #243a2d22; }
+.notification-popover::before { content: ''; position: absolute; top: -6px; right: 16px; width: 11px; height: 11px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); background: var(--surface, #fff); transform: rotate(45deg); }
+.notification-popover-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); }
+.notification-popover-heading span { display: inline-grid; min-width: 22px; min-height: 22px; place-items: center; border-radius: 999px; background: var(--sidebar-bg); color: var(--muted); font-size: .72rem; }
+.notification-popover p { margin: 12px 0 0; color: var(--muted); font-size: .82rem; }
 .workspace-profile { gap: 9px; padding: 5px 12px 5px 5px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel, white); color: var(--ink); text-decoration: none; }
 .workspace-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; background: var(--accent); color: white; font-size: .8rem; font-weight: 700; }
 .workspace-profile-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }

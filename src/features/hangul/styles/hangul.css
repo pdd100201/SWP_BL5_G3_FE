@@ -266,3 +266,47 @@
   .hangul-help { grid-column: auto; grid-template-columns: 1fr; }
   .hangul-page-heading { align-items: start; flex-direction: column; }
 }
+
+.hangul-alphabet-page { max-width: 74rem; }
+.hangul-alphabet-top, .hangul-section-heading, .hangul-detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.hangul-alphabet-top { margin-bottom: 2.2rem; }
+.hangul-alphabet-top a:first-child { color: var(--muted); text-decoration: none; font-size: .86rem; }
+.hangul-alphabet-heading { margin-bottom: 1.6rem; }
+.hangul-alphabet-heading h1 { margin: 0; color: var(--ink); font-size: clamp(2rem, 4vw, 3.4rem); }
+.hangul-alphabet-heading p:not(.hangul-kicker) { margin: .55rem 0 0; color: var(--muted); }
+.hangul-kicker, .hangul-detail-eyebrow { color: #52785f; font-size: .68rem; font-weight: 800; letter-spacing: .12em; }
+.hangul-count-badge, .hangul-learned-badge { display: inline-flex; align-items: center; padding: .35rem .65rem; border-radius: 999px; background: #e2eee6; color: #2d684b; font-size: .75rem; vertical-align: middle; }
+.hangul-group-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .65rem; margin-bottom: 1rem; }
+.hangul-group-tabs button { display: grid; gap: .2rem; min-height: 58px; padding: .75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-align: left; }
+.hangul-group-tabs button.is-active { border-color: var(--accent); background: #e8f0eb; color: var(--accent); box-shadow: 0 0 0 2px #2d684b18; }
+.hangul-group-tabs small { color: var(--muted); font-size: .72rem; }
+.hangul-alphabet-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(20rem, .85fr); gap: 1rem; align-items: start; }
+.hangul-letter-section, .hangul-detail-panel { padding: clamp(1rem, 2vw, 1.5rem); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 8px 25px #2b54490a; }
+.hangul-section-heading { margin-bottom: 1rem; }
+.hangul-section-heading h2 { margin: .25rem 0 0; font-size: 1.2rem; }
+.hangul-section-heading > span { color: var(--muted); font-size: .8rem; }
+.hangul-letter-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem; }
+.hangul-letter-tile { position: relative; display: grid; justify-items: center; gap: .3rem; min-height: 104px; padding: .7rem; border: 1px solid var(--line); border-radius: 12px; background: #fffdf8; color: var(--muted); }
+.hangul-letter-tile:hover, .hangul-letter-tile.is-active { border-color: var(--accent); background: #edf5ef; color: var(--accent); }
+.hangul-letter-tile.is-active { box-shadow: 0 0 0 2px #2d684b20; }
+.hangul-letter-glyph { color: var(--ink); font: 700 2.2rem/1 'Noto Sans KR', sans-serif; }
+.hangul-letter-tile i { position: absolute; top: .6rem; right: .6rem; width: 7px; height: 7px; border-radius: 50%; background: #3b996c; }
+.hangul-combine-bar { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: .75rem; margin-top: 1.2rem; padding: .8rem; border-radius: 11px; background: #f3f7f2; font-size: .8rem; }
+.hangul-combine-bar > span { color: var(--accent); font-size: 1.2rem; font-weight: 700; }
+.hangul-combine-bar > div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .35rem; }
+.hangul-combine-bar button { min-height: 30px; padding: .25rem .55rem; border: 1px solid #bfd5c6; border-radius: 7px; background: white; color: var(--accent); }
+.hangul-detail-heading { flex-wrap: wrap; justify-content: flex-start; }
+.hangul-detail-heading strong { margin-right: auto; color: var(--accent); font: 700 3.4rem/1 'Noto Sans KR', sans-serif; }
+.hangul-detail-preview { position: relative; max-width: 16rem; margin: 1.1rem auto; border: 1px solid var(--line); border-radius: 12px; background: #fffdf4; color: #52785f; overflow: hidden; }
+.hangul-detail-preview svg { display: block; width: 100%; background-image: linear-gradient(to right, transparent 49.7%, #e5dec9 50%, transparent 50.3%), linear-gradient(to bottom, transparent 49.7%, #e5dec9 50%, transparent 50.3%); }
+.hangul-detail-preview path { fill: none; stroke: currentColor; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: hangul-draw-stroke 900ms ease-out both; }
+.hangul-detail-preview > span { display: block; padding: .4rem; color: var(--muted); font-size: .75rem; text-align: center; }
+.hangul-detail-note { padding: .75rem; border-radius: 9px; background: #fff8e9; color: var(--muted); font-size: .84rem; line-height: 1.5; }
+.hangul-detail-facts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .8rem 0; }
+.hangul-detail-facts div { padding: .6rem .75rem; border-radius: 9px; background: #f6f5f0; }
+.hangul-detail-facts dt { color: var(--muted); font-size: .7rem; }.hangul-detail-facts dd { margin: .2rem 0 0; font-weight: 700; }
+.hangul-audio-actions, .hangul-detail-actions { display: flex; flex-wrap: wrap; gap: .45rem; }.hangul-audio-actions button { flex: 1; font-size: .74rem; }
+.hangul-example { color: var(--muted); font-size: .85rem; }.hangul-example strong { color: var(--accent); font-size: 1.1rem; }
+.hangul-detail-actions { margin-top: 1rem; }.hangul-detail-actions > * { flex: 1; min-width: 8rem; text-align: center; font-size: .75rem; }
+@media (max-width: 820px) { .hangul-alphabet-layout { grid-template-columns: 1fr; }.hangul-group-tabs { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .hangul-alphabet-top { align-items: flex-start; flex-direction: column; }.hangul-letter-grid { grid-template-columns: repeat(3, 1fr); }.hangul-combine-bar { grid-template-columns: 1fr; }.hangul-combine-bar > div { justify-content: flex-start; } }

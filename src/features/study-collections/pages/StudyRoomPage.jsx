@@ -4,8 +4,8 @@ import ApiStatus from '../../../shared/ui/ApiStatus.jsx'
 import { useApiData } from '../../../shared/hooks/useApiData.js'
 import { useLandingLanguage, useText } from '../../language-settings/index.js'
 import { readingSamples } from '../../reading/index.js'
-import { demoStages } from '../../pronunciation/pronunciationDemo.js'
-import { getCatalogSession, gradeCatalogTest } from '../../content-management/api/catalogApi.js'
+import { demoStages } from '../../pronunciation/index.js'
+import { getCatalogSession, gradeCatalogTest } from '../../content-management/index.js'
 import './study-room.css'
 
 const tabs = [['PRONUNCIATION','Phát âm'],['TEXTBOOK','Giáo trình Hàn ngữ'],['TOPIK','Luyện TOPIK'],['READING','Đọc hiểu']]

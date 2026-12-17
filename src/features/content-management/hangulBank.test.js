@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { filterHangulBank, hangulStatus, hangulStrokeMismatch, hangulType, sortHangulBank } from './hangulBank.js'
+import { filterHangulBank, hangulQuality, hangulStatus, hangulStrokeMismatch, hangulType, sortHangulBank } from './hangulBank.js'
 
 test('Hangul bank classifies basic and compound vowels and consonants', () => {
   assert.equal(hangulType('ㅠ'), 'Nguyên âm cơ bản')
@@ -42,4 +42,15 @@ test('Hangul bank keeps the canonical practice-letter order after import', () =>
 test('flags a published letter whose stroke count does not match the canonical sample', () => {
   assert.deepEqual(hangulStrokeMismatch({ text: 'ㅂ', paths: ['M1 1', 'M2 2', 'M3 3'] }), { actual: 3, expected: 4 })
   assert.equal(hangulStrokeMismatch({ text: 'ㅂ', paths: ['M1 1', 'M2 2', 'M3 3', 'M4 4'] }), null)
+})
+
+test('Hangul bank filters missing audio and stroke guidance', () => {
+  const records = [
+    { id: 'audio', published: { text: 'ㅏ', sound: '아', paths: ['M1 1'] } },
+    { id: 'strokes', published: { text: 'ㄱ', sound: '가', audio_normal_url: '/a.mp3' } },
+    { id: 'complete', published: { text: 'ㄴ', sound: '나', paths: ['M1 1'], audio_normal_url: '/n.mp3' } },
+  ]
+  assert.equal(hangulQuality(records[2].published).complete, true)
+  assert.deepEqual(filterHangulBank(records, { quality: 'missing-audio' }).map(record => record.id), ['audio'])
+  assert.deepEqual(filterHangulBank(records, { quality: 'missing-strokes' }).map(record => record.id), ['strokes'])
 })

@@ -35,11 +35,10 @@ import { SettingsPage } from '../../features/learning-settings/index.jsx'
 import { practiceToday, recordLetter } from '../../features/learning-settings/index.js'
 import { useSettings } from '../../features/learning-settings/index.js'
 import { PronunciationPage } from '../../features/pronunciation/index.jsx'
-import { JournalPage } from '../../features/journal/index.jsx'
-import RewardManagementPage from '../../features/journal/pages/RewardManagementPage.jsx'
+import { JournalPage, RewardManagementPage } from '../../features/journal/index.jsx'
 import { StudyRoomPage } from '../../features/study-collections/index.jsx'
 import { AchievementsPage } from '../../features/achievements/index.jsx'
-import { GameBoxPage } from '../../features/game-box/index.js'
+import { GameBoxPage, GameBoxManagementPage } from '../../features/game-box/index.js'
 import { ClassroomPage } from '../../features/classroom/index.jsx'
 import Shell from '../layouts/Shell.jsx'
 import { LinkButton, Page } from '../../shared/ui/UI.jsx'
@@ -98,6 +97,7 @@ export default function AppRoutes() {
   const extendedRoute = path.match(/^\/(manage|admin)\/content(?:\/(grammar|sounds|pronunciation|reading|library|books|podcasts|blog|tutors))?$/)
   const communityReviewRoute = path.match(/^\/(manage|admin)\/community-shadowing$/)
   const rewardManagementRoute = path.match(/^\/(manage|admin)\/rewards$/)
+  const gameBoxManagementRoute = path === '/admin/game-box'
   const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)
   const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
   const catalog = demoEnabled ? demoCatalog : initialCatalog
@@ -199,6 +199,7 @@ export default function AppRoutes() {
   else if (path === '/progress') screen = <Progress progress={progress} />
   else if (path === '/achievements') screen = <AchievementsPage />
   else if (path === '/game-box') screen = <GameBoxPage />
+  else if (gameBoxManagementRoute) screen = role === 'admin' ? <GameBoxManagementPage /> : <Status title="Không có quyền truy cập" description="Chỉ Admin được quản lý Game Box." to={home} />
   else if (hangulPractice) {
     const letters = useHangulSamples ? publishedItems(initialCatalog.hangul) : published('hangul')
     const sourceLink = catalogApiEnabled ? (useHangulSamples

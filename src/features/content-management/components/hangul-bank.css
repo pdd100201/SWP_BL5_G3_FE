@@ -14,6 +14,9 @@
 .hangul-bank-alert, .hangul-bank-notice { padding: 9px 13px; border-radius: 10px; margin: 0 0 12px; font-size: .83rem; }
 .hangul-bank-alert { background: #fff1e8; color: #8a422b; }
 .hangul-bank-notice { background: #e8f0eb; color: #2d523a; }
+.hangul-bank-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin-bottom: 14px; }
+.hangul-bank-kpis > div { display: grid; gap: 4px; padding: 11px 13px; border: 1px solid #e4e3dc; border-radius: 12px; background: #fff; }
+.hangul-bank-kpis strong { color: #2d523a; font-size: 1.25rem; }.hangul-bank-kpis span { color: #647068; font-size: .72rem; }.hangul-bank-kpis .is-warning { border-color: #f0cda3; background: #fffaf0; }.hangul-bank-kpis .is-warning strong { color: #a15b00; }
 .hangul-bank-toolbar { display: flex; align-items: center; gap: 10px; padding: 13px; margin-bottom: 18px; background: #fff; border: 1px solid #e4e3dc; border-radius: 16px; }
 .hangul-bank-toolbar .hangul-bank-search { position: relative; flex: 1 1 280px; min-width: 180px; }
 .hangul-bank-search > span[aria-hidden] { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 1.35rem; color: #647068; line-height: 1; }
@@ -118,4 +121,6 @@
 .hangul-bank-dialog-close:hover { background: #f3f2ec; }
 .hangul-bank-dialog-close:disabled { cursor: not-allowed; opacity: .55; }
 @media (max-width: 1120px) { .hangul-bank-toolbar { flex-wrap: wrap; } .hangul-bank-count { margin-left: auto; } .hangul-bank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 850px) { .hangul-bank-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .hangul-bank-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 650px) { .hangul-bank-heading { align-items: flex-start; } .hangul-bank-heading-actions { width: 100%; } .hangul-bank-toolbar select { flex: 1 1 150px; max-width: none; } .hangul-bank-grid { grid-template-columns: minmax(0, 1fr); } }

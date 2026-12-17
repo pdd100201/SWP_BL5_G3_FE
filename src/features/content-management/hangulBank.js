@@ -21,14 +21,22 @@ export function hangulStrokeMismatch(item = {}) {
   return expected !== null && actual !== expected ? { actual, expected } : null
 }
 
-export function filterHangulBank(records, { search = '', status = '', type = '' }) {
+export function hangulQuality(item = {}) {
+  const hasAudio = Boolean(item.audio_normal_url || item.audioNormalUrl || item.audio_url || item.audioUrl)
+  const hasStrokes = Boolean(item.paths?.length || item.stroke_description || item.strokeDescription)
+  return { hasAudio, hasStrokes, complete: hasAudio && hasStrokes }
+}
+
+export function filterHangulBank(records, { search = '', status = '', type = '', quality = '' }) {
   const term = search.trim().toLocaleLowerCase('vi').normalize('NFC')
   return records.filter(record => {
     const data = record.draft ?? record.published ?? {}
     const text = [data.text, data.sound, data.word, data.meaning].filter(Boolean)
       .join(' ').toLocaleLowerCase('vi').normalize('NFC')
+    const details = hangulQuality(data)
     return (!term || text.includes(term)) && (!status || hangulStatus(record) === status)
       && (!type || hangulType(data.text) === type)
+      && (!quality || (quality === 'missing-audio' && !details.hasAudio) || (quality === 'missing-strokes' && !details.hasStrokes) || (quality === 'complete' && details.complete))
   })
 }
 

@@ -9,6 +9,7 @@ import '../styles/management-typography.css'
 
 export default function Shell({ path, role, setRole, apiEnabled, signOut, hangulCount, accountCount, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [logoutFailed, setLogoutFailed] = useState(false)
   const [logoutPending, setLogoutPending] = useState(false)
   const [language, changeLanguage] = useLandingLanguage()
@@ -27,12 +28,21 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
     } else setLearningSummary(null)
     return () => { active = false }
   }, [signedIn, role, path])
+  useEffect(() => {
+    if (!notificationsOpen) return undefined
+    const closeOnEscape = event => { if (event.key === 'Escape') setNotificationsOpen(false) }
+    const closeOnOutsideClick = event => { if (!event.target.closest('.notification-wrap')) setNotificationsOpen(false) }
+    document.addEventListener('keydown', closeOnEscape)
+    document.addEventListener('click', closeOnOutsideClick)
+    return () => { document.removeEventListener('keydown', closeOnEscape); document.removeEventListener('click', closeOnOutsideClick) }
+  }, [notificationsOpen])
   const name = profile?.displayName || profile?.email || ''
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => Array.from(word)[0]).join('').toUpperCase()
   const t = useText(language)
   const studentGroups = [
     { title: '', items: [['/study', 'Trang chính', '⌂']] },
     { title: 'LUYỆN TẬP & THI CỬ', items: [
+      ['/hangul', 'Bảng chữ cái', '한'],
       [learningPaths.hangul, 'Luyện viết Hangul', '✎'],
       ['/recognize', 'Nhận diện', '◎'],
       [learningPaths.reading, 'Đọc hiểu', '문'],
@@ -63,7 +73,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
   const managementGroups = [
     { title: 'HỌC LIỆU', items: [
       [area + '/catalog', role === 'admin' ? 'Quản lý học liệu' : 'Danh mục học liệu', '▥'],
-      [area + '/catalog/hangul', 'Ngân hàng chữ', '한'],
+      [area + '/catalog/hangul', 'Bảng chữ cái Hangul', '한'],
       [area + '/catalog/recognition', 'Câu hỏi nhận diện', '◉'],
       [area + '/catalog/shadowing', 'Video Shadowing', '▷'],
       [area + '/catalog/topik', 'Bộ đề TOPIK', '▣'],
@@ -76,6 +86,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
       [area + '/rewards', language === 'en' ? 'Collection management' : 'Quản lý bộ sưu tập', '▧'],
     ] },
     { title: 'HỆ THỐNG', items: [
+      ...(role === 'admin' ? [['/admin/game-box', 'Quản lý Game Box', '⊞']] : []),
       [area + '/content/tutors', 'Duyệt yêu cầu gia sư', '♙'],
       ...(role === 'admin' ? [['/accounts', 'Quản lý tài khoản', '⚑']] : []),
       ['/settings', 'Cài đặt', '⚙'],
@@ -117,7 +128,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
             const active = url && (path === url || path.startsWith(url + '/')) && label !== 'Góc học'
               && !group.items.some(([other]) => other?.startsWith(url + '/') && (path === other || path.startsWith(other + '/')))
             return url
-              ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><span aria-hidden="true">{icon}</span>{t(label)}{label === 'Ngân hàng chữ' && Number.isInteger(hangulCount) && <small className="sidebar-count">{hangulCount}</small>}{label === 'Quản lý tài khoản' && accountCount != null && <small className="sidebar-count">{accountCount}</small>}</a>
+              ? <a key={label} href={'#' + url} aria-current={active ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><span aria-hidden="true">{icon}</span>{t(label)}{label === 'Bảng chữ cái Hangul' && Number.isInteger(hangulCount) && <small className="sidebar-count">{hangulCount}</small>}{label === 'Quản lý tài khoản' && accountCount != null && <small className="sidebar-count">{accountCount}</small>}</a>
               : <button key={label} type="button" disabled title={t('Chưa triển khai')} aria-label={t(label) + ' — ' + t('Chưa triển khai')}><span aria-hidden="true">{icon}</span>{t(label)}<small>{t('Sắp có')}</small></button>
           })}
         </div>)}
@@ -134,6 +145,15 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
         <span className="eyebrow">{language === 'en' ? (role === 'learner' ? 'LEARNING SPACE' : role.toUpperCase() + ' WORKSPACE') : role === 'learner' ? 'KHÔNG GIAN HỌC' : 'KHÔNG GIAN ' + demoRoles[role].label.toUpperCase()}</span>
         {path === '/accounts' && <span className="topbar-context">{t('Hệ thống')}&nbsp; / &nbsp;{t('Quản lý tài khoản')}</span>}
         <div className="top-actions">
+          <div className="notification-wrap">
+            <button type="button" className="notification-button secondary" aria-label={language === 'vi' ? 'Thông báo' : 'Notifications'} title={language === 'vi' ? 'Thông báo' : 'Notifications'} aria-expanded={notificationsOpen} aria-controls="notifications-panel" onClick={() => setNotificationsOpen(previous => !previous)}>
+              <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>
+            </button>
+            {notificationsOpen && <section id="notifications-panel" className="notification-popover" aria-label={language === 'vi' ? 'Danh sách thông báo' : 'Notification list'}>
+              <div className="notification-popover-heading"><strong>{language === 'vi' ? 'Thông báo' : 'Notifications'}</strong><span>0</span></div>
+              <p>{language === 'vi' ? 'Bạn chưa có thông báo mới.' : 'You have no new notifications.'}</p>
+            </section>}
+          </div>
           <div className="workspace-languages" role="group" aria-label="Language">
             {['vi', 'en'].map(value => <button type="button" key={value} aria-pressed={language === value} onClick={() => changeLanguage(value)}>{value.toUpperCase()}</button>)}
           </div>

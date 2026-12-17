@@ -1,7 +1,8 @@
 import { getJson } from '../../../../shared/api/apiClient.js'
 
 export async function getHangulPage(page, signal) {
-  const pageSize = 24
+  // The alphabet screen is a single 40-character learning set, not a paged feed.
+  const pageSize = 40
   const letters = await getJson('/api/v1/hangul', { signal, cache: 'no-store' })
   const start = page * pageSize
   return {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ConfirmModal, LinkButton } from '../../../shared/ui/UI.jsx'
-import { filterHangulBank, hangulStatus, hangulStrokeMismatch, hangulType, sortHangulBank } from '../hangulBank.js'
+import { filterHangulBank, hangulQuality, hangulStatus, hangulStrokeMismatch, hangulType, sortHangulBank } from '../hangulBank.js'
 import { downloadHangulExport, parseHangulWorkbook } from '../hangulExcel.js'
 import CatalogEditor from './CatalogEditor.jsx'
 import { useCatalogMessages } from '../catalogMessages.js'
@@ -64,6 +64,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [type, setType] = useState('')
+  const [quality, setQuality] = useState('')
   const [view, setView] = useState('table')
   const [sort, setSort] = useState({ sortBy: '', direction: 'asc' })
   const [page, setPage] = useState(0)
@@ -73,7 +74,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
   const [importPreview, setImportPreview] = useState(null)
   const searchInput = useRef(null)
   const importInput = useRef(null)
-  const filtered = sortHangulBank(filterHangulBank(records, { search, status, type }), sort)
+  const filtered = sortHangulBank(filterHangulBank(records, { search, status, type, quality }), sort)
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, pageCount - 1)
   const pageRecords = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
@@ -82,6 +83,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
   const publishedIds = selectedRecords.filter(record => record.published).map(record => record.id)
   const allOnPage = pageRecords.length > 0 && pageRecords.every(record => selectedIds.has(record.id))
   const types = typeLabels.filter(label => records.some(record => hangulType((record.draft ?? record.published)?.text) === label))
+  const qualityStats = records.reduce((stats, record) => { const quality = hangulQuality(record.draft ?? record.published ?? {}); stats.total += 1; if (['Nguyên âm cơ bản', 'Nguyên âm ghép'].includes(hangulType((record.draft ?? record.published)?.text))) stats.vowels += 1; else stats.consonants += 1; if (quality.hasAudio) stats.audio += 1; if (quality.hasStrokes) stats.strokes += 1; return stats }, { total: 0, vowels: 0, consonants: 0, audio: 0, strokes: 0 })
 
   useEffect(() => {
     const onKeyDown = event => {
@@ -125,6 +127,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
     setSearch('')
     setStatus('')
     setType('')
+    setQuality('')
     setPage(0)
   }
   async function handleImport(event) {
@@ -142,6 +145,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
     search && [copy.hangul.keyword, search, () => updateFilter(setSearch, '')],
     status && [copy.common.status, copy.common[status], () => updateFilter(setStatus, '')],
     type && [copy.hangul.type, typeLabel(type), () => updateFilter(setType, '')],
+    quality && ['Chất lượng', quality === 'missing-audio' ? 'Thiếu audio' : quality === 'missing-strokes' ? 'Thiếu hướng dẫn nét' : 'Đầy đủ', () => updateFilter(setQuality, '')],
   ].filter(Boolean)
 
   return <section className="hangul-bank-page" aria-busy={saving}>
@@ -157,6 +161,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
     </div>
     {storageError && <p className="hangul-bank-alert" role="alert">{copy.common.storageError}</p>}
     {notice && <p className="hangul-bank-notice" role="status">{notice}</p>}
+    <div className="hangul-bank-kpis" aria-label="Tổng quan ngân hàng chữ"><div><strong>{qualityStats.total}</strong><span>Tổng số chữ</span></div><div><strong>{qualityStats.vowels}</strong><span>Nguyên âm</span></div><div><strong>{qualityStats.consonants}</strong><span>Phụ âm</span></div><div className={qualityStats.audio < qualityStats.total ? 'is-warning' : ''}><strong>{qualityStats.audio}/{qualityStats.total}</strong><span>Đủ audio</span></div><div className={qualityStats.strokes < qualityStats.total ? 'is-warning' : ''}><strong>{qualityStats.strokes}/{qualityStats.total}</strong><span>Đủ hướng dẫn nét</span></div></div>
     <div className="hangul-bank-toolbar">
       <label className="hangul-bank-search"><span className="sr-only">{copy.hangul.search}</span><span aria-hidden="true">⌕</span>
         <input ref={searchInput} type="search" value={search} onChange={event => updateFilter(setSearch, event.target.value)} placeholder={copy.hangul.search} aria-keyshortcuts="/ Control+K" />
@@ -169,6 +174,7 @@ export default function HangulBank({ area, records, sourceToggle, studentPath, e
       <select id="hangul-bank-type" value={type} onChange={event => updateFilter(setType, event.target.value)}>
         <option value="">{copy.hangul.allType}</option>{types.map(label => <option key={label} value={label}>{typeLabel(label)}</option>)}
       </select>
+      <label className="sr-only" htmlFor="hangul-bank-quality">Chất lượng</label><select id="hangul-bank-quality" value={quality} onChange={event => updateFilter(setQuality, event.target.value)}><option value="">Chất lượng: Tất cả</option><option value="missing-audio">Thiếu audio</option><option value="missing-strokes">Thiếu hướng dẫn nét</option><option value="complete">Đầy đủ</option></select>
       <span className="hangul-bank-count">{copy.common.showing} <strong>{filtered.length} / {records.length}</strong> {copy.sections.hangul.item}</span>
       <div className="hangul-bank-view" role="group" aria-label={copy.hangul.list}>
         <button type="button" aria-pressed={view === 'table'} onClick={() => setView('table')} title={copy.hangul.list} aria-label={copy.hangul.list}>☰</button>
