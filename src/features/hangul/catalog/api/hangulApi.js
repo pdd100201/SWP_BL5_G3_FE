@@ -13,5 +13,5 @@ export async function getHangulPage(page, signal) {
 
 export async function getHangulLetter(code, signal) {
   const letters = await getJson('/api/v1/hangul', { signal, cache: 'no-store' })
-  return letters.find(letter => letter.id === code) ?? null
+  return letters.find(letter => letter.id === code || letter.text === code) ?? null
 }

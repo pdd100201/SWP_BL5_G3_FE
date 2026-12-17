@@ -112,7 +112,7 @@ export default function AppRoutes() {
   const published = kind => catalogApiEnabled ? api.data.published[kind] : publishedItems(catalog[kind])
   const learnModule = learn && modules.find(module => module.id === learn[1])
   const workModule = workspace && modules.find(module => module.id === workspace[2])
-  const writing = /^\/hangul\/([A-Za-z0-9_-]+)\/writing$/.exec(path)
+  const writing = /^\/hangul\/([^/]+)\/writing$/.exec(path)
   const blog = /^\/blog\/([^/]+)$/.exec(path)
   const managementPath = path === '/accounts' || path === '/workspace' || path.startsWith('/workspace/')
     || path === '/review' || path.startsWith('/review/')
@@ -163,7 +163,7 @@ export default function AppRoutes() {
     window.location.hash = demoRoles[nextRole].home
   }
 
-  if (writing) return <HangulWritingPage key={writing[1]} code={writing[1]} settings={settings} onPracticed={markLetter}
+  if (writing) return <HangulWritingPage key={writing[1]} code={decodeURIComponent(writing[1])} settings={settings} onPracticed={markLetter}
     demoLetters={catalogApiEnabled ? undefined : publishedItems(catalog.hangul)}
     complete={Boolean(progress.hangul?.letters?.[writing[1]])} onComplete={finishHangul} />
 

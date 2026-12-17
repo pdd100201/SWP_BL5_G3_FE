@@ -23,7 +23,7 @@ export default function HangulWritingPage({ code, settings, onPracticed, demoLet
     return () => controller.abort()
   }, [code, demo, retry])
 
-  const source = demo ? demoLetters.find(item => item.id === code) : letter
+  const source = demo ? demoLetters.find(item => item.id === code || item.text === code) : letter
   const canonical = source && practiceLetters.find(item => item.text === source.text)
   const current = source ? { ...source, paths: canonical?.paths ?? source.paths ?? [] } : source
 

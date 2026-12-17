@@ -26,7 +26,7 @@ function DetailPanel({ item, learned, onLearn, onNext }) {
     <dl className="hangul-detail-facts"><div><dt>Âm đọc</dt><dd lang="ko">{item.sound}</dd></div><div><dt>Ví dụ</dt><dd lang="ko">{item.word || '—'}</dd></div></dl>
     <div className="hangul-audio-actions"><button type="button" className="secondary" onClick={() => speak(item.sound, 1)}>▶ Nghe chuẩn 1.0x</button><button type="button" className="secondary" onClick={() => speak(item.sound, .7)}>▶ Nghe chậm 0.7x</button></div>
     <p className="hangul-example"><strong lang="ko">{item.word || '—'}</strong> · {item.meaning || 'Chưa có nghĩa'}</p>
-    <div className="hangul-detail-actions"><button type="button" onClick={onLearn}>{learned ? '✓ Đã đánh dấu học' : 'Đánh dấu đã học'}</button><a className="button secondary" href={`#/hangul/${encodeURIComponent(item.text)}/writing`}>Tập viết chữ này</a><button type="button" className="secondary" onClick={onNext}>Chữ tiếp theo →</button></div>
+    <div className="hangul-detail-actions"><button type="button" onClick={onLearn}>{learned ? '✓ Đã đánh dấu học' : 'Đánh dấu đã học'}</button><a className="button secondary" href={`#/hangul/${encodeURIComponent(item.text)}/writing`} onClick={event => { event.preventDefault(); window.location.hash = `/hangul/${encodeURIComponent(item.text)}/writing` }}>Tập viết chữ này</a><button type="button" className="secondary" onClick={onNext}>Chữ tiếp theo →</button></div>
   </aside>
 }
 
