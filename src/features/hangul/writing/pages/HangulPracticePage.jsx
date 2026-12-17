@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useLandingLanguage, useText } from '../../../language-settings/index.js'
 import WritingSession from '../components/WritingSession.jsx'
+import { practiceLetters } from '../practiceLetters.js'
 import '../../styles/hangul.css'
 
 const modes = [
@@ -24,10 +25,12 @@ export default function HangulPracticePage({ settings, onPracticed, letters, com
   const matchingLetters = letters.filter(item => [item.text, item.sound, item.word, item.meaning]
     .some(value => value?.toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi'))))
 
+  const canonical = practiceLetters.find(item => item.text === letter.text)
+  const writingLetter = canonical ? { ...letter, paths: canonical.paths, note: canonical.note || letter.note } : letter
   const template = {
     canvasWidth: 300,
     canvasHeight: 300,
-    strokes: (letter.paths ?? []).filter(path => typeof path === 'string' && path.trim()).map((svgPath, i) => ({ strokeNo: i + 1, svgPath })),
+    strokes: (writingLetter.paths ?? []).filter(path => typeof path === 'string' && path.trim()).map((svgPath, i) => ({ strokeNo: i + 1, svgPath })),
   }
 
   function nextLetter() {
@@ -51,7 +54,7 @@ export default function HangulPracticePage({ settings, onPracticed, letters, com
         </button>
       </div>}
     </div>
-    <WritingSession key={JSON.stringify([letter.id, mode, letter.text, letter.paths])} letter={letter} template={template} mode={mode}
+    <WritingSession key={JSON.stringify([writingLetter.id, mode, writingLetter.text, writingLetter.paths])} letter={writingLetter} template={template} mode={mode}
       settings={settings} onPracticed={onPracticed} onConfirm={onComplete} confirmed={Boolean(completedLetters[letter.text || letter.id] || complete)}
       onNext={letters.length > 1 ? nextLetter : undefined}
       catalog={showCatalog && letters.length > 1 ? <div className="hangul-catalog-picker">

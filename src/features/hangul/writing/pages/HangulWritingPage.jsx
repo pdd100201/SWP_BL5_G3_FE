@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getHangulLetter } from '../../catalog/api/hangulApi.js'
 import HangulPracticePage from './HangulPracticePage.jsx'
+import { practiceLetters } from '../practiceLetters.js'
 import '../../styles/hangul.css'
 
 export default function HangulWritingPage({ code, settings, onPracticed, demoLetters, complete, onComplete }) {
@@ -22,7 +23,9 @@ export default function HangulWritingPage({ code, settings, onPracticed, demoLet
     return () => controller.abort()
   }, [code, demo, retry])
 
-  const current = demo ? demoLetters.find(item => item.id === code) : letter
+  const source = demo ? demoLetters.find(item => item.id === code) : letter
+  const canonical = source && practiceLetters.find(item => item.text === source.text)
+  const current = source ? { ...source, paths: canonical?.paths ?? source.paths ?? [] } : source
 
   return (
     <main className="hangul-page">

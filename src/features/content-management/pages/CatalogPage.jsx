@@ -150,8 +150,14 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
     let current = records
     try {
       for (const item of items) {
-        if (current.some(record => (record.draft ?? record.published)?.text === item.text)) continue
-        const id = crypto.randomUUID()
+        const duplicates = current.filter(record => (record.draft ?? record.published)?.text === item.text)
+        for (const duplicate of duplicates.slice(1)) {
+          const nextRecords = updateCatalog(current, duplicate.id, 'delete')
+          await onChange(kind, duplicate.id, 'delete', null, nextRecords)
+          current = nextRecords
+        }
+        const existing = current.find(record => (record.draft ?? record.published)?.text === item.text)
+        const id = existing?.id ?? crypto.randomUUID()
         const nextRecords = updateCatalog(current, id, 'draft', item)
         await onChange(kind, id, 'draft', item, nextRecords)
         current = nextRecords

@@ -54,14 +54,12 @@ export function parseHangulWorkbook(arrayBuffer, existingRecords = []) {
   const items = []
   const errors = []
   const seen = new Set()
-  const existingTexts = new Set(existingRecords.map(record => (record.draft ?? record.published)?.text).filter(Boolean))
   rows.forEach((row, index) => {
     if (!Object.values(row).some(value => String(value ?? '').trim())) return
     const result = validateRow(row, index + 2)
     errors.push(...result.errors)
     if (result.item && !result.errors.length) {
-      if (existingTexts.has(result.item.text)) errors.push({ row: index + 2, column: 'Chữ cái', message: `Chữ ${result.item.text} đã tồn tại trong ngân hàng.` })
-      else if (seen.has(result.item.text)) errors.push({ row: index + 2, column: 'Chữ cái', message: `Chữ ${result.item.text} bị lặp trong file.` })
+      if (seen.has(result.item.text)) errors.push({ row: index + 2, column: 'Chữ cái', message: `Chữ ${result.item.text} bị lặp trong file.` })
       else {
         seen.add(result.item.text)
         items.push(result.item)
