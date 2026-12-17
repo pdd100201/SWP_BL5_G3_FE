@@ -68,7 +68,20 @@ export default function RecognitionPage({ apiEnabled }) {
           return
         }
         setPending(true); setNotice('')
-        try { const session = await getCatalogSession(); const data = await accountRequest('/writing/recognition/sessions', session, 'POST', { mode, questionCount: count }); setAttempt({ ...data, session }); setAnswers({}); setIndex(0); setResult(null) }
+        try {
+          const session = await getCatalogSession()
+          let data
+          let actualCount = count
+          try {
+            data = await accountRequest('/writing/recognition/sessions', session, 'POST', { mode, questionCount: count })
+          } catch (error) {
+            if (error.status !== 409 || count === 5) throw error
+            actualCount = 5
+            data = await accountRequest('/writing/recognition/sessions', session, 'POST', { mode, questionCount: 5 })
+          }
+          setCount(actualCount)
+          setAttempt({ ...data, session }); setAnswers({}); setIndex(0); setResult(null)
+        }
         catch(error) { setNotice(error.status === 409 ? text.unavailable : text.openFailed) }
         finally { setPending(false) }
       }}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 4v16l13-8z" /></svg>{pending ? text.loading : text.start}</button>

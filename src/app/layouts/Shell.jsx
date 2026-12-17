@@ -71,25 +71,25 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
   const area = role === 'manager' ? '/manage' : '/admin'
   const extended = id => extendedCatalogs.find(([key]) => key === id)
   const managementGroups = [
-    { title: 'HỌC LIỆU', items: [
-      [area + '/catalog', role === 'admin' ? 'Quản lý học liệu' : 'Danh mục học liệu', '▥'],
-      [area + '/catalog/hangul', 'Bảng chữ cái Hangul', '한'],
-      [area + '/catalog/recognition', 'Câu hỏi nhận diện', '◉'],
-      [area + '/catalog/shadowing', 'Video Shadowing', '▷'],
-      [area + '/catalog/topik', 'Bộ đề TOPIK', '▣'],
-      [area + '/content/pronunciation', 'Lộ trình phát âm', '♫'],
-      [area + '/content/sounds', 'Bảng âm Hangul', '♪'],
-      [area + '/content', 'Nội dung mở rộng', '▦'],
-    ] },
-    { title: 'TÀI NGUYÊN', items: [
+    ...(role === 'manager' ? [{ title: 'HỌC LIỆU', items: [
+      ['/manage/catalog', 'Danh mục học liệu', '▥'],
+      ['/manage/catalog/hangul', 'Bảng chữ cái Hangul', '한'],
+      ['/manage/catalog/recognition', 'Câu hỏi nhận diện', '◉'],
+      ['/manage/catalog/shadowing', 'Video Shadowing', '▷'],
+      ['/manage/catalog/topik', 'Bộ đề TOPIK', '▣'],
+      ['/manage/content/pronunciation', 'Lộ trình phát âm', '♫'],
+      ['/manage/content/sounds', 'Bảng âm Hangul', '♪'],
+      ['/manage/content', 'Nội dung mở rộng', '▦'],
+    ] }] : []),
+    ...(role === 'admin' ? [{ title: 'TÀI NGUYÊN', items: [
       ...['library', 'books', 'podcasts', 'blog'].map(id => [area + '/content/' + id, ...extended(id).slice(1)]),
       [area + '/community-shadowing', 'Shadowing cộng đồng', '♧'],
       [area + '/content/tutors', 'Duyệt yêu cầu gia sư', '♙'],
       [area + '/classroom', 'Quản lý chế độ lớp học', '⚑'],
       [area + '/rewards', language === 'en' ? 'Collection management' : 'Quản lý bộ sưu tập', '▧'],
-    ] },
+      ['/admin/game-box', 'Quản lý Game Box', '⊞'],
+    ] }] : []),
     { title: 'HỆ THỐNG', items: [
-      ...(role === 'admin' ? [['/admin/game-box', 'Quản lý Game Box', '⊞']] : []),
       ...(role === 'admin' ? [['/accounts', 'Quản lý tài khoản', '⚑']] : []),
       ['/settings', 'Cài đặt', '⚙'],
     ] },

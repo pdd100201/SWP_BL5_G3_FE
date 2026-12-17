@@ -295,9 +295,9 @@ export default function AppRoutes() {
   }
   else if (catalogRoute) {
     const [, area, kind, recognitionSection] = catalogRoute
-    const editable = role === 'manager' || role === 'admin'
+    const editable = role === 'manager'
     const permitted = Object.keys(catalogSections)
-    const allowed = editable && (area !== 'admin' || role === 'admin')
+    const allowed = editable && area === 'manage'
     const staffCatalog = useStaffSample ? sampleCatalog : catalogApiEnabled
       ? Object.fromEntries(Object.entries(api.data.staff).map(([section, snapshot]) => [section, snapshot.records]))
       : catalog

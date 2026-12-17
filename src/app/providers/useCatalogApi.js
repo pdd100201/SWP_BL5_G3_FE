@@ -22,7 +22,7 @@ export function useCatalogApi(enabled) {
     async function load() {
       // Establish the session cookie before starting the authenticated requests.
       const session = await getCatalogSession(signal)
-      const staffKinds = session.role === 'admin' ? kinds : session.managerModules
+      const staffKinds = session.role === 'manager' ? session.managerModules : []
       const [published, staff] = await Promise.all([
         readKinds(kinds, kind => getPublishedCatalog(kind, signal)),
         readKinds(staffKinds, kind => getStaffCatalog(kind, signal)),
