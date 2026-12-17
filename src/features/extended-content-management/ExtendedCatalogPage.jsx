@@ -5,15 +5,12 @@ import { catalogKinds, initialData, statuses, youtubeVideoId } from './catalogFi
 import { changeItem, errorMessage, readCatalog, readItem } from './catalogApi.js'
 import ExtendedCatalogEditor from './ExtendedCatalogEditor.jsx'
 import { catalogData, catalogFilterOptions, catalogFilterValue, catalogPresentation, sortCatalogItems } from './catalogPresentation.js'
-<<<<<<< Updated upstream
 import { downloadPronunciationExport, parsePronunciationWorkbook } from './pronunciationExcel.js'
 import { downloadSoundsExport, parseSoundsWorkbook } from './soundsExcel.js'
 import { downloadLibraryExport, parseLibraryWorkbook } from './libraryExcel.js'
 import { downloadReadingExport, parseReadingWorkbook } from './readingExcel.js'
-=======
 import { accountRequest } from '../../shared/api/accountRequest.js'
 import { getAuthSession } from '../authentication/index.js'
->>>>>>> Stashed changes
 import './extended-content-management.css'
 
 function areaPath(area) { return area === 'admin' ? '/admin' : '/manage' }

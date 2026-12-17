@@ -98,11 +98,8 @@ export default function AppRoutes() {
   const extendedRoute = path.match(/^\/(manage|admin)\/content(?:\/(grammar|sounds|pronunciation|reading|library|books|podcasts|blog|tutors))?$/)
   const communityReviewRoute = path.match(/^\/(manage|admin)\/community-shadowing$/)
   const rewardManagementRoute = path.match(/^\/(manage|admin)\/rewards$/)
-<<<<<<< Updated upstream
   const gameBoxManagementRoute = path === '/admin/game-box'
-=======
   const classroomManagementRoute = path.match(/^\/(manage|admin)\/classroom(?:\/(classes|matches|tests))?$/)
->>>>>>> Stashed changes
   const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)
   const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
   const catalog = demoEnabled ? demoCatalog : initialCatalog

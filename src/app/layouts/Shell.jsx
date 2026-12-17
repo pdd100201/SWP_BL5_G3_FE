@@ -89,11 +89,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
       [area + '/rewards', language === 'en' ? 'Collection management' : 'Quản lý bộ sưu tập', '▧'],
     ] },
     { title: 'HỆ THỐNG', items: [
-<<<<<<< Updated upstream
       ...(role === 'admin' ? [['/admin/game-box', 'Quản lý Game Box', '⊞']] : []),
-      [area + '/content/tutors', 'Duyệt yêu cầu gia sư', '♙'],
-=======
->>>>>>> Stashed changes
       ...(role === 'admin' ? [['/accounts', 'Quản lý tài khoản', '⚑']] : []),
       ['/settings', 'Cài đặt', '⚙'],
     ] },
