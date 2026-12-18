@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ApiStatus from '../../../shared/ui/ApiStatus.jsx'
 import { useApiData } from '../../../shared/hooks/useApiData.js'
-import { updateAccount } from '../api/accountsApi.js'
+import { createAccount, updateAccount } from '../api/accountsApi.js'
 import { accountInitials, accountRoles, accountStatuses, filterAccounts, sortAccounts } from '../accountManagement.js'
 import { useLandingLanguage } from '../../language-settings/index.js'
 import './accounts.css'
@@ -31,6 +31,7 @@ export default function AccountManagementPage({ onCountChange }) {
   const [bulkRole, setBulkRole] = useState('')
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(null)
+  const [creating, setCreating] = useState(false)
   const list = useApiData('/api/v1/admin/accounts?' + new URLSearchParams({ q: serverQuery, page, size }))
   const accounts = list.data?.items ?? []
   const filtered = sortAccounts(filterAccounts(accounts, { role, status }), sort)
@@ -44,7 +45,8 @@ export default function AccountManagementPage({ onCountChange }) {
     const onKeyDown = event => {
       const target = event.target
       const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
-      if ((event.key === '/' && !typing) || (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey))) {
+      const key = typeof event.key === 'string' ? event.key.toLowerCase() : ''
+      if ((key === '/' && !typing) || (key === 'k' && (event.ctrlKey || event.metaKey))) {
         event.preventDefault(); document.getElementById('account-search')?.focus()
       }
     }
@@ -78,9 +80,27 @@ export default function AccountManagementPage({ onCountChange }) {
   }
   async function copyEmail(account) { try { await navigator.clipboard.writeText(account.email); setNotice((en ? 'Copied email ' : 'Đã sao chép email ') + account.email + '.') } catch { setNotice(en ? 'Could not copy the email.' : 'Không sao chép được email.') } }
 
+  async function createMockAccount(event) {
+    event.preventDefault()
+    const values = new FormData(event.currentTarget)
+    const displayName = String(values.get('displayName') ?? '').trim()
+    const email = String(values.get('email') ?? '').trim()
+    const password = String(values.get('password') ?? '')
+    const confirmPassword = String(values.get('confirmPassword') ?? '')
+    const role = String(values.get('role') ?? 'LEARNER')
+    if (!displayName || !email || password.length < 12 || password !== confirmPassword) return
+    setSaving('create'); setNotice('')
+    try {
+      await createAccount({ displayName, email, password, role })
+      setCreating(false); list.retry(); setNotice(en ? 'Account created and saved.' : 'Đã tạo và lưu tài khoản vào database.')
+    } catch (error) {
+      setNotice(error.status === 409 ? (en ? 'This email already exists.' : 'Email này đã tồn tại.') : (en ? 'Could not create the account.' : 'Không thể tạo tài khoản.'))
+    } finally { setSaving(null) }
+  }
+
   return <section className="account-management-page" aria-busy={list.data == null && list.error == null || saving !== null}>
     <nav className="account-breadcrumb" aria-label={t('Đường dẫn')}><a href="#/admin/catalog">← {t('Danh mục học liệu')}</a><span aria-hidden="true">/</span><strong>{t('Hệ thống / Quản lý tài khoản')}</strong></nav>
-    <div className="account-page-heading"><div><h1>{t('Quản lý tài khoản')} <span className="account-count">{accounts.length}{list.data?.hasNext ? '+' : ''} {t('tài khoản')}</span></h1><p>{t('Quản lý vai trò, phân quyền nhân sự, học viên và trạng thái truy cập trong hệ thống.')}</p></div><div className="account-heading-actions"><button type="button" onClick={() => setNotice(en ? 'The API does not support direct account creation yet. Use registration to add users.' : 'API hiện chưa hỗ trợ tạo tài khoản trực tiếp. Dùng luồng đăng ký để thêm người dùng.')}>＋ {t('Thêm tài khoản')}</button></div></div>
+    <div className="account-page-heading"><div><h1>{t('Quản lý tài khoản')} <span className="account-count">{accounts.length}{list.data?.hasNext ? '+' : ''} {t('tài khoản')}</span></h1><p>{t('Quản lý vai trò, phân quyền nhân sự, học viên và trạng thái truy cập trong hệ thống.')}</p></div><div className="account-heading-actions"><button type="button" onClick={() => setCreating(true)}>＋ {t('Thêm tài khoản')}</button></div></div>
     {notice && <p className="account-notice" role="status">{notice}</p>}
     <div className="account-toolbar"><label className="account-search"><span className="sr-only">{t('Tìm tài khoản')}</span><span aria-hidden="true">⌕</span><input id="account-search" type="search" maxLength={200} value={search} placeholder={t('Tìm theo tên hiển thị, email, vai trò...')} aria-keyshortcuts="/ Control+K" onChange={event => setSearch(event.target.value)} /></label><label className="sr-only" htmlFor="account-role">{t('Vai trò')}</label><select id="account-role" value={role} onChange={event => { setRole(event.target.value); setPage(0) }}><option value="">{t('Vai trò: Tất cả vai trò')}</option>{Object.keys(accountRoles).map(id => <option key={id} value={id}>{roleLabel(id)}</option>)}</select><label className="sr-only" htmlFor="account-status">{t('Trạng thái')}</label><select id="account-status" value={status} onChange={event => { setStatus(event.target.value); setPage(0) }}><option value="">{t('Trạng thái: Tất cả')}</option>{Object.keys(accountStatuses).map(id => <option key={id} value={id}>{statusLabel(id)}</option>)}</select><div className="account-view-toggle" role="group" aria-label={t('Kiểu hiển thị')}><button type="button" className={view === 'table' ? 'selected' : ''} aria-pressed={view === 'table'} onClick={() => setView('table')}>▤ {t('Dạng bảng')}</button><button type="button" className={view === 'grid' ? 'selected' : ''} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>▦ {t('Lưới gọn 3 cột')}</button></div></div>
     {(search || role || status) && <div className="account-filter-chips" aria-label="Bộ lọc đang áp dụng">{search && <button type="button" onClick={() => setSearch('')}>Từ khóa: <strong>{search}</strong> ×</button>}{role && <button type="button" onClick={() => setRole('')}>Vai trò: <strong>{accountRoles[role]}</strong> ×</button>}{status && <button type="button" onClick={() => setStatus('')}>Trạng thái: <strong>{accountStatuses[status]}</strong> ×</button>}</div>}
@@ -90,6 +110,7 @@ export default function AccountManagementPage({ onCountChange }) {
     {list.data && view === 'grid' && <AccountGrid accounts={filtered} selected={selected} editing={editing} saving={saving} onToggle={toggle} onEdit={setEditing} onPreview={setPreview} onCopy={copyEmail} onSave={save} t={t} roleLabel={roleLabel} statusLabel={statusLabel} />}
     {list.data && <footer className="account-footer"><span>{t('Hiển thị ')}{filtered.length}{t(' trên ')}{accounts.length}{list.data.hasNext ? '+' : ''}{t(' tài khoản · Trang ')}{page + 1}</span><div><button className="secondary" type="button" disabled={page === 0 || saving !== null} onClick={() => setPage(page - 1)}>‹</button><span className="account-page-number">{page + 1}</span><button className="secondary" type="button" disabled={!list.data.hasNext || saving !== null} onClick={() => setPage(page + 1)}>›</button><select aria-label={t('Số mục mỗi trang')} value={size} onChange={event => { setSize(Number(event.target.value)); setPage(0) }}>{pageSizes.map(value => <option key={value} value={value}>{value}{t(' / trang')}</option>)}</select></div></footer>}
     {preview && <AccountPreview account={preview} onClose={() => setPreview(null)} t={t} roleLabel={roleLabel} statusLabel={statusLabel} />}
+    {creating && <div className="account-create-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && saving !== 'create') setCreating(false) }}><div className="account-create-dialog" role="dialog" aria-modal="true" aria-labelledby="account-create-title"><button type="button" className="secondary account-preview-close" disabled={saving === 'create'} onClick={() => setCreating(false)}>Đóng</button><form onSubmit={createMockAccount}><span className="eyebrow">TẠO TÀI KHOẢN</span><h2 id="account-create-title">Thêm tài khoản</h2><p className="account-create-note">Tài khoản sẽ được lưu trực tiếp vào database.</p><label>Tên hiển thị<input name="displayName" required maxLength={100} placeholder="Nguyễn Văn A" autoFocus /></label><label>Email<input name="email" type="email" required maxLength={254} placeholder="user@example.com" /></label><label>Mật khẩu<input name="password" type="password" required minLength={12} maxLength={72} placeholder="Tối thiểu 12 ký tự" /></label><label>Xác nhận mật khẩu<input name="confirmPassword" type="password" required minLength={12} maxLength={72} placeholder="Nhập lại mật khẩu" /></label><label>Role<select name="role" defaultValue="LEARNER">{Object.entries(accountRoles).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label><div className="account-create-actions"><button type="button" className="secondary" disabled={saving === 'create'} onClick={() => setCreating(false)}>Hủy</button><button type="submit" disabled={saving === 'create'}>{saving === 'create' ? 'Đang lưu…' : 'Tạo tài khoản'}</button></div></form></div></div>}
   </section>
 }
 

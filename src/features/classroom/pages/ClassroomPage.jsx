@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import * as XLSX from 'xlsx'
 import { LinkButton, Panel } from '../../../shared/ui/UI.jsx'
 import { accountRequest } from '../../../shared/api/accountRequest.js'
 import { getAuthSession } from '../../authentication/index.js'
@@ -53,6 +54,7 @@ export function ClassroomRoster() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const student = roster.find(item => item.id === editing)
+  const selectedClass = classes.find(item => item.id === classId)
 
   async function request(path, method = 'GET', body) {
     return accountRequest('/classroom/classes' + path, await getAuthSession(), method, body)
@@ -71,6 +73,49 @@ export function ClassroomRoster() {
   }, [classId])
   async function run(task) { try { setError(''); await task() } catch { setError('Không lưu được thay đổi. Hãy thử lại.') } }
 
+  function exportExcel() {
+    const rows = roster.map(item => ({
+      'Tên học viên': item.name,
+      'Điểm / 10': item.score ?? '',
+      'Học phí': item.paid ? 'Đã đóng' : 'Chưa đóng',
+      'Nhận xét': item.notes ?? '',
+    }))
+    const workbook = XLSX.utils.book_new()
+    const sheet = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'Tên học viên': '', 'Điểm / 10': '', 'Học phí': 'Chưa đóng', 'Nhận xét': '' }])
+    sheet['!cols'] = [{ wch: 24 }, { wch: 12 }, { wch: 16 }, { wch: 40 }]
+    XLSX.utils.book_append_sheet(workbook, sheet, 'Danh sách học viên')
+    XLSX.writeFile(workbook, `${selectedClass?.name || 'danh-sach-lop'}.xlsx`)
+  }
+
+  async function importExcel(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !classId) return
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' })
+      const sheet = workbook.Sheets[workbook.SheetNames[0]]
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' })
+      const imported = rows.map((row, index) => {
+        const name = String(row['Tên học viên'] ?? row['Tên'] ?? row.name ?? '').trim()
+        const rawScore = row['Điểm / 10'] ?? row['Điểm'] ?? row.score ?? ''
+        const score = rawScore === '' ? null : Number(rawScore)
+        const paidValue = String(row['Học phí'] ?? row['Đã đóng'] ?? row.paid ?? '').trim().toLowerCase()
+        const paid = ['đã đóng', 'da dong', 'yes', 'true', '1', 'x'].includes(paidValue)
+        const notes = String(row['Nhận xét'] ?? row.notes ?? '').trim()
+        if (!name) throw new Error(`Dòng ${index + 2}: thiếu Tên học viên.`)
+        if (score !== null && (!Number.isFinite(score) || score < 0 || score > 10)) throw new Error(`Dòng ${index + 2}: Điểm / 10 phải từ 0 đến 10.`)
+        return { name, score, paid, notes }
+      })
+      if (!rows.length) throw new Error('File Excel không có dữ liệu.')
+      await run(async () => {
+        for (const item of imported) await request(`/${classId}/students`, 'POST', item)
+        setRoster(await request(`/${classId}/students`))
+      })
+    } catch (reason) {
+      setError(reason.message || 'Không đọc được file Excel.')
+    }
+  }
+
   return <Panel className="classroom-form">
     {loading && <p role="status">Đang tải lớp học…</p>}
     {error && <p role="alert">{error}</p>}
@@ -86,6 +131,9 @@ export function ClassroomRoster() {
     }}>
       <label>Tên học viên<input required maxLength={70} value={name} onChange={event => setName(event.target.value)} /></label>
       <button type="submit">Thêm học viên</button>
+      <input id="classroom-excel-input" type="file" accept=".xlsx,.xls,.csv" hidden onChange={importExcel} />
+      <button type="button" className="secondary" onClick={() => document.getElementById('classroom-excel-input')?.click()}>Nhập Excel</button>
+      <button type="button" className="secondary" onClick={exportExcel}>Xuất Excel</button>
     </form>}
     <div className="classroom-table-wrap">
       <table className="classroom-table">

@@ -84,3 +84,11 @@
 .account-grid-editor select { width: 100%; min-height: 34px; border: 1px solid #d8d7cf; border-radius: 8px; background: #fff; }
 @media (max-width: 850px) { .account-page-heading { align-items: flex-start; flex-direction: column; }.account-heading-actions { width: 100%; }.account-view-toggle { margin-left: 0; }.account-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .account-toolbar { align-items: stretch; }.account-search, .account-toolbar select { flex: 1 1 100%; width: 100%; max-width: none; }.account-view-toggle { width: 100%; }.account-view-toggle button { flex: 1; }.account-grid { grid-template-columns: minmax(0, 1fr); }.account-footer { align-items: flex-start; flex-direction: column; }.account-preview dl { grid-template-columns: 1fr; } }
+.account-create-overlay { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 20px; background: #14231dcc; }
+.account-create-dialog { position: relative; width: min(92vw, 520px); max-height: calc(100vh - 40px); overflow-y: auto; border: 1px solid var(--line); border-radius: 18px; padding: 24px; color: var(--ink); background: var(--surface); box-shadow: 0 24px 80px #14231d55; }
+.account-create-dialog form { display: grid; gap: 12px; }
+.account-create-dialog h2, .account-create-dialog p { margin: 0; }
+.account-create-dialog label { display: grid; gap: 6px; font-weight: 650; }
+.account-create-dialog input, .account-create-dialog select { min-height: 42px; }
+.account-create-note { color: var(--muted); font-size: .82rem; }
+.account-create-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }

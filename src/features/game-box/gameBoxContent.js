@@ -33,10 +33,21 @@ const defaults = {
 
 const keyFor = gameId => `dami-game-box-questions:${gameId}`
 
+function normalizeQuestion(gameId, question) {
+  if (!question || typeof question !== 'object') return question
+  if (gameId !== 'hangul_block') return question
+  if (Array.isArray(question.syllables)) return question
+  const syllables = String(question.syllables ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+    const [char, rawJamos] = line.split('=')
+    return { char: char?.trim() ?? '', jamos: (rawJamos ?? '').split(/[,,\s]+/).map(value => value.trim()).filter(Boolean) }
+  })
+  return { ...question, syllables }
+}
+
 export function readGameBoxQuestions(gameId) {
   try {
     const saved = JSON.parse(localStorage.getItem(keyFor(gameId)) || 'null')
-    return Array.isArray(saved) ? saved : structuredClone(defaults[gameId] ?? [])
+    return Array.isArray(saved) ? saved.map(question => normalizeQuestion(gameId, question)) : structuredClone(defaults[gameId] ?? [])
   } catch { return structuredClone(defaults[gameId] ?? []) }
 }
 
