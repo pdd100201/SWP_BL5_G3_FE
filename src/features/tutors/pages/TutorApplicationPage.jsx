@@ -26,7 +26,7 @@ export default function TutorApplicationPage() {
       setStatus('invalid')
       return
     }
-    const payload = { displayName: name, description, location: selectedLocations[0], subject: selectedSubjects[0], locations: selectedLocations, subjects: selectedSubjects, initials: data.get('initials').trim(), credential: data.get('credential').trim(), lesson: data.get('lesson').trim(), format: data.get('format').trim() }
+    const payload = { displayName: name, description, location: selectedLocations[0], subject: selectedSubjects[0], locations: selectedLocations, subjects: selectedSubjects, initials: data.get('initials').trim(), credential: data.get('credential').trim(), phone: data.get('phone').trim(), lesson: data.get('lesson').trim(), format: data.get('format').trim() }
     try {
       const session = await getAuthSession()
       const result = await accountRequest('/tutor-applications', session, 'POST', payload)
@@ -45,6 +45,7 @@ export default function TutorApplicationPage() {
           <label>Tên hiển thị<input name="name" required maxLength={60} /></label>
           <label>Tên viết tắt<input name="initials" required maxLength={8} /></label>
           <label>Chứng chỉ<input name="credential" required maxLength={200} /></label>
+          <label>Số điện thoại<input name="phone" required maxLength={20} pattern="0[0-9 ]{8,19}" inputMode="tel" placeholder="0901 234 567" /></label>
           <label>Tên lớp<input name="lesson" required maxLength={200} /></label>
           <label>Giới thiệu lớp<textarea name="description" required maxLength={300} rows={4} /></label>
           <label>Hình thức học<input name="format" required maxLength={200} placeholder="Online · 60 phút" /></label>

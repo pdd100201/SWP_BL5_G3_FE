@@ -7,7 +7,7 @@ export const catalogKinds = {
   books: { title: 'Sách', fields: [['title', 'Tên sách', 'required'], ['description', 'Mô tả', 'textarea'], ['publisher', 'Đơn vị phát hành'], ['seller', 'Nhà bán'], ['url', 'URL nguồn', 'url']] },
   podcasts: { title: 'Podcast', fields: [['title', 'Tiêu đề', 'required'], ['description', 'Mô tả', 'textarea'], ['channel', 'Kênh'], ['platform', 'Nền tảng'], ['url', 'URL nguồn', 'url'], ['videoId', 'Mã video']] },
   blog: { title: 'Blog', fields: [['title', 'Tiêu đề', 'required'], ['category', 'Phân loại'], ['preview', 'Giới thiệu', 'textarea']] },
-  tutors: { title: 'Gia sư', fields: [['name', 'Tên gia sư', 'required'], ['initials', 'Tên viết tắt'], ['credential', 'Chứng chỉ'], ['lesson', 'Tên lớp'], ['description', 'Giới thiệu lớp', 'textarea'], ['format', 'Hình thức học']] },
+  tutors: { title: 'Gia sư', fields: [['name', 'Tên gia sư', 'required'], ['initials', 'Tên viết tắt'], ['credential', 'Chứng chỉ'], ['phone', 'Số điện thoại'], ['lesson', 'Tên lớp'], ['description', 'Giới thiệu lớp', 'textarea'], ['format', 'Hình thức học']] },
 }
 
 export const statuses = { ALL: 'Tất cả', DRAFT: 'Có bản nháp', PUBLISHED: 'Đang công bố', PUBLISHED_WITH_DRAFT: 'Công bố có bản sửa nháp' }

@@ -108,6 +108,25 @@
 .classroom-management-list h2 { margin: 0 0 16px; }
 .classroom-management .panel { display: grid; justify-items: start; gap: 10px; }
 .classroom-question-manager { display: grid; gap: 14px; width: 100%; }
+.classroom-muted { color: var(--muted); margin: 4px 0 0; }
+.classroom-file-button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); font: inherit; font-weight: 650; color: var(--ink); }
+.classroom-question-stats { display: flex; align-items: baseline; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #faf9f5; }
+.classroom-question-stats strong { color: var(--accent); font-size: 1.35rem; }
+.classroom-question-stats span { color: var(--muted); margin-right: 14px; }
+.classroom-question-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.classroom-question-filters input { flex: 1; min-width: 220px; }
+.classroom-question-filters span { color: var(--muted); font-size: .88rem; }
+.classroom-question-table-wrap { overflow-x: auto; }
+.classroom-question-table { width: 100%; border-collapse: collapse; text-align: left; }
+.classroom-question-table th, .classroom-question-table td { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.classroom-question-table td:nth-child(2) { min-width: 280px; }
+.classroom-question-table td small { display: block; color: var(--muted); margin-top: 4px; }
+.classroom-question-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.classroom-import-preview { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--accent); border-radius: 14px; background: #f4faf6; }
+.classroom-import-preview h3, .classroom-import-preview p { margin: 0; }
+.classroom-question-editor { max-height: min(90vh, 760px); overflow-y: auto; }
+.classroom-question-editor .classroom-modal-header h3 { margin: 0; }
+@media (max-width: 640px) { .classroom-question-choice-grid { grid-template-columns: 1fr; } .classroom-question-stats { flex-wrap: wrap; } }
 .classroom-question-manager h2, .classroom-question-manager h3, .classroom-question-manager p { margin: 0; }
 .classroom-question-list { width: 100%; }
 .classroom-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: #14231dcc; }

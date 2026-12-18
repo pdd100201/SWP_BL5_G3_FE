@@ -99,7 +99,7 @@ export default function AppRoutes() {
   const communityReviewRoute = path.match(/^\/(manage|admin)\/community-shadowing$/)
   const rewardManagementRoute = path.match(/^\/(manage|admin)\/rewards$/)
   const gameBoxManagementRoute = path.match(/^\/admin\/game-box(?:\/(word_match|hangul_block|audio_snap|sentence_domino))?$/)
-  const classroomManagementRoute = path.match(/^\/(manage|admin)\/classroom(?:\/(classes|matches|tests))?$/)
+  const classroomManagementRoute = path.match(/^\/(manage|admin)\/classroom(?:\/(matches|tests))?$/)
   const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)
   const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
   const catalog = demoEnabled ? demoCatalog : initialCatalog
@@ -180,7 +180,7 @@ export default function AppRoutes() {
         await api.signOut()
         window.location.hash = '/study'
       } : undefined}>
-      <ClassroomPage key={location} path={path} testId={query.get('test')} />
+      <ClassroomPage key={location} path={path} testId={query.get('test')} role={role} />
     </Shell>
   }
   if (path === '/login' || path === '/register') return <AuthPage key={path} register={path === '/register'}
@@ -272,10 +272,9 @@ export default function AppRoutes() {
     saveProgress({ ...progress, [learnModule.id]: progress[learnModule.id]?.complete ? progress[learnModule.id] : data })
   }} />
   else if (classroomManagementRoute) {
-    const allowed = catalogApiEnabled && (role === 'manager' || role === 'admin')
-      && (classroomManagementRoute[1] !== 'admin' || role === 'admin')
+    const allowed = catalogApiEnabled && role === 'admin'
     screen = allowed ? <ClassroomManagement area={classroomManagementRoute[1]} section={classroomManagementRoute[2]} />
-      : <Status title="Không có quyền truy cập" description="Đăng nhập bằng tài khoản Manager hoặc Admin." />
+      : <Status title="Không có quyền truy cập" description="Chỉ Admin được quản lý trận đấu." />
   }
   else if (rewardManagementRoute) {
     const allowed = catalogApiEnabled && (role === 'manager' || role === 'admin')

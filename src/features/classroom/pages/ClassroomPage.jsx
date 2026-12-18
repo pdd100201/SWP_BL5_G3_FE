@@ -11,7 +11,6 @@ import './classroom.css'
 const cards = [
   ['/classroom/match', 'green', '♜', 'Thi đấu cùng bạn', 'Hai đội thay phiên trả lời câu hỏi tiếng Hàn và ghi điểm trên màn chiếu.', 'Thiết lập trận đấu'],
   ['/classroom/tests', 'red', '✎', 'Bài kiểm tra TOPIK', 'Chọn bộ đề mẫu và chia sẻ liên kết để học viên làm bài trên thiết bị của mình.', 'Tạo liên kết bài kiểm tra'],
-  ['/classroom/roster', 'gold', '♙', 'Quản lý lớp học', 'Theo dõi học viên, điểm, học phí và nhận xét của từng lớp.', 'Mở quản lý lớp'],
 ]
 const tests = publishedItems(initialCatalog.topik)
 
@@ -160,7 +159,7 @@ export function ClassroomRoster() {
   </Panel>
 }
 
-export default function ClassroomPage({ path, testId }) {
+export default function ClassroomPage({ path, testId, role = 'learner' }) {
   const hub = path === '/classroom'
   const match = path === '/classroom/match'
   const take = path === '/classroom/take'
@@ -174,13 +173,12 @@ export default function ClassroomPage({ path, testId }) {
         <div><h1>{title}</h1>{hub && <p>Thi đấu theo đội, giao bài kiểm tra hoặc theo dõi lớp học.</p>}</div>
         <LinkButton to={hub ? '/study' : take ? '/classroom/tests' : '/classroom'} secondary>{hub ? '× Thoát' : '← Quay lại'}</LinkButton>
       </header>
-      {hub ? <div className="classroom-cards">{cards.map(([route, tone, icon, heading, description, action]) => <Panel className={'classroom-card classroom-' + tone} key={route}>
+      {hub ? <div className="classroom-cards">{cards.filter(([route]) => role === 'admin' || route !== '/classroom/roster').map(([route, tone, icon, heading, description, action]) => <Panel className={'classroom-card classroom-' + tone} key={route}>
         <span className="classroom-card-icon" aria-hidden="true">{icon}</span>
         <h2>{heading}</h2><p>{description}</p><LinkButton to={route}>{action} →</LinkButton>
       </Panel>)}</div>
-        : match ? <ClassroomMatch />
+        : match ? <ClassroomMatch studentMode={role === 'learner'} />
           : path === '/classroom/tests' ? <ClassroomAssessment />
-            : path === '/classroom/roster' ? <ClassroomRoster />
               : take && test ? <Topik key={test.id} test={{ ...test, id: 'classroom-' + test.id }} timed onComplete={() => {}} />
                 : <p>Đường dẫn này không có nội dung. Hãy quay lại để chọn chức năng.</p>}
     </div>

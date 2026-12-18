@@ -24,6 +24,7 @@ function TutorCard({ tutor }) {
     </div>
     <h3>{tutor.lesson}</h3>
     <p>{tutor.locations.join(' · ')}</p>
+    <p>SĐT: {tutor.phone || 'Chưa cập nhật'}</p>
     <ul className="tutor-tags" aria-label="Chuyên môn">
       {tutor.subjects.map(subject => <li key={subject} className="badge">{subject}</li>)}
     </ul>
@@ -48,6 +49,7 @@ export default function TutorsPage({ items = tutors, apiEnabled = false }) {
     name: application.displayName,
     initials: application.initials || application.displayName?.slice(0, 2).toUpperCase(),
     credential: application.credential,
+    phone: application.phone,
     lesson: application.lesson || application.subject,
     locations: application.locations?.length ? application.locations : [application.location],
     subjects: application.subjects?.length ? application.subjects : [application.subject],
