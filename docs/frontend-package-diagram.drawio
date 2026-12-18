@@ -1,0 +1,49 @@
+<mxfile host="app.diagrams.net" modified="2026-12-18T00:00:00.000Z" agent="Codex" version="24.7.17" type="device">
+  <diagram id="frontend-package-diagram" name="Frontend Package Diagram">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Frontend Package Diagram" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="55" y="35" width="360" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="main" value="main" style="shape=folder;html=1;whiteSpace=wrap;tabWidth=18;tabHeight=14;fillColor=#ffffff;strokeColor=#666666;fontSize=14;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="55" y="105" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="app" value="app" style="shape=folder;html=1;whiteSpace=wrap;tabWidth=18;tabHeight=14;fillColor=#ffffff;strokeColor=#666666;fontSize=14;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="290" y="105" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="features" value="features" style="shape=folder;html=1;whiteSpace=wrap;tabWidth=18;tabHeight=14;fillColor=#ffffff;strokeColor=#666666;fontSize=14;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="525" y="105" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="assets" value="assets" style="shape=folder;html=1;whiteSpace=wrap;tabWidth=18;tabHeight=14;fillColor=#ffffff;strokeColor=#666666;fontSize=14;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="760" y="105" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="shared" value="shared" style="shape=folder;html=1;whiteSpace=wrap;tabWidth=18;tabHeight=14;fillColor=#ffffff;strokeColor=#666666;fontSize=14;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="405" y="275" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="public" value="public" style="shape=folder;html=1;whiteSpace=wrap;tabWidth=18;tabHeight=14;fillColor=#ffffff;strokeColor=#666666;fontSize=14;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="760" y="275" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e-main-app" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=open;endFill=0;dashed=0;strokeColor=#666666;" edge="1" parent="1" source="main" target="app">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-app-features" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=open;endFill=0;dashed=0;strokeColor=#666666;" edge="1" parent="1" source="app" target="features">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-app-shared" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=open;endFill=0;dashed=0;strokeColor=#666666;" edge="1" parent="1" source="app" target="shared">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-features-shared" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=open;endFill=0;dashed=0;strokeColor=#666666;" edge="1" parent="1" source="features" target="shared">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-app-assets" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=open;endFill=0;dashed=0;strokeColor=#666666;" edge="1" parent="1" source="app" target="assets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-features-assets" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=open;endFill=0;dashed=0;strokeColor=#666666;" edge="1" parent="1" source="features" target="assets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -61,7 +61,11 @@ function HangulBlock({ questions, onFinish }) {
   const rounds = questions?.length ? questions : blockRounds
   const [round, setRound] = useState(0); const [picked, setPicked] = useState([]); const [combo, setCombo] = useState(0); const [feedback, setFeedback] = useState(null); const item = rounds[round]; const target = item.syllables.flatMap(syllable => syllable.jamos); const tray = useMemo(() => shuffle([...target, 'ㅂ', 'ㅗ'], round + 3), [target, round])
   const choose = (jamo, index) => {
-    if (feedback || picked.some(item => item.index === index)) return
+    if (feedback) return
+    if (picked.some(item => item.index === index)) {
+      setPicked(value => value.filter(item => item.index !== index))
+      return
+    }
     const next = [...picked, { jamo, index }]
     setPicked(next)
     if (next.length !== target.length) return
@@ -78,7 +82,7 @@ function HangulBlock({ questions, onFinish }) {
     }
   }
   const slotOffsets = item.syllables.map((_, index) => item.syllables.slice(0, index).reduce((total, current) => total + current.jamos.length, 0))
-  return <div className="game-board"><GameProgress current={round} total={rounds.length} combo={combo} /><h3>LẮP KHỐI ÂM TIẾT <small>Nghĩa: “{item.meaning}”</small></h3><div className="block-targets">{item.syllables.map((syllable, syllableIndex) => { const start = slotOffsets[syllableIndex]; return <div className={`syllable-box is-${syllableLayout(syllable)}`} key={syllable.char}><strong>{syllable.jamos.map((_, index) => <span key={index}>{picked[start + index]?.jamo || '□'}</span>)}</strong><small lang="ko">{syllable.char}</small></div> })}</div><RoundFeedback feedback={feedback} /><p className="tray-label">KHAY MẢNH JAMO · Chạm để lắp vào khối</p><div className="jamo-tray">{tray.map((jamo, index) => <button type="button" className={picked.some(item => item.index === index) ? 'selected' : ''} disabled={Boolean(feedback) || picked.some(item => item.index === index)} key={`${jamo}-${index}`} onClick={() => choose(jamo, index)} lang="ko">{jamo}</button>)}</div><p className="game-hint">Chọn đủ các mảnh theo thứ tự để tạo từ đúng.</p></div>
+  return <div className="game-board"><GameProgress current={round} total={rounds.length} combo={combo} /><h3>LẮP KHỐI ÂM TIẾT <small>Nghĩa: “{item.meaning}”</small></h3><div className="block-targets">{item.syllables.map((syllable, syllableIndex) => { const start = slotOffsets[syllableIndex]; return <div className={`syllable-box is-${syllableLayout(syllable)}`} key={syllable.char}><strong>{syllable.jamos.map((_, index) => <span key={index}>{picked[start + index]?.jamo || '□'}</span>)}</strong><small lang="ko">{syllable.char}</small></div> })}</div><RoundFeedback feedback={feedback} /><p className="tray-label">KHAY MẢNH JAMO · Chạm để lắp vào khối</p><div className="jamo-tray">{tray.map((jamo, index) => <button type="button" className={picked.some(item => item.index === index) ? 'selected' : ''} disabled={Boolean(feedback)} key={`${jamo}-${index}`} onClick={() => choose(jamo, index)} lang="ko" aria-label={picked.some(item => item.index === index) ? `${jamo}, bỏ chọn` : jamo}>{jamo}</button>)}</div><p className="game-hint">Chọn đủ các mảnh theo thứ tự. Chạm lại mảnh đã chọn để bỏ chọn.</p></div>
 }
 
 function speak(text, rate = 1) { if (!('speechSynthesis' in window)) return; window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'ko-KR'; utterance.rate = rate; window.speechSynthesis.speak(utterance) }

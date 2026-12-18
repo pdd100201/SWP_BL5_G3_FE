@@ -3,6 +3,7 @@ import { ConfirmModal, LinkButton, Page } from '../../shared/ui/UI.jsx'
 import { readGameBoxConfig, saveGameBoxConfig } from './gameConfig.js'
 import { createGameBoxQuestionId, gameBoxDefinitions, readGameBoxQuestions, saveGameBoxQuestions } from './gameBoxContent.js'
 import { gameBoxExcelColumns, parseGameBoxWorkbook } from './gameBoxExcel.js'
+import { questionFormValues, questionPreview, questionTokens } from './gameBoxQuestionView.js'
 import './game-box.css'
 
 const gameIds = Object.keys(gameBoxDefinitions)
@@ -24,10 +25,7 @@ function emptyQuestion(gameId) {
 }
 
 function questionToForm(gameId, question) {
-  if (gameId === 'word_match') return { korean: question.korean ?? '', meaning: question.meaning ?? '' }
-  if (gameId === 'hangul_block') return { meaning: question.meaning ?? '', syllables: (question.syllables ?? []).map(item => `${item.char}=${item.jamos.join(',')}`).join('\n') }
-  if (gameId === 'audio_snap') return { word: question.word ?? '', meaning: question.meaning ?? '', firstOptions: (question.firstOptions ?? []).join(', '), secondOptions: (question.secondOptions ?? []).join(', '), answer: (question.answer ?? []).join(', ') }
-  return { prompt: question.prompt ?? '', correct: (question.correct ?? []).join(' '), note: question.note ?? '' }
+  return questionFormValues(gameId, question)
 }
 
 function parseQuestion(gameId, fields) {
@@ -59,13 +57,6 @@ function questionLevel(gameId, question, index) {
   if (gameId === 'sentence_domino') return index === 2 ? 'TOPIK II' : 'TOPIK I'
   if (gameId === 'audio_snap') return 'Sơ cấp'
   return gameId === 'hangul_block' ? 'Hangul' : 'Từ vựng'
-}
-
-function questionTokens(gameId, question) {
-  if (gameId === 'sentence_domino') return question.correct ?? []
-  if (gameId === 'hangul_block') return (question.syllables ?? []).map(item => item.char)
-  if (gameId === 'audio_snap') return question.answer ?? []
-  return [question.korean]
 }
 
 function QuestionDialog({ gameId, value, onCancel, onSave }) {
@@ -124,6 +115,6 @@ export default function GameBoxManagementPage({ gameId }) {
   const handleImport = async event => { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; try { setImportPreview(parseGameBoxWorkbook(await file.arrayBuffer(), gameId, questions)) } catch (error) { setNotice(error.message || 'Không đọc được file Excel.') } }
   const confirmImport = () => { const imported = importPreview.items.map((item, index) => ({ ...item, id: item.id || createGameBoxQuestionId(gameId, [...questions, ...importPreview.items.slice(0, index)]) })); const next = [...questions, ...imported]; setQuestions(next); saveGameBoxQuestions(gameId, next); setImportPreview(null); setNotice(`Đã nhập ${imported.length} câu hỏi.`) }
   const removeQuestion = () => { const next = questions.filter(question => question.id !== deleting); setQuestions(next); saveGameBoxQuestions(gameId, next); setDeleting(null); setNotice('Đã xoá câu hỏi.') }
-  const preview = question => gameId === 'word_match' ? `${question.korean} — ${question.meaning}` : gameId === 'hangul_block' ? `${question.syllables.map(item => item.char).join('')} · ${question.meaning}` : gameId === 'audio_snap' ? `${question.word} — ${question.meaning}` : question.prompt
+  const preview = question => questionPreview(gameId, question)
   return <Page className="game-admin-page" title={definition.label} description=""><div className="game-admin-back-row"><LinkButton to="/admin/game-box" secondary>← Quản lý Game Box</LinkButton></div><nav className="game-admin-breadcrumb" aria-label="Breadcrumb"><span>Học liệu</span><span>/</span><span>Game Box</span><span>/</span><strong>{definition.label}</strong></nav><header className="game-admin-page-heading"><div><h1>{definition.label} <span className="game-admin-count">{questions.length} câu hỏi</span></h1><p>{definition.description}</p></div><div className="game-admin-heading-actions"><input ref={importInput} type="file" accept=".xlsx,.xls,.csv" hidden onChange={handleImport} /><button type="button" className="secondary" onClick={() => importInput.current?.click()}>⇧ Nhập Excel</button><button type="button" onClick={() => setEditing({})}>＋ Tạo câu hỏi</button></div></header>{notice && <p className="game-admin-notice" role="status">{notice}</p>}<ConfigFields config={config} gameId={gameId} onChange={updateConfig} onSave={saveConfig} /><div className="game-admin-toolbar game-question-toolbar"><label className="game-admin-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Tìm theo mã, câu tiếng Việt hoặc từ tiếng Hàn..." /></label><select aria-label="Lọc cấp độ" value={levelFilter} onChange={event => setLevelFilter(event.target.value)}><option value="all">Cấp độ: Tất cả</option><option value="TOPIK I">TOPIK I</option><option value="TOPIK II">TOPIK II</option><option value="Sơ cấp">Sơ cấp</option><option value="Hangul">Hangul</option><option value="Từ vựng">Từ vựng</option></select><select aria-label="Lọc trạng thái" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">Trạng thái: Tất cả</option><option value="Đang sử dụng">Đang sử dụng</option></select><span className="game-admin-result-count">Hiển thị <strong>{filtered.length}</strong> / {questions.length} câu hỏi</span></div><div className="game-question-table-wrap"><table className="game-question-table"><thead><tr><th>Mã</th><th>Nội dung câu hỏi</th><th>Cấp độ</th><th>Số thẻ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{filtered.map(({ question, level }) => { const tokens = questionTokens(gameId, question); return <tr key={question.id}><td><code>{question.id}</code></td><td><strong>{preview(question)}</strong><div className="game-question-tokens">{tokens.map((token, tokenIndex) => <span key={token + tokenIndex}>{token}</span>)}</div></td><td><span className={'game-question-level ' + (level === 'TOPIK II' ? 'is-topik-ii' : '')}>{level}</span></td><td>{tokens.length} thẻ</td><td><span className="game-question-status">Đang sử dụng</span></td><td><div className="game-question-actions"><button type="button" className="icon-action" title="Chỉnh sửa" aria-label={'Chỉnh sửa ' + question.id} onClick={() => setEditing(question)}><ActionIcon name="edit" /></button><button type="button" className="icon-action" title="Xem chi tiết" aria-label={'Xem ' + question.id} onClick={() => setEditing(question)}><ActionIcon name="view" /></button><button type="button" className="icon-action danger" title="Xoá" aria-label={'Xoá ' + question.id} onClick={() => setDeleting(question.id)}><ActionIcon name="delete" /></button></div></td></tr> })}</tbody></table>{!filtered.length && <p className="game-admin-empty">Chưa có câu hỏi phù hợp. Hãy tạo câu hỏi đầu tiên cho game này.</p>}</div>{editing && <QuestionDialog gameId={gameId} value={editing.id ? editing : null} onCancel={() => setEditing(null)} onSave={saveQuestion} />}{importPreview && <ImportDialog gameId={gameId} preview={importPreview} onCancel={() => setImportPreview(null)} onConfirm={confirmImport} />}<ConfirmModal open={Boolean(deleting)} title="Xác nhận xoá câu hỏi" message="Bạn có chắc muốn xoá câu hỏi này khỏi game?" confirmLabel="Xoá" cancelLabel="Hủy" onCancel={() => setDeleting(null)} onConfirm={removeQuestion} /></Page>
 }
