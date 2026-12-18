@@ -1,64 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { accountRequest } from '../../../shared/api/accountRequest.js'
 import { getAuthSession } from '../../authentication/index.js'
+import { downloadClassroomExport, parseClassroomWorkbook } from '../classroomExcel.js'
 
 const empty = { kind: 'meaning', prompt: '', choices: ['a', 'b', 'c', 'd'].map(id => ({ id, text: '' })), correct: 'a', explanation: '' }
+const kindLabel = { meaning: 'Chọn nghĩa', listen: 'Nghe và chọn', sentence: 'Chọn câu đúng' }
 
 export default function ClassroomQuestionManager() {
-  const [questions, setQuestions] = useState([])
-  const [draft, setDraft] = useState(empty)
-  const [editing, setEditing] = useState(null)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [showForm, setShowForm] = useState(false)
-  useEffect(() => {
-    getAuthSession().then(session => accountRequest('/classroom/match-questions', session)).then(setQuestions)
-      .catch(() => setError('Không tải được câu hỏi. Kiểm tra kết nối và bảng classroom_match_questions.'))
-  }, [])
-
-  async function save(event) {
-    event.preventDefault()
-    setBusy(true); setError('')
-    try {
-      const session = await getAuthSession()
-      const items = await accountRequest('/classroom/match-questions' + (editing ? '/' + editing : ''), session, editing ? 'PUT' : 'POST', draft)
-      setQuestions(items); setDraft(empty); setEditing(null); setShowForm(false)
-    } catch { setError('Không lưu được câu hỏi. Kiểm tra dữ liệu và kết nối.') }
-    finally { setBusy(false) }
-  }
-
-  async function remove(id) {
-    if (!window.confirm('Xóa câu hỏi này?')) return
-    setBusy(true); setError('')
-    try {
-      const session = await getAuthSession()
-      await accountRequest('/classroom/match-questions/' + id, session, 'DELETE')
-      setQuestions(items => items.filter(item => item.id !== id))
-      if (editing === id) { setEditing(null); setDraft(empty) }
-    } catch { setError('Không xóa được câu hỏi.') }
-    finally { setBusy(false) }
-  }
-
+  const [questions, setQuestions] = useState([]); const [draft, setDraft] = useState(empty); const [editing, setEditing] = useState(null)
+  const [search, setSearch] = useState(''); const [kind, setKind] = useState(''); const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false); const [showForm, setShowForm] = useState(false); const [preview, setPreview] = useState(null); const importInput = useRef(null)
+  useEffect(() => { getAuthSession().then(session => accountRequest('/classroom/match-questions', session)).then(setQuestions).catch(() => setError('Không tải được ngân hàng câu hỏi.')) }, [])
+  const filtered = useMemo(() => questions.filter(item => (!kind || item.kind === kind) && (!search || [item.prompt, item.explanation, ...item.choices.map(choice => choice.text)].join(' ').toLocaleLowerCase().includes(search.toLocaleLowerCase()))), [questions, search, kind])
+  async function request(path, method, body) { return accountRequest('/classroom/match-questions' + path, await getAuthSession(), method, body) }
+  async function save(event) { event.preventDefault(); setBusy(true); setError(''); try { const items = await request(editing ? '/' + editing : '', editing ? 'PUT' : 'POST', draft); setQuestions(items); setDraft(empty); setEditing(null); setShowForm(false); setNotice('Đã lưu câu hỏi.') } catch { setError('Không lưu được câu hỏi. Kiểm tra dữ liệu và kết nối.') } finally { setBusy(false) } }
+  async function remove(id) { if (!window.confirm('Xóa câu hỏi này?')) return; setBusy(true); try { await request('/' + id, 'DELETE'); setQuestions(items => items.filter(item => item.id !== id)); setNotice('Đã xóa câu hỏi.') } catch { setError('Không xóa được câu hỏi.') } finally { setBusy(false) } }
+  async function confirmImport() { setBusy(true); setError(''); try { let next = questions; for (const item of preview.items) { next = await request('', 'POST', item); setQuestions(next) } setPreview(null); setNotice('Đã nhập dữ liệu câu hỏi.') } catch (problem) { setError(`Không nhập được dữ liệu: ${problem.message || 'lỗi máy chủ'}${problem.status ? ` (HTTP ${problem.status})` : ''}`) } finally { setBusy(false) } }
+  async function handleImport(event) { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; try { setPreview(parseClassroomWorkbook(await file.arrayBuffer())) } catch { setError('Không đọc được file Excel.') } }
+  function updateChoice(index, text) { setDraft(value => ({ ...value, choices: value.choices.map((choice, at) => at === index ? { ...choice, text } : choice) })) }
   return <section className="classroom-question-manager panel">
-    <div className="classroom-management-toolbar"><h2>Ngân hàng câu hỏi thi đấu</h2><button type="button" onClick={() => { setEditing(null); setDraft(empty); setShowForm(true) }}>Thêm câu hỏi</button></div>
-    <p>{questions.length} câu hỏi đã lưu. Học viên dùng các câu này khi bắt đầu trận.</p>
-    {error && <p role="alert">{error}</p>}
-    <div className="classroom-question-list">{questions.map(item => <div className="classroom-activity" key={item.id}>
-      <strong>{item.prompt}</strong><span>{item.kind === 'listen' ? 'Nghe' : item.kind === 'sentence' ? 'Câu đúng' : 'Chọn nghĩa'} · Đáp án {item.correct.toUpperCase()}: {item.choices.find(choice => choice.id === item.correct)?.text}</span>
-      <div className="classroom-actions"><button type="button" className="secondary" onClick={() => { setEditing(item.id); setDraft(item); setShowForm(true) }}>Sửa</button><button type="button" className="secondary" disabled={busy} onClick={() => remove(item.id)}>Xóa</button></div>
-    </div>)}{!questions.length && <p>Chưa có câu hỏi nào.</p>}</div>
-    {showForm && <form className="classroom-form" onSubmit={save}>
-      <h3>{editing ? 'Sửa câu hỏi' : 'Thêm câu hỏi'}</h3>
-      <label>Loại câu hỏi<select value={draft.kind} onChange={event => setDraft({ ...draft, kind: event.target.value })}>
-        <option value="meaning">Chọn nghĩa</option><option value="listen">Nghe và chọn</option><option value="sentence">Chọn câu đúng</option>
-      </select></label>
-      <label>{draft.kind === 'listen' ? 'Nội dung đọc tiếng Hàn' : 'Câu hỏi'}<input required maxLength={500} value={draft.prompt} onChange={event => setDraft({ ...draft, prompt: event.target.value })} /></label>
-      {draft.choices.map((choice, index) => <label key={choice.id}>Đáp án {choice.id.toUpperCase()}<input required maxLength={300} value={choice.text} onChange={event => setDraft({ ...draft, choices: draft.choices.map((item, i) => i === index ? { ...item, text: event.target.value } : item) })} /></label>)}
-      <label>Đáp án đúng<select value={draft.correct} onChange={event => setDraft({ ...draft, correct: event.target.value })}>
-        {draft.choices.map(choice => <option key={choice.id} value={choice.id}>{choice.id.toUpperCase()}</option>)}
-      </select></label>
-      <label>Giải thích<input maxLength={500} value={draft.explanation} onChange={event => setDraft({ ...draft, explanation: event.target.value })} /></label>
-      <div className="classroom-actions"><button disabled={busy} type="submit">{editing ? 'Lưu thay đổi' : 'Thêm câu hỏi'}</button><button type="button" className="secondary" onClick={() => { setEditing(null); setDraft(empty); setShowForm(false) }}>Hủy</button></div>
-    </form>}
+    <div className="classroom-management-toolbar"><div><h2>Ngân hàng câu hỏi thi đấu</h2><p className="classroom-muted">Quản lý câu hỏi dùng cho trận đấu 2 người.</p></div><div className="classroom-actions"><button type="button" onClick={() => { setEditing(null); setDraft(empty); setShowForm(true) }}>＋ Thêm câu hỏi</button><button type="button" className="secondary" onClick={() => downloadClassroomExport([])}>↓ Tải file mẫu</button><button type="button" className="secondary" onClick={() => downloadClassroomExport(filtered)}>⇩ Xuất Excel</button><label className="secondary classroom-file-button">⇧ Nhập Excel<input ref={importInput} type="file" accept=".xlsx,.xls" hidden onChange={handleImport} /></label></div></div>
+    <div className="classroom-question-stats"><strong>{questions.length}</strong><span>tổng câu hỏi</span><strong>{questions.filter(item => item.kind === 'meaning').length}</strong><span>chọn nghĩa</span><strong>{questions.filter(item => item.kind === 'listen').length}</strong><span>nghe</span></div>
+    <div className="classroom-question-filters"><input type="search" placeholder="Tìm câu hỏi, đáp án..." value={search} onChange={event => setSearch(event.target.value)} /><select value={kind} onChange={event => setKind(event.target.value)}><option value="">Tất cả loại</option>{Object.entries(kindLabel).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select><span>{filtered.length} / {questions.length} câu hỏi</span></div>
+    {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
+    <div className="classroom-question-table-wrap"><table className="classroom-question-table"><thead><tr><th>Mã</th><th>Nội dung câu hỏi</th><th>Loại</th><th>Đáp án đúng</th><th>Thao tác</th></tr></thead><tbody>{filtered.map(item => <tr key={item.id}><td>#{item.id}</td><td><strong>{item.prompt}</strong><small>{item.explanation || '—'}</small></td><td><span className="badge">{kindLabel[item.kind] || item.kind}</span></td><td>{item.correct.toUpperCase()} · {item.choices.find(choice => choice.id === item.correct)?.text}</td><td><div className="classroom-actions"><button type="button" className="secondary" onClick={() => { setEditing(item.id); setDraft(item); setShowForm(true) }}>Sửa</button><button type="button" className="secondary" disabled={busy} onClick={() => remove(item.id)}>Xóa</button></div></td></tr>)}</tbody></table>{!filtered.length && <p>Chưa có câu hỏi phù hợp.</p>}</div>
+    {showForm && <div className="classroom-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setShowForm(false) }}><form className="classroom-form classroom-modal classroom-question-editor" onSubmit={save}><div className="classroom-modal-header"><h3>{editing ? 'Sửa câu hỏi' : 'Thêm câu hỏi'}</h3><button type="button" className="secondary" onClick={() => setShowForm(false)} disabled={busy} aria-label="Đóng">×</button></div><label>Loại câu hỏi<select value={draft.kind} onChange={event => setDraft({ ...draft, kind: event.target.value })}>{Object.entries(kindLabel).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label><label>{draft.kind === 'listen' ? 'Nội dung đọc tiếng Hàn' : 'Câu hỏi'}<input required maxLength={500} value={draft.prompt} onChange={event => setDraft({ ...draft, prompt: event.target.value })} /></label><div className="classroom-question-choice-grid">{draft.choices.map((choice, index) => <label key={choice.id}>Đáp án {choice.id.toUpperCase()}<input required maxLength={300} value={choice.text} onChange={event => updateChoice(index, event.target.value)} /></label>)}</div><label>Đáp án đúng<select value={draft.correct} onChange={event => setDraft({ ...draft, correct: event.target.value })}>{draft.choices.map(choice => <option key={choice.id} value={choice.id}>{choice.id.toUpperCase()}</option>)}</select></label><label>Giải thích<textarea maxLength={500} value={draft.explanation} onChange={event => setDraft({ ...draft, explanation: event.target.value })} /></label><div className="classroom-actions"><button disabled={busy} type="submit">{editing ? 'Lưu thay đổi' : 'Thêm câu hỏi'}</button><button type="button" className="secondary" onClick={() => setShowForm(false)}>Hủy</button></div></form></div>}
+    {preview && <div className="classroom-import-preview"><h3>Xem trước nhập Excel</h3><p>{preview.items.length} dòng hợp lệ · {preview.errors.length} dòng lỗi</p>{preview.errors.length > 0 && <ul>{preview.errors.slice(0, 8).map(errorItem => <li key={errorItem.row + errorItem.message}>Dòng {errorItem.row}: {errorItem.message}</li>)}</ul>}<div className="classroom-actions"><button type="button" className="secondary" onClick={() => setPreview(null)}>Hủy</button><button type="button" disabled={busy || !preview.items.length || preview.errors.length} onClick={confirmImport}>Nhập dữ liệu</button></div></div>}
   </section>
 }

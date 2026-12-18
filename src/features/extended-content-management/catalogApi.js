@@ -39,3 +39,25 @@ export function errorMessage(error) {
   if (error.status === 404) return 'Không tìm thấy học liệu hoặc danh mục trên máy chủ. Nội dung đang sửa vẫn được giữ.'
   return 'Không kết nối được máy chủ. Nội dung đang sửa vẫn được giữ. Hãy thử lại.'
 }
+
+export async function uploadBlogImage(file) {
+  const session = await getAuthSession()
+  if (!session.authenticated || !['MANAGER', 'ADMIN'].includes(String(session.role).toUpperCase())) {
+    const error = new Error('Phiên đăng nhập không có quyền quản lý.')
+    error.status = session.authenticated ? 403 : 401
+    throw error
+  }
+  const form = new FormData()
+  form.append('file', file)
+  const response = await fetch('/api/v1/management/media/images', {
+    method: 'POST', credentials: 'same-origin', body: form,
+    headers: session.csrfToken ? { [session.csrfHeader]: session.csrfToken } : {},
+  })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+    const error = new Error(problem?.message || `Upload failed (HTTP ${response.status})`)
+    error.status = response.status
+    throw error
+  }
+  return response.json()
+}

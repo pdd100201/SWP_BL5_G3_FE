@@ -66,19 +66,16 @@ function Round({ question, seconds, team, last, onAdvance }) {
   </Panel>
 }
 
-export default function ClassroomMatch() {
+export default function ClassroomMatch({ studentMode = false }) {
   const [teams, setTeams] = useState(defaultTeams)
   const [questions, setQuestions] = useState([])
   const [questionError, setQuestionError] = useState('')
   const [count, setCount] = useState(12)
   const [seconds, setSeconds] = useState(20)
   const [match, setMatch] = useState(null)
-  const [classes, setClasses] = useState([])
-  const [classId, setClassId] = useState('')
   const [saved, setSaved] = useState(false)
   const [saveError, setSaveError] = useState('')
   useEffect(() => {
-    getAuthSession().then(session => accountRequest('/classroom/classes', session)).then(setClasses).catch(() => {})
     getAuthSession().then(session => accountRequest('/classroom/match-questions', session)).then(setQuestions)
       .catch(() => setQuestionError('Không tải được câu hỏi thi đấu.'))
   }, [])
@@ -89,7 +86,7 @@ export default function ClassroomMatch() {
 
   if (match) {
     const question = match.questions[match.index]
-    const turn = match.index % teams.length
+    const turn = match.attempt
     const tied = match.scores[0] === match.scores[1]
     const winner = match.scores[0] > match.scores[1] ? teams[0] : teams[1]
     return <>
@@ -99,15 +96,18 @@ export default function ClassroomMatch() {
       </Panel>)}</div>
       {question ? <>
         <p className="classroom-counter">Câu {match.index + 1}/{match.questions.length}</p>
-        <Round key={question.id} question={question} seconds={seconds} team={teams[turn]} last={match.index === match.questions.length - 1}
-          onAdvance={correct => setMatch(current => current.index === match.index ? {
-            ...current, index: current.index + 1,
-            scores: current.scores.map((score, index) => score + Number(correct && index === turn)),
-          } : current)} />
+        {turn === 1 && <p role="status"><strong>Quyền cướp điểm:</strong> Người 1 trả lời sai, Người 2 được trả lời lại.</p>}
+        <Round key={`${question.id}-${turn}`} question={question} seconds={seconds} team={teams[turn]} last={match.index === match.questions.length - 1 && turn === 1}
+          onAdvance={correct => setMatch(current => {
+            if (current.index !== match.index) return current
+            if (!correct && current.attempt === 0) return { ...current, attempt: 1 }
+            return { ...current, index: current.index + 1, attempt: 0,
+              scores: current.scores.map((score, index) => score + Number(correct && index === turn)) }
+          })} />
       </> : <Panel className="classroom-round">
         <h2>{tied ? 'Hai đội hòa nhau' : winner.name + ' chiến thắng!'}</h2>
         <p>{teams[0].name}: {match.scores[0]} · {teams[1].name}: {match.scores[1]}</p>
-        <button type="button" disabled={saved} onClick={async () => { try { const session = await getAuthSession(); await accountRequest('/classroom/classes/activities', session, 'POST', { type: 'MATCH', title: `${teams[0].name} vs ${teams[1].name}`, classId: classId ? Number(classId) : null, details: { teams: teams.map(team => team.name), scores: match.scores, questionIds: match.questions.map(item => item.id), seconds } }); setSaved(true); setSaveError('') } catch { setSaveError('Không lưu được trận đấu.') } }}>{saved ? 'Đã lưu kết quả' : 'Lưu kết quả trận đấu'}</button>
+        <button type="button" disabled={saved} onClick={async () => { try { const session = await getAuthSession(); await accountRequest('/classroom/classes/activities', session, 'POST', { type: 'MATCH', title: `${teams[0].name} vs ${teams[1].name}`, details: { teams: teams.map(team => team.name), scores: match.scores, questionIds: match.questions.map(item => item.id), seconds } }); setSaved(true); setSaveError('') } catch { setSaveError('Không lưu được trận đấu.') } }}>{saved ? 'Đã lưu kết quả' : 'Lưu kết quả trận đấu'}</button>
         {saveError && <p role="alert">{saveError}</p>}
         <button type="button" onClick={() => setMatch(null)}>Thiết lập trận mới</button>
       </Panel>}
@@ -120,7 +120,7 @@ export default function ClassroomMatch() {
     setTeams(teams.map(team => ({ ...team, name: team.name.trim() })))
     if (!questions.length) { setQuestionError('Chưa có câu hỏi. Admin cần tạo câu hỏi trong Quản lý chế độ lớp học.'); return }
     setQuestionError('')
-    setMatch({ questions: [...questions].sort(() => Math.random() - 0.5).slice(0, count), index: 0, scores: [0, 0] })
+    setMatch({ questions: [...questions].sort(() => Math.random() - 0.5).slice(0, count), index: 0, attempt: 0, scores: [0, 0] })
   }}>
     <section>
       <h2>Người chơi</h2>
@@ -134,7 +134,6 @@ export default function ClassroomMatch() {
     </section>
     <section>
       <h2>Thiết lập trận đấu</h2>
-      <label>Gắn với lớp<select value={classId} onChange={event => setClassId(event.target.value)}><option value="">Không gắn lớp</option>{classes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       <div className="classroom-options">
         {questionError && <p role="alert">{questionError}</p>}
         <p>{questions.length} câu hỏi từ ngân hàng câu hỏi.</p>

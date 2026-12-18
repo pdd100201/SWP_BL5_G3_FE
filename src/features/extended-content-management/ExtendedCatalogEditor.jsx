@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { catalogKinds } from './catalogFields.js'
-import { readCatalog } from './catalogApi.js'
+import { readCatalog, uploadBlogImage } from './catalogApi.js'
 import { useLandingLanguage, useText } from '../language-settings/index.js'
 
 const grammarCategories = ['Trợ từ', 'Đuôi câu', 'Liên từ', 'Định ngữ', 'Thì và thời gian', 'Mức độ và so sánh', 'Nguyên nhân và lý do', 'Điều kiện và giả định', 'Khác']
@@ -124,6 +124,16 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
     return () => controller.abort()
   }, [kind])
   const update = patch => onChange({ ...editor, data: { ...data, ...patch }, dirty: true })
+  const [uploadingImage, setUploadingImage] = useState(false)
+  async function handleBlogImage(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setUploadingImage(true)
+    try { update({ coverImage: (await uploadBlogImage(file)).url }) }
+    catch (problem) { onChange({ ...editor, error: problem.message || 'Không tải được ảnh lên Cloudinary.' }) }
+    finally { setUploadingImage(false) }
+  }
   function previewHangul() {
     if (!data.hangul || !('speechSynthesis' in window)) return
     window.speechSynthesis.cancel()
@@ -184,6 +194,7 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
         </>}
       </ObjectRows>}
       {kind === 'blog' && <>
+        <label className="extended-field"><span>Ảnh bìa bài viết</span><input type="file" accept="image/*" onChange={handleBlogImage} disabled={uploadingImage} /><small>{uploadingImage ? 'Đang tải ảnh lên Cloudinary…' : 'Tối đa 10MB. Ảnh được tải lên ngay khi chọn.'}</small>{data.coverImage && <img src={data.coverImage} alt="Ảnh bìa xem trước" style={{ maxWidth: '240px', maxHeight: '140px', objectFit: 'cover' }} />}</label>
         <StringRows title="Chữ trang trí bìa" label="Dòng chữ" values={data.cover} onChange={cover => update({ cover })} />
         <ObjectRows title="Phần bài viết" values={data.sections} fields={[[ 'title', 'Tiêu đề phần', 'required' ], [ 'text', 'Nội dung', 'textarea' ]]} create={() => ({ title: '', text: '' })} onChange={sections => update({ sections })} />
         <fieldset className="extended-rows"><legend>{t('Hoạt động liên quan')}</legend>
