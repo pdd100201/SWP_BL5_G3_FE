@@ -202,7 +202,14 @@ function CatalogContent({ kind, area }) {
       : editor.isNew && kind === 'podcasts' ? podcastId(editor.data.title)
       : editor.isNew && kind === 'blog' ? generatedCode('blog', editor.data.title) : editor.id
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) { setError(t('Mã học liệu chỉ được dùng chữ Latin, số, dấu gạch ngang hoặc gạch dưới.')); return }
-    const readingData = kind === 'reading' ? { ...editor.data, collectionCode: `reading-topik-${editor.data.level}`, collectionTitle: `Đọc hiểu TOPIK ${editor.data.level}` } : kind === 'pronunciation' ? { ...editor.data, collectionCode: editor.data.collectionCode || generatedCode('pronunciation-set', editor.data.title), collectionTitle: editor.data.title } : editor.data
+    const readingData = kind === 'reading' ? { ...editor.data, collectionCode: `reading-topik-${editor.data.level}`, collectionTitle: `Đọc hiểu TOPIK ${editor.data.level}` } : kind === 'pronunciation' ? {
+      ...editor.data,
+      collectionCode: editor.data.collectionCode || generatedCode('pronunciation-set', editor.data.title),
+      collectionTitle: editor.data.title,
+      sounds: (editor.data.sounds ?? []).map(sound => ({
+        hangul: sound?.hangul ?? '', romanization: sound?.romanization ?? '', guidance: sound?.guidance ?? '',
+      })),
+    } : editor.data
     const validation = validateData(kind, readingData)
     if (validation) { setError(validation); return }
     const data = kind === 'grammar' ? { hangul: editor.data.title ?? '', level: editor.data.level, category: editor.data.category ?? '', pattern: editor.data.pattern ?? '', explanation: editor.data.explanation ?? '', romanization: editor.data.romanization ?? '', audioUrl: editor.data.audioUrl ?? '', examples: editor.data.examples ?? [] }
@@ -222,7 +229,19 @@ function CatalogContent({ kind, area }) {
     const record = deleteRequest
     setDeleteRequest(null)
     perform(async () => {
-      await changeItem(kind, record.id, 'delete', catalog.version)
+      // The list can be stale when another tab/import changed the catalog.
+      // Read the current catalog version before destructive mutations so a
+      // valid delete is not blocked by an old page snapshot.
+      const latest = await readCatalog(kind, { status: 'ALL', page: 0, size: 100 })
+      const current = latest.items.find(item => item.id === record.id)
+      if (!current) {
+        setConflict(false)
+        setNotice('Mục này đã được xóa hoặc không còn tồn tại.')
+        setReload(value => value + 1)
+        return
+      }
+      await changeItem(kind, record.id, 'delete', latest.version)
+      setConflict(false)
       if (!active.current) return
       setNotice('Đã xử lý yêu cầu xóa. Đang kiểm tra danh sách…')
       setReload(value => value + 1)
@@ -294,7 +313,9 @@ function CatalogContent({ kind, area }) {
   const rawItems = catalog?.items ?? []
   const filterOptions = kind === 'pronunciation' ? [] : catalogFilterOptions(kind, rawItems)
   const filteredItems = sortCatalogItems(kind, rawItems.filter(record => kind === 'pronunciation' || !filter || catalogFilterValue(kind, record) === filter), sort)
-  const disabled = busy || loading || !!listError || !catalog || !!editor || conflict
+  // A stale catalog version is handled per mutation; it must not disable the
+  // row actions, especially Delete, before the action can refresh its version.
+  const disabled = busy || loading || !!listError || !catalog || !!editor
   const pages = Math.max(1, Math.ceil((catalog?.total ?? 0) / query.size))
   const activeFilters = [query.q && ['Từ khóa', query.q, () => { setSearch(''); setQuery(value => ({ ...value, q: '', page: 0 })) }], query.status !== 'ALL' && ['Trạng thái', statuses[query.status], () => setQuery(value => ({ ...value, status: 'ALL', page: 0 }))], kind !== 'pronunciation' && filter && [presentation.filter, filter, () => setFilter('')]].filter(Boolean)
   function updateSort(column) { setSort(previous => previous.column === column ? { column, direction: previous.direction === 'asc' ? 'desc' : 'asc' } : { column, direction: 'asc' }) }
