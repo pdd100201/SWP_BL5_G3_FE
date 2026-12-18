@@ -13,5 +13,7 @@ export async function getJson(path, options = {}) {
     throw error
   }
 
-  return response.status === 204 ? undefined : response.json()
+  if (response.status === 204 || response.status === 205) return undefined
+  const body = await response.text()
+  return body.trim() ? JSON.parse(body) : undefined
 }

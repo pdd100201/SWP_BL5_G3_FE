@@ -83,6 +83,8 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
   const [sounds, setSounds] = useState([])
   const [soundTopics, setSoundTopics] = useState([])
   const [customSoundGroup, setCustomSoundGroup] = useState(false)
+
+  //   Blog
   const [blogCategories, setBlogCategories] = useState([])
   const [customBlogCategory, setCustomBlogCategory] = useState(false)
   useEffect(() => {
@@ -125,13 +127,19 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
   }, [kind])
   const update = patch => onChange({ ...editor, data: { ...data, ...patch }, dirty: true })
   const [uploadingImage, setUploadingImage] = useState(false)
+  const [imageError, setImageError] = useState('')
   async function handleBlogImage(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
+    if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
+      setImageError('Chọn ảnh có dung lượng tối đa 10MB.')
+      return
+    }
+    setImageError('')
     setUploadingImage(true)
     try { update({ coverImage: (await uploadBlogImage(file)).url }) }
-    catch (problem) { onChange({ ...editor, error: problem.message || 'Không tải được ảnh lên Cloudinary.' }) }
+    catch (problem) { setImageError(problem.message || 'Không tải được ảnh.') }
     finally { setUploadingImage(false) }
   }
   function previewHangul() {
@@ -145,7 +153,7 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
   return <form className="extended-editor panel" onSubmit={event => { event.preventDefault(); onSave() }}>
     <h2>{t(editor.isNew ? 'Tạo bản nháp' : 'Chỉnh sửa bản nháp')}</h2>
     <p>{t('Bản đang công bố được giữ đến khi công bố bản nháp mới. Các trường có * là bắt buộc.')}</p>
-    <fieldset disabled={busy} className="extended-editor-fields">
+    <fieldset disabled={busy || uploadingImage} className="extended-editor-fields">
       {kind !== 'podcasts' && kind !== 'reading' && kind !== 'pronunciation' && kind !== 'sounds' && kind !== 'blog' && <label className="extended-field"><span>{t('Mã học liệu')} *</span>
         <input value={editor.id} readOnly={!editor.isNew} required maxLength={80} onChange={event => onChange({ ...editor, id: event.target.value, dirty: true })} />
         <small>{t('1–80 chữ Latin, chữ số, dấu gạch ngang hoặc gạch dưới. Không đổi mã sau khi tạo.')}</small>
@@ -194,7 +202,9 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
         </>}
       </ObjectRows>}
       {kind === 'blog' && <>
-        <label className="extended-field"><span>Ảnh bìa bài viết</span><input type="file" accept="image/*" onChange={handleBlogImage} disabled={uploadingImage} /><small>{uploadingImage ? 'Đang tải ảnh lên Cloudinary…' : 'Tối đa 10MB. Ảnh được tải lên ngay khi chọn.'}</small>{data.coverImage && <img src={data.coverImage} alt="Ảnh bìa xem trước" style={{ maxWidth: '240px', maxHeight: '140px', objectFit: 'cover' }} />}</label>
+        <label className="extended-field"><span>Ảnh bìa bài viết</span><input type="file" accept="image/*" onChange={handleBlogImage} disabled={uploadingImage} /><small>{uploadingImage ? 'Đang tải ảnh lên Cloudinary…' : 'Tối đa 10MB. Ảnh được tải lên khi chọn.'}</small></label>
+        {imageError && <p role="alert">{imageError}</p>}
+        {data.coverImage && <div><img src={data.coverImage} alt="Ảnh bìa xem trước" style={{ maxWidth: '240px', maxHeight: '140px', objectFit: 'cover' }} /><button type="button" className="secondary" onClick={() => update({ coverImage: '' })}>Gỡ ảnh bìa</button></div>}
         <StringRows title="Chữ trang trí bìa" label="Dòng chữ" values={data.cover} onChange={cover => update({ cover })} />
         <ObjectRows title="Phần bài viết" values={data.sections} fields={[[ 'title', 'Tiêu đề phần', 'required' ], [ 'text', 'Nội dung', 'textarea' ]]} create={() => ({ title: '', text: '' })} onChange={sections => update({ sections })} />
         <fieldset className="extended-rows"><legend>{t('Hoạt động liên quan')}</legend>
@@ -212,7 +222,7 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
     </fieldset>
     {error && <p className="extended-editor-error" role="alert">{t(error)}</p>}
     <div className="extended-actions">
-      <button type="submit" disabled={busy}>{busy ? t('Đang xử lý…') : t('Lưu bản nháp')}</button>
+      <button type="submit" disabled={busy || uploadingImage}>{busy ? t('Đang xử lý…') : t('Lưu bản nháp')}</button>
       <span>{editor.dirty ? t('Có thay đổi chưa lưu') : t('Chưa có thay đổi mới')}</span>
     </div>
   </form>

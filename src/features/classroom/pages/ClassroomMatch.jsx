@@ -9,6 +9,21 @@ const colors = [
 ]
 const defaultTeams = [{ name: 'Đội Gấu Trúc', color: 0 }, { name: 'Đội Trà Sữa', color: 1 }]
 
+function selectQuestions(questions, count) {
+  const seen = new Set()
+  const unique = questions.filter(question => {
+    const key = question.kind + ':' + question.prompt.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  for (let index = unique.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1))
+    ;[unique[index], unique[other]] = [unique[other], unique[index]]
+  }
+  return unique.slice(0, count)
+}
+
 function ChoiceGroup({ label, values, selected, onChange }) {
   return <fieldset className="classroom-choices">
     <legend>{label}</legend>
@@ -86,7 +101,7 @@ export default function ClassroomMatch({ studentMode = false }) {
 
   if (match) {
     const question = match.questions[match.index]
-    const turn = match.attempt
+    const turn = match.index % 2
     const tied = match.scores[0] === match.scores[1]
     const winner = match.scores[0] > match.scores[1] ? teams[0] : teams[1]
     return <>
@@ -96,12 +111,10 @@ export default function ClassroomMatch({ studentMode = false }) {
       </Panel>)}</div>
       {question ? <>
         <p className="classroom-counter">Câu {match.index + 1}/{match.questions.length}</p>
-        {turn === 1 && <p role="status"><strong>Quyền cướp điểm:</strong> Người 1 trả lời sai, Người 2 được trả lời lại.</p>}
-        <Round key={`${question.id}-${turn}`} question={question} seconds={seconds} team={teams[turn]} last={match.index === match.questions.length - 1 && turn === 1}
+        <Round key={`${question.id}-${turn}`} question={question} seconds={seconds} team={teams[turn]} last={match.index === match.questions.length - 1}
           onAdvance={correct => setMatch(current => {
             if (current.index !== match.index) return current
-            if (!correct && current.attempt === 0) return { ...current, attempt: 1 }
-            return { ...current, index: current.index + 1, attempt: 0,
+            return { ...current, index: current.index + 1,
               scores: current.scores.map((score, index) => score + Number(correct && index === turn)) }
           })} />
       </> : <Panel className="classroom-round">
@@ -120,7 +133,9 @@ export default function ClassroomMatch({ studentMode = false }) {
     setTeams(teams.map(team => ({ ...team, name: team.name.trim() })))
     if (!questions.length) { setQuestionError('Chưa có câu hỏi. Admin cần tạo câu hỏi trong Quản lý chế độ lớp học.'); return }
     setQuestionError('')
-    setMatch({ questions: [...questions].sort(() => Math.random() - 0.5).slice(0, count), index: 0, attempt: 0, scores: [0, 0] })
+    setSaved(false)
+    setSaveError('')
+    setMatch({ questions: selectQuestions(questions, count), index: 0, scores: [0, 0] })
   }}>
     <section>
       <h2>Người chơi</h2>

@@ -43,9 +43,7 @@ export function errorMessage(error) {
 export async function uploadBlogImage(file) {
   const session = await getAuthSession()
   if (!session.authenticated || !['MANAGER', 'ADMIN'].includes(String(session.role).toUpperCase())) {
-    const error = new Error('Phiên đăng nhập không có quyền quản lý.')
-    error.status = session.authenticated ? 403 : 401
-    throw error
+    throw new Error('Phiên đăng nhập không có quyền quản lý.')
   }
   const form = new FormData()
   form.append('file', file)
@@ -53,11 +51,7 @@ export async function uploadBlogImage(file) {
     method: 'POST', credentials: 'same-origin', body: form,
     headers: session.csrfToken ? { [session.csrfHeader]: session.csrfToken } : {},
   })
-  if (!response.ok) {
-    const problem = await response.json().catch(() => null)
-    const error = new Error(problem?.message || `Upload failed (HTTP ${response.status})`)
-    error.status = response.status
-    throw error
-  }
-  return response.json()
+  const result = await response.json().catch(() => null)
+  if (!response.ok || !result?.url) throw new Error(result?.message || 'Không tải được ảnh lên máy chủ.')
+  return result
 }

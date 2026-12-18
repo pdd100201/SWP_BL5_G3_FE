@@ -24,7 +24,8 @@ export default function AuthPage({ register, onLogin, onRegister, onGoogleLogin,
           setNotice('Đã tiếp nhận yêu cầu. Bạn có thể thử đăng nhập bằng thông tin vừa nhập.')
         } else await onLogin(email, password)
       } catch (error) {
-        setNotice(error.status === 401 ? 'Email hoặc mật khẩu không đúng, hoặc tài khoản không được phép đăng nhập.'
+        setNotice(error.status === 409 && register ? 'Email này đã được đăng ký. Vui lòng đăng nhập.'
+          : error.status === 401 ? 'Email hoặc mật khẩu không đúng, hoặc tài khoản không được phép đăng nhập.'
           : error.status === 400 ? (register ? 'Kiểm tra lại thông tin. Mật khẩu cần từ 12 ký tự và tối đa 72 byte.' : 'Kiểm tra email và mật khẩu đã nhập.')
           : error.status === 403 ? 'Phiên yêu cầu đã hết hạn. Hãy thử lại.'
             : 'Không xử lý được yêu cầu. Hãy thử lại.')
