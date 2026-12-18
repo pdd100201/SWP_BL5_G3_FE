@@ -14,9 +14,17 @@
 .journal-letter-list h3 { flex-basis:100%; margin:0; font-size:1rem; }
 .journal-letter-list span { display:grid; justify-items:center; min-width:54px; padding:8px; border:1px solid var(--line); border-radius:10px; background:#f7f5ee; font-size:1.35rem; }
 .journal-letter-list small { color:var(--accent); font-size:.65rem; }
-.journal-reward-rules { display:grid; gap:10px; padding:0; margin:0 0 20px; list-style:none; }
-.journal-reward-rules li { display:grid; gap:3px; padding:10px; border:1px solid var(--line); border-radius:9px; }
+.journal-reward-rules { display:grid; gap:7px; padding:0; margin:0 0 12px; list-style:none; }
+.journal-reward-rules li { display:grid; gap:1px; padding:7px 9px; border:1px solid var(--line); border-radius:8px; }
 .journal-reward-rules span,.journal-reward-rules small { color:var(--muted); font-size:.78rem; }
+.journal-pagination { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:8px; font-size:.75rem; }
+.journal-pagination button { padding:6px 9px; font-size:.75rem; }
+.journal-daily-layout > .panel > h2 + .journal-reward-rules + .journal-pagination + h2 { margin-top:14px; font-size:1.05rem; }
+.journal-earned { margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
+.journal-earned summary { display:flex; justify-content:space-between; cursor:pointer; color:var(--ink); font-weight:600; font-size:.95rem; }
+.journal-earned summary span { min-width:22px; padding:2px 7px; border-radius:999px; color:var(--accent); background:#e7f0e7; text-align:center; font-size:.75rem; }
+.journal-earned ul { display:grid; gap:4px; margin:8px 0 0; padding:0; list-style:none; color:var(--muted); font-size:.82rem; }
+.journal-earned p { margin:8px 0 0; color:var(--muted); font-size:.82rem; }
 .journal-error-detail { display:block; margin:8px 0 12px; color:var(--muted); }
 .journal-toolbar { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 .journal-toolbar h2 { margin: 0 0 16px; font: 600 1.5rem var(--serif); }

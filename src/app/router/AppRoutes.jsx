@@ -240,7 +240,7 @@ export default function AppRoutes() {
     </Page> : <Status title="Không tìm thấy bộ đề" description="Chọn một bộ đề đang mở để tiếp tục." to={'/learn/topik' + (usePublishedPractice ? '?source=published' : '')} />
   }
   else if (path === '/grammar') screen = <GrammarPage key={usePublishedPractice} apiEnabled={usePublishedPractice} canSwitchSource={catalogApiEnabled} />
-  else if (path === '/library') screen = <LibraryPage apiEnabled={catalogApiEnabled} />
+  else if (path === '/library') screen = <LibraryPage apiEnabled />
   else if (path === '/podcasts') screen = <PodcastPage apiEnabled={catalogApiEnabled} />
   else if (path === '/books') screen = <BooksPage key={location} initialQuery={query.get('q') ?? ''} apiEnabled={catalogApiEnabled} />
   else if (path === '/tutors') screen = <TutorsPage apiEnabled={catalogApiEnabled} />
