@@ -19,7 +19,7 @@ const topik = [
   ['TOPIK II', 'Ôn đề trung cấp', 'Luyện nghe và đọc với đoạn dài hơn.', '/learn/topik?level=II'],
 ]
 
-export default function StudyRoomPage({ name, apiEnabled, canSwitchSource }) {
+export default function StudyRoomPage({ name, apiEnabled }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const [section, setSection] = useState('PRONUNCIATION')
   const [selected, setSelected] = useState(null)
@@ -53,7 +53,6 @@ export default function StudyRoomPage({ name, apiEnabled, canSwitchSource }) {
     <h1>{t('Góc học')}</h1>
     <div className="study-room-section-heading">
       <div><h2>{t('Bàn học')} <em>{t('của')} {name || t('bạn')}</em></h2><p>{t('Chọn bài để luyện phát âm, ôn chữ hoặc đọc tiếng Hàn.')}</p></div>
-      {canSwitchSource && <LinkButton to={apiEnabled ? '/study-room?source=sample' : '/study-room'} secondary>{apiEnabled ? t('Góc học mẫu') : t('Học liệu đã công bố')}</LinkButton>}
     </div>
     <div className="study-room-nav-row"><nav className="study-room-nav" aria-label={t('Nội dung góc học')}>{tabs.map(([id,label]) => <button key={id} className={section === id ? 'selected' : ''} aria-pressed={section === id} onClick={() => { setSection(id); setSelected(null) }}>{t(label)}</button>)}</nav><label className="study-room-filter"><span aria-hidden="true">⌕</span><span>{t('Bộ lọc')}: </span><select value={filter} onChange={event => setFilter(event.target.value)}><option value="">{t('Tất cả')}</option><option value="new">{t('Chưa học')}</option></select></label></div>
     {!apiEnabled ? section === 'PRONUNCIATION' ? <>
