@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 
-export default function StrokeCompletion({ letter, strokes, errors, confirmed, rewardXp, rewardError, reducedMotion, onConfirm, onReturn, onRestart, onNext }) {
+export default function StrokeCompletion({ letter, strokes, errors, rewardXp, rewardError, reducedMotion, onReturn, onRestart, onNext }) {
   const dialog = useRef(null)
   const headingId = useId()
 
@@ -21,21 +21,17 @@ export default function StrokeCompletion({ letter, strokes, errors, confirmed, r
     <h2 id={headingId}>Xong một chữ Hangul!</h2>
     <p className="stroke-completion-subtitle">Chữ đã được ghi nhận vào hành trình học</p>
     <div className="stroke-completion-letter" lang="ko">{letter.text}</div>
-    {(letter.sound || letter.word) && <p className="stroke-completion-example">
-      {letter.sound && <strong lang="ko">{letter.sound}</strong>}
-      {letter.word && <span lang="ko">{letter.word}</span>}
-      {letter.word && letter.meaning && <span>{letter.meaning}</span>}
-    </p>}
+    {(letter.sound || letter.word) && <div className="stroke-completion-example">
+      {letter.sound && <div><small>Âm đọc</small><strong lang="ko">{letter.sound}</strong></div>}
+      {letter.word && <div><small>Ví dụ</small><strong lang="ko">{letter.word}</strong>{letter.meaning && <span> · {letter.meaning}</span>}</div>}
+    </div>}
     <dl className="stroke-completion-stats">
       <div><dt>Nét hoàn thành</dt><dd>{strokes}</dd></div>
       <div><dt>Số lỗi</dt><dd>{errors}</dd></div>
     </dl>
-    {confirmed && <div className="stroke-completion-reward" aria-live="polite"><span>✦ Kinh nghiệm nhận được</span><strong>+{Number.isFinite(rewardXp) ? rewardXp : 0} XP ⭐</strong></div>}
-    {onConfirm && <div className="stroke-completion-confirm" aria-live="polite">
-      {confirmed ? <span>✓ Đã xác nhận luyện viết{Number.isFinite(rewardXp) && ` · +${rewardXp} XP`}</span> :
-        <button type="button" className="secondary" onClick={onConfirm}>Xác nhận đã luyện</button>}
-      {rewardError && <span role="alert">{rewardError}</span>}
-    </div>}
+    {rewardXp !== null && <div className="stroke-completion-reward" aria-live="polite"><span>✦ Kinh nghiệm nhận được</span><strong>+{Number.isFinite(rewardXp) ? rewardXp : 0} XP ⭐</strong></div>}
+    {rewardError && <div className="stroke-completion-confirm" role="alert">{rewardError}</div>}
+    {!rewardError && onNext && <p className="stroke-completion-next" role="status">Đang chuyển sang chữ tiếp theo…</p>}
     <div className="hangul-actions stroke-completion-actions">
       <button type="button" className="secondary" onClick={() => dialog.current.close()}>← Quay lại</button>
       <button type="button" className={onNext ? 'secondary' : undefined} onClick={() => leave(onRestart)}>Viết lại</button>
