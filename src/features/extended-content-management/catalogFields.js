@@ -37,6 +37,7 @@ export function initialData(kind, source = {}) {
   if (kind === 'podcasts') data.publishedAt = null
   if (kind === 'tutors') Object.assign(data, { locations: [], subjects: [] })
   const result = structuredClone({ ...data, ...source })
+  if (kind === 'grammar' && !result.title) result.title = result.hangul || result.korean || ''
   if (kind === 'grammar' || kind === 'sounds') result.examples = Array.isArray(result.examples) ? result.examples : []
   if (kind === 'reading' && !result.level) {
     const match = String(result.collectionTitle ?? '').match(/TOPIK\s*(VI|IV|V|III|II|I|[1-6])/i)

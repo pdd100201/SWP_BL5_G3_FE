@@ -32,6 +32,8 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
   const isList = path === listPath
   const [communityVideos, setCommunityVideos] = useState([])
   const [myVideos, setMyVideos] = useState([])
+  const [loadingCommunity, setLoadingCommunity] = useState(false)
+  const [communityError, setCommunityError] = useState('')
   const [communityTab, setCommunityTab] = useState('community')
   const [showSubmit, setShowSubmit] = useState(false)
   const [form, setForm] = useState({ title: '', videoUrl: '', koreanSubtitles: '', vietnameseSubtitles: '' })
@@ -41,8 +43,35 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
 
   useEffect(() => {
     if (!community) return
-    fetch('/api/v1/community/shadowing').then(response => response.ok ? response.json() : []).then(items => setCommunityVideos(items.map(normalizeCommunity)))
-    if (isList) fetch('/api/v1/community/shadowing/mine', { credentials: 'same-origin' }).then(response => response.ok ? response.json() : []).then(items => setMyVideos(items.map(normalizeCommunity)))
+    let cancelled = false
+    setLoadingCommunity(true)
+    setCommunityError('')
+    const load = async () => {
+      try {
+        const [publishedResponse, mineResponse] = await Promise.all([
+          fetch('/api/v1/community/shadowing', { credentials: 'same-origin' }),
+          isList ? fetch('/api/v1/community/shadowing/mine', { credentials: 'same-origin' }) : Promise.resolve(null),
+        ])
+        if (!publishedResponse.ok) throw new Error('Không tải được video Shadowing cộng đồng từ máy chủ.')
+        const publishedItems = await publishedResponse.json()
+        const mineItems = mineResponse
+          ? (mineResponse.ok ? await mineResponse.json() : [])
+          : []
+        if (cancelled) return
+        setCommunityVideos(Array.isArray(publishedItems) ? publishedItems.map(normalizeCommunity) : [])
+        setMyVideos(Array.isArray(mineItems) ? mineItems.map(normalizeCommunity) : [])
+      } catch (error) {
+        if (!cancelled) {
+          setCommunityVideos([])
+          setMyVideos([])
+          setCommunityError(error.message || 'Không tải được dữ liệu Shadowing cộng đồng.')
+        }
+      } finally {
+        if (!cancelled) setLoadingCommunity(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
   }, [community, isList])
 
   async function submit(event) {
@@ -80,6 +109,8 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
     {isList ? <>
       {community && <div className="page-tools shadowing-community-tools"><button type="button" onClick={() => setShowSubmit(true)}>↥ &nbsp;Gửi video shadowing</button></div>}
       {community && message && <p role="status">{message}</p>}
+      {community && loadingCommunity && <p role="status">Đang tải video cộng đồng…</p>}
+      {community && communityError && <p role="alert">{communityError} <button type="button" onClick={() => window.location.reload()}>Thử lại</button></p>}
       {community && showSubmit && <div className="shadowing-submit-backdrop" role="presentation" onClick={event => { if (event.target === event.currentTarget) setShowSubmit(false) }}>
         <Panel className="shadowing-submit shadowing-submit-modal" role="dialog" aria-modal="true" aria-labelledby="shadowing-submit-title">
           <button type="button" className="shadowing-submit-close" aria-label="Đóng biểu mẫu" onClick={() => setShowSubmit(false)}>×</button>

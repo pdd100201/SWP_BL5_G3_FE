@@ -240,7 +240,7 @@ export default function AppRoutes() {
     </Page> : <Status title="Không tìm thấy bộ đề" description="Chọn một bộ đề đang mở để tiếp tục." to={'/learn/topik' + (usePublishedPractice ? '?source=published' : '')} />
   }
   else if (path === '/grammar') screen = <GrammarPage key={usePublishedPractice} apiEnabled={usePublishedPractice} canSwitchSource={catalogApiEnabled} />
-  else if (path === '/library') screen = <LibraryPage apiEnabled={catalogApiEnabled} />
+  else if (path === '/library') screen = <LibraryPage apiEnabled />
   else if (path === '/podcasts') screen = <PodcastPage apiEnabled={catalogApiEnabled} />
   else if (path === '/books') screen = <BooksPage key={location} initialQuery={query.get('q') ?? ''} apiEnabled={catalogApiEnabled} />
   else if (path === '/tutors') screen = <TutorsPage apiEnabled={catalogApiEnabled} />
@@ -262,6 +262,7 @@ export default function AppRoutes() {
         saveProgress(next)
       }} /> : <Status title="Video chưa được công bố" description="Chọn video khác trong danh mục." to={'/' + shadowingRoute[1]} />
   }
+  // apiEnabled là 1 giá trị true / false duoc truyen vao component
   else if (path === '/pronunciation') screen = <PronunciationPage key={usePublishedPractice} apiEnabled={usePublishedPractice} canSwitchSource={catalogApiEnabled} />
   else if (path === '/study-room') screen = <StudyRoomPage key={usePublishedPractice} name={settings.name} apiEnabled={usePublishedPractice} canSwitchSource={catalogApiEnabled} />
   else if (learnModule?.id === 'reading' && usePublishedPractice) screen = <ReadingPage key={location}

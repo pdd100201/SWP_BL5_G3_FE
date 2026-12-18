@@ -87,6 +87,12 @@
 .extended-filter-chips button { min-height: 28px; padding: 4px 9px; border: 1px solid #bfddc8; border-radius: 999px; background: #e8f0eb; color: #315d49; font-size: .73rem; }
 .extended-table-wrap { overflow-x: auto; border: 1px solid #e2dfd5; border-radius: 14px; background: #fff; box-shadow: 0 2px 8px #27372d0b; }
 .extended-table { width: 100%; min-width: 920px; border-collapse: collapse; text-align: left; }
+.extended-management .extended-table-pronunciation th,
+.extended-management .extended-table-pronunciation td,
+.extended-management .extended-table-sounds th,
+.extended-management .extended-table-sounds td,
+.extended-management .extended-table-reading th,
+.extended-management .extended-table-reading td { vertical-align: middle; }
 .extended-table thead { background: #faf9f5; }
 .extended-table th { padding: 13px 11px; border-bottom: 1px solid #e8e6de; color: #56615a; font-size: .68rem; font-weight: 700; letter-spacing: .045em; text-transform: uppercase; white-space: nowrap; }
 .extended-table td { height: 58px; padding: 8px 11px; border-bottom: 1px solid #efeee8; color: #252d28; font-size: .81rem; vertical-align: middle; }

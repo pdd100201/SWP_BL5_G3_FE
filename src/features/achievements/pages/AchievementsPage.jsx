@@ -1,4 +1,4 @@
-import { Panel } from '../../../shared/ui/UI.jsx'
+import { LinkButton, Panel } from '../../../shared/ui/UI.jsx'
 import ApiStatus from '../../../shared/ui/ApiStatus.jsx'
 import { useApiData } from '../../../shared/hooks/useApiData.js'
 import './achievements.css'
@@ -12,12 +12,25 @@ export default function AchievementsPage() {
   const quest = useApiData('/api/v1/achievements/me/daily-quest')
   const [claiming, setClaiming] = useState(false)
   const [claimMessage, setClaimMessage] = useState('')
+  const [claimConfirmed, setClaimConfirmed] = useState(false)
   async function claimQuest() {
     setClaiming(true); setClaimMessage('')
-    try { const session = await getAuthSession(); const result = await accountRequest('/achievements/me/daily-quest/claim', session, 'POST'); setClaimMessage(`Đã nhận +${result.xp} XP`) }
-    catch (error) { setClaimMessage(error.message) }
+    try {
+      const session = await getAuthSession()
+      await accountRequest('/achievements/me/daily-quest/claim', session, 'POST')
+      setClaimConfirmed(true); setClaimMessage('')
+      quest.retry(); summary.retry()
+    }
+    catch (error) {
+      const message = String(error?.message || '')
+      setClaimMessage(message.toLowerCase().includes('data changed') || message.toLowerCase().includes('constraint') || message.toLowerCase().includes('already')
+        ? ''
+        : 'Không thể nhận XP lúc này. Vui lòng thử lại sau.')
+      if (message.toLowerCase().includes('data changed') || message.toLowerCase().includes('constraint') || message.toLowerCase().includes('already')) setClaimConfirmed(true)
+    }
     finally { setClaiming(false) }
   }
+  const goalRoutes = { writing: '/practise', recognition: '/recognize', reading: '/learn/reading/practice?lesson=reading-greeting-1' }
   return <section className="achievements-page">
     <h1>Hành trình</h1><p className="lede">Chuỗi ngày học · Huy hiệu · Những bước tiến nhỏ</p>
     <h2>Một chút mỗi ngày — <em>thành con đường</em></h2>
@@ -27,7 +40,7 @@ export default function AchievementsPage() {
       <div className="achievements-streak-text"><h2>Bạn đã học {summary.data.streakDays} ngày liên tục.</h2><p>Kỷ lục: {summary.data.bestStreakDays} ngày.</p></div>
       <div className="achievements-totals"><span>{summary.data.xp} XP</span><span>Lv.{summary.data.level ?? 1} · {summary.data.levelTitle ?? '한글 입문'}</span><span>{summary.data.learnedCharacters} chữ đã thuộc</span></div>
     </Panel>}
-    {quest.data && <Panel className="achievements-daily-quest"><div><h2>Nhiệm vụ hôm nay</h2><p>{quest.data.claimed ? 'Bạn đã nhận thưởng hôm nay.' : `Hoàn thành 3 mục tiêu để nhận +${quest.data.rewardXp} XP.`}</p></div><ul>{quest.data.goals.map(goal => <li key={goal.code} data-complete={goal.completed}>{goal.completed ? '✓' : '○'} {goal.title}<small>{goal.completed ? 'Đã xong' : 'Chưa xong'}</small></li>)}</ul><button type="button" disabled={!quest.data.completed || quest.data.claimed || claiming} onClick={claimQuest}>{claiming ? 'Đang nhận…' : quest.data.claimed ? 'Đã nhận XP hôm nay' : quest.data.completed ? 'Nhận XP hôm nay' : 'Hoàn thành mục tiêu trước'}</button>{claimMessage && <p role="status">{claimMessage}</p>}</Panel>}
+    {quest.data && <Panel className="achievements-daily-quest"><div><h2>Nhiệm vụ hôm nay</h2>{!(quest.data.claimed || claimConfirmed) && <p>Hoàn thành 3 mục tiêu để nhận +{quest.data.rewardXp} XP.</p>}</div><ul>{quest.data.goals.map(goal => <li key={goal.code} data-complete={goal.completed}>{goal.completed ? '✓' : '○'} {goal.completed ? goal.title : <a href={'#' + (goalRoutes[goal.code] || '/study-room')}>{goal.title}</a>}<small>{goal.completed ? 'Đã xong' : 'Chưa xong'}</small></li>)}</ul>{quest.data.completed || quest.data.claimed ? <button type="button" disabled={quest.data.claimed || claimConfirmed || claiming} onClick={claimQuest}>{claiming ? 'Đang nhận…' : quest.data.claimed || claimConfirmed ? `Hôm nay bạn đã nhận được tổng cộng +${quest.data.rewardXp} XP` : 'Nhận XP hôm nay'}</button> : <LinkButton to={goalRoutes[quest.data.goals.find(goal => !goal.completed)?.code] || '/study-room'} secondary>Đi đến mục tiêu</LinkButton>}{claimMessage && <p role="alert">{claimMessage}</p>}</Panel>}
     <Panel className="achievements-road"><h2>Lộ trình học</h2>
       <ApiStatus error={journey.error} retry={journey.retry} loading={!journey.data && !journey.error} empty={journey.data?.items.length === 0} />
       <ol className="achievements-stages">{journey.data?.items.map((item,index) => <li key={item.code} aria-current={item.status === 'CURRENT' ? 'step' : undefined}><span>{index + 1}</span><small>{item.title}</small></li>)}</ol>

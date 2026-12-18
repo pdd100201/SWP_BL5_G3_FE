@@ -3,8 +3,6 @@ import { catalogKinds } from './catalogFields.js'
 import { readCatalog, uploadBlogImage } from './catalogApi.js'
 import { useLandingLanguage, useText } from '../language-settings/index.js'
 
-const grammarCategories = ['Trợ từ', 'Đuôi câu', 'Liên từ', 'Định ngữ', 'Thì và thời gian', 'Mức độ và so sánh', 'Nguyên nhân và lý do', 'Điều kiện và giả định', 'Khác']
-
 function Field({ label, value, onChange, type = 'text', required = false }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   return <label className={'extended-field' + (type === 'textarea' ? ' extended-field-wide' : '')}><span>{t(label)}{required ? ' *' : ''}</span>
@@ -77,6 +75,9 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
   const [language] = useLandingLanguage(); const t = useText(language)
   const { data } = editor
   const [grammarTopics, setGrammarTopics] = useState([])
+  const [grammarCategories, setGrammarCategories] = useState([])
+  const [grammarLevels, setGrammarLevels] = useState([])
+  const [customGrammarCategory, setCustomGrammarCategory] = useState(false)
   const [readingCollections, setReadingCollections] = useState([])
   const [collectionsError, setCollectionsError] = useState(false)
   const [grammarError, setGrammarError] = useState(false)
@@ -87,6 +88,22 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
   //   Blog
   const [blogCategories, setBlogCategories] = useState([])
   const [customBlogCategory, setCustomBlogCategory] = useState(false)
+  useEffect(() => {
+    if (kind !== 'grammar') return undefined
+    const controller = new AbortController()
+    async function loadCategories() {
+      const first = await readCatalog('grammar', { status: 'ALL', size: 100 }, controller.signal)
+      const pages = Math.ceil(first.total / 100)
+      const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, index) => readCatalog('grammar', { status: 'ALL', size: 100, page: index + 1 }, controller.signal)))
+      if (!controller.signal.aborted) {
+        const items = [first, ...rest].flatMap(page => page.items)
+        setGrammarCategories([...new Set(items.flatMap(item => [item.draft?.category, item.published?.category]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')))
+        setGrammarLevels([...new Set(items.flatMap(item => [item.draft?.level, item.published?.level]).map(Number).filter(level => Number.isInteger(level) && level > 0))].sort((a, b) => a - b))
+      }
+    }
+    loadCategories().catch(() => {})
+    return () => controller.abort()
+  }, [kind])
   useEffect(() => {
     if (kind !== 'blog') return undefined
     const controller = new AbortController()
@@ -172,8 +189,10 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
         ? <label className="extended-field" key={key}><span>{t('Liên kết podcast hoặc video')}</span><input type="url" placeholder="https://www.youtube.com/…" value={data.url ?? ''} onChange={event => update({ url: event.target.value })} /><small>{t('Dán đường link YouTube, Spotify hoặc nguồn khác. Mã video sẽ được lấy tự động khi cần.')}</small></label>
         : kind === 'blog' && key === 'category'
         ? <div key={key} className="extended-field"><label className="extended-field"><span>Phân loại</span><select value={customBlogCategory || data.category && !blogCategories.includes(data.category) ? '__other__' : data.category ?? ''} onChange={event => { setCustomBlogCategory(event.target.value === '__other__'); update({ category: event.target.value === '__other__' ? '' : event.target.value }) }}><option value="">Chọn phân loại</option>{blogCategories.map(category => <option key={category} value={category}>{category}</option>)}<option value="__other__">Phân loại mới…</option></select></label>{(customBlogCategory || data.category && !blogCategories.includes(data.category)) && <label className="extended-field"><span>Tên phân loại mới</span><input maxLength={80} value={data.category ?? ''} onChange={event => update({ category: event.target.value })} /></label>}</div>
+        : kind === 'grammar' && key === 'level'
+        ? <label className="extended-field" key={key}><span>{t(label)} *</span><select required value={data.level ?? ''} onChange={event => update({ level: Number(event.target.value) || '' })}><option value="">{t('Chọn cấp độ')}</option>{data.level && !grammarLevels.includes(Number(data.level)) && <option value={data.level}>TOPIK {data.level}</option>}{grammarLevels.map(level => <option key={level} value={level}>TOPIK {level}</option>)}</select></label>
         : kind === 'grammar' && key === 'category'
-        ? <label className="extended-field" key={key}><span>{t(label)} *</span><select required value={data.category ?? ''} onChange={event => update({ category: event.target.value })}><option value="">{t('Chọn phân loại')}</option>{grammarCategories.map(category => <option key={category} value={category}>{category}</option>)}</select></label>
+        ? <div key={key} className="extended-field"><label className="extended-field"><span>{t(label)} *</span><select required value={customGrammarCategory ? '__new__' : data.category ?? ''} onChange={event => { setCustomGrammarCategory(event.target.value === '__new__'); update({ category: event.target.value === '__new__' ? '' : event.target.value }) }}><option value="">{t('Chọn phân loại')}</option>{data.category && !grammarCategories.includes(data.category) && !customGrammarCategory && <option value={data.category}>{data.category}</option>}{grammarCategories.map(category => <option key={category} value={category}>{category}</option>)}<option value="__new__">Phân loại mới…</option></select></label>{customGrammarCategory && <label className="extended-field"><span>Tên phân loại mới *</span><input required maxLength={80} value={data.category ?? ''} onChange={event => update({ category: event.target.value })} /></label>}</div>
         : <Field key={key} label={t(kind === 'podcasts' && key === 'channel' ? 'Tên kênh' : label)} type={type === 'textarea' || type === 'url' ? type : 'text'} required={type === 'required'} value={data[key]} onChange={text => update({ [key]: text })} />)}</div>
       {kind === 'grammar' && <ObjectRows title={t('Ví dụ')} values={data.examples} fields={[[ 'korean', t('Tiếng Hàn'), 'required' ], [ 'translation', t('Bản dịch'), 'required' ]]} create={() => ({ korean: '', translation: '' })} onChange={examples => update({ examples })} />}
       {kind === 'sounds' && <ObjectRows title="Ví dụ sử dụng" values={data.examples} fields={[[ 'korean', 'Ví dụ tiếng Hàn', 'required' ], [ 'translation', 'Nghĩa ví dụ', 'required' ]]} create={() => ({ korean: '', translation: '' })} onChange={examples => update({ examples })} />}
