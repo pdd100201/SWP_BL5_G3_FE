@@ -19,7 +19,7 @@ const topik = [
   ['TOPIK II', 'Ôn đề trung cấp', 'Luyện nghe và đọc với đoạn dài hơn.', '/learn/topik?level=II'],
 ]
 
-export default function StudyRoomPage({ name, apiEnabled, canSwitchSource }) {
+export default function StudyRoomPage({ name, apiEnabled }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const [section, setSection] = useState('PRONUNCIATION')
   const [selected, setSelected] = useState(null)
