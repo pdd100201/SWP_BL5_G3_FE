@@ -4,8 +4,6 @@ import ApiStatus from '../../../shared/ui/ApiStatus.jsx'
 import { useApiData } from '../../../shared/hooks/useApiData.js'
 import { getCatalogSession } from '../../content-management/index.js'
 import { accountRequest } from '../../../shared/api/accountRequest.js'
-import { useDemoSession } from '../../../shared/hooks/useDemoSession.js'
-import { demoSounds, demoStages } from '../pronunciationDemo.js'
 import Listen from '../../../shared/ui/Listen.jsx'
 import { useLandingLanguage, useText } from '../../language-settings/index.js'
 import './pronunciation.css'
@@ -23,16 +21,14 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
   const [stagePage, setStagePage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [notice, setNotice] = useState('')
-  const [completed, setCompleted] = useDemoSession('pronunciation-sample', [])
   const stages = useApiData(apiEnabled ? '/api/v1/pronunciation/stages' : null)
   const sounds = useApiData(apiEnabled && section === 'chart' ? '/api/v1/pronunciation/sounds' : null)
   const lessons = useApiData(apiEnabled && stage ? '/api/v1/pronunciation/stages/' + encodeURIComponent(stage.code) + '/lessons' : null)
-  const stageItems = apiEnabled ? stages.data?.items : demoStages
-  const soundItems = apiEnabled ? sounds.data : demoSounds
-  const lessonItems = apiEnabled ? lessons.data?.items : stage?.lessons
+  const stageItems = stages.data?.items ?? []
+  const soundItems = sounds.data ?? []
+  const lessonItems = lessons.data?.items ?? []
   const current = section === 'chart' ? sounds : stages
   async function startLesson(lesson) {
-    if (!apiEnabled) { setActive({ lesson }); return }
     try {
       const session = await getCatalogSession()
       const result = await accountRequest('/pronunciation/sessions', session, 'POST', { lessonCode: lesson.code })
@@ -44,12 +40,6 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
   }
 
   async function completeLesson() {
-    if (!apiEnabled) {
-      if (!completed.includes(stage.code)) setCompleted([...completed, stage.code])
-      setActive({ ...active, status: 'COMPLETED' })
-      setNotice(t('Đã hoàn thành bài luyện mẫu.'))
-      return
-    }
     try {
       const result = await accountRequest('/pronunciation/sessions/' + active.id + '/submission', active.session, 'PUT', { completedSoundCodes: active.lesson.sounds.map(sound => sound.code) })
       setActive({ ...active, ...result })
@@ -85,19 +75,18 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
     {!embedded && <><h1>{t('Luyện phát âm')}</h1><p className="lede">{t('Lộ trình phát âm và luyện từ vựng theo chủ đề.')}</p><h2 className="pronunciation-study-title">{t('Bàn học')} <em>{t('của bạn')}</em></h2><p className="pronunciation-study-copy">{t('Luyện từng nhóm âm, nghe mẫu và ghi nhớ cách phát âm tiếng Hàn theo từng chặng.')}</p></>}
     <div className="pronunciation-tabs">{[['path','Lộ trình phát âm'],['chart','Luyện phát âm']].map(([id,label]) => <button key={id} aria-pressed={section === id} className={section === id ? 'selected' : ''} onClick={() => { setSection(id); setStage(null); setActive(null); setTopic(null); setStagePage(1); setTopicPage(1); setItemPage(1); setNotice('') }}>{t(label)}</button>)}</div>
     {section === 'path' && <p className="pronunciation-path-copy">{t('Các chặng được sắp theo thứ tự từ nền tảng đến quy tắc phát âm trong câu.')}</p>}
-    {apiEnabled ? <ApiStatus error={current.error} retry={current.retry} loading={!current.data && !current.error} empty={section === 'path' ? stageItems?.length === 0 : soundItems?.length === 0} /> : <p>{t('Dữ liệu mẫu')} · {completed.length}/{demoStages.length} {t('chặng đã luyện')}</p>}
+    <ApiStatus error={current.error} retry={current.retry} loading={!current.data && !current.error} empty={section === 'path' ? stageItems.length === 0 : soundItems.length === 0} />
     {section === 'chart' && <><div className="pronunciation-topic-filters"><input type="search" value={search} placeholder={t('Tìm từ vựng hoặc chủ đề')} onChange={event => changeSearch(event.target.value)} /><select value={topicFilter} onChange={event => changeTopicFilter(event.target.value)}><option value="">{t('Tất cả chủ đề')}</option>{topics.map(([name]) => <option key={name} value={name}>{name}</option>)}</select></div><div className="pronunciation-chart">{topic === null ? pagedTopics.map(([name, items]) => <button type="button" className="pronunciation-topic-card" key={name} onClick={() => openTopic(name)}><strong>{name}</strong><span>{items.length} {t('từ vựng')}</span></button>) : selectedTopic && <section aria-labelledby={`pronunciation-topic-${topic}`}><button type="button" className="pronunciation-back" onClick={() => setTopic(null)}>← {t('Về chủ đề')}</button><h2 id={`pronunciation-topic-${topic}`}>{topic}</h2><div className="pronunciation-vocab-list">{pagedItems.map(sound => <Panel key={sound.code}><h3 lang="ko">{sound.korean ?? sound.hangul}</h3><p>{sound.romanization}</p><p>{sound.meaning ?? sound.meaningVi ?? sound.guidance}</p>{getExamples(sound).map((example, index) => <div className="pronunciation-example" key={`${sound.code}-example-${index}`}><strong>{example.korean ?? example.koreanText ?? example.text ?? ''}</strong><span>{example.meaning ?? example.meaningVi ?? example.translation ?? ''}</span></div>)}{sound.audioUrl ? <audio controls src={sound.audioUrl} /> : <Listen phrase={sound.korean ?? sound.hangul} label={t('Nghe mẫu')} />}</Panel>)}</div></section>}</div><div className="pronunciation-pagination"><span>{t('Hiển thị')} {topic === null ? pagedTopics.length : pagedItems.length} {t('trên')} {topic === null ? visibleTopics.length : selectedItems.length} {topic === null ? t('chủ đề') : t('từ vựng')} · {t('Trang')} {topic === null ? topicPage : itemPage} / {topic === null ? topicPages : itemPages}</span><div className="pronunciation-pagination-controls"><button type="button" aria-label={t('Trang trước')} disabled={(topic === null ? topicPage : itemPage) === 1} onClick={() => topic === null ? setTopicPage(page => page - 1) : setItemPage(page => page - 1)}>‹</button><button type="button" className="selected" aria-current="page">{topic === null ? topicPage : itemPage}</button><button type="button" aria-label={t('Trang sau')} disabled={(topic === null ? topicPage : itemPage) === (topic === null ? topicPages : itemPages)} onClick={() => topic === null ? setTopicPage(page => page + 1) : setItemPage(page => page + 1)}>›</button><select value={pageSize} onChange={event => changePageSize(event.target.value)} aria-label={t('Số mục mỗi trang')}><option value="5">5 / trang</option><option value="10">10 / trang</option><option value="20">20 / trang</option></select></div></div></>}
     {showStageList && <><div className="pronunciation-stages">{pagedStages.map((item, index) => <Panel key={item.code} className="pronunciation-stage">
       <div className="pronunciation-stage-top"><div><span className="pronunciation-stage-number">{t('Chặng')} {(stagePage - 1) * pageSize + index + 1}</span><h2>{t(item.title)}</h2></div></div>
       <p>{t(item.description)}</p>
-      {!apiEnabled && <><progress aria-label={t('Tiến độ chặng ') + (index + 1)} value={Number(completed.includes(item.code))} max={1} /><small>{completed.includes(item.code) ? t('Đã luyện') : t('Chưa luyện')}</small></>}
       <button onClick={() => { setStage(item); setNotice('') }}>{t('Mở chặng')}</button>
     </Panel>)}</div><div className="pronunciation-pagination"><span>{t('Hiển thị')} {pagedStages.length} {t('trên')} {stageItems?.length ?? 0} {t('chặng')} · {t('Trang')} {stagePage} / {stagePages}</span><div className="pronunciation-pagination-controls"><button type="button" aria-label={t('Trang trước')} disabled={stagePage === 1} onClick={() => setStagePage(page => page - 1)}>‹</button><button type="button" className="selected" aria-current="page">{stagePage}</button><button type="button" aria-label={t('Trang sau')} disabled={stagePage === stagePages} onClick={() => setStagePage(page => page + 1)}>›</button><select value={pageSize} onChange={event => changePageSize(event.target.value)} aria-label={t('Số chặng mỗi trang')}><option value="5">5 / trang</option><option value="10">10 / trang</option><option value="20">20 / trang</option></select></div></div></>}
     {showStageDetail && <div className="pronunciation-stage-detail">
       <button className="pronunciation-back" onClick={() => { setStage(null); setNotice('') }}>← {t('Về lộ trình')}</button>
       <Panel className="pronunciation-stage-summary"><h2>{t(stage.title)}</h2><p>{t('Chặng này có')} {lessonItems?.length || 0} {t('bài luyện')}. {t('Hãy hoàn thành từng bài để ghi nhớ cách phát âm tiếng Hàn.')}</p><button onClick={() => lessonItems?.[0] && startLesson(lessonItems[0])}>{t('Học bài 1')}</button></Panel>
       <Panel><h2>{t('Các bài trong chặng')}</h2><div className="pronunciation-lesson-grid">{lessonItems?.map((lesson, index) => <button key={lesson.code} className="pronunciation-lesson-card" onClick={() => startLesson(lesson)}><strong>{index + 1}</strong><small>{lesson.sounds?.length || 0} {t('âm')}</small></button>)}</div></Panel>
-      {apiEnabled && <ApiStatus error={lessons.error} retry={lessons.retry} loading={!lessons.data && !lessons.error} empty={lessonItems?.length === 0} />}
+      <ApiStatus error={lessons.error} retry={lessons.retry} loading={!lessons.data && !lessons.error} empty={lessonItems.length === 0} />
     </div>}
     {showLesson && <div className="pronunciation-lesson-detail">
       <button className="pronunciation-back" onClick={() => { setActive(null); setNotice('') }}>← {t('Về danh sách bài')}</button>
