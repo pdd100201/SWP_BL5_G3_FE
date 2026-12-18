@@ -1,6 +1,7 @@
 .reward-management-page { max-width: 1200px; margin: 0 auto; }
 .reward-breadcrumb { display: flex; gap: 10px; margin-bottom: 24px; font-size: .8rem; color: var(--muted); }
 .reward-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+.reward-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .reward-header h1 { font-size: clamp(1.8rem, 3vw, 2.5rem); margin: 0 0 4px; }
 .reward-header p { margin: 0; color: var(--muted); }
 .reward-tabs { display: flex; gap: 8px; margin-bottom: 18px; }

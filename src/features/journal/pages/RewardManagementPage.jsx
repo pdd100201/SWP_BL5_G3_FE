@@ -5,6 +5,7 @@ import { getJson } from '../../../shared/api/apiClient.js'
 import { useApiData } from '../../../shared/hooks/useApiData.js'
 import { useLandingLanguage } from '../../language-settings/index.js'
 import './reward-management.css'
+import * as XLSX from 'xlsx'
 
 const english = {
   'Tài nguyên': 'Resources', 'Quản lý bộ sưu tập': 'Collection management',
@@ -49,6 +50,23 @@ function titleToCode(title) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70)
 }
 
+function rewardErrorMessage(error, fallback = 'Không thể thực hiện thao tác. Vui lòng thử lại.') {
+  const message = String(error?.message || '').toLowerCase()
+  if (message.includes('reward code already exists')) return 'Mã phần thưởng đã tồn tại. Vui lòng đổi mã khác.'
+  if (message.includes('invalid code')) return 'Mã phần thưởng không hợp lệ. Chỉ dùng chữ thường, số, dấu gạch ngang hoặc gạch dưới.'
+  if (message.includes('invalid imageurl')) return 'URL ảnh không hợp lệ. Vui lòng nhập URL bắt đầu bằng http:// hoặc https://.'
+  if (message.includes('missing title')) return 'Vui lòng nhập tên phần thưởng.'
+  if (message.includes('missing koreanquote')) return 'Vui lòng nhập câu tiếng Hàn.'
+  if (message.includes('missing description')) return 'Vui lòng nhập lời nhắn hoặc mô tả.'
+  if (message.includes('invalid unlock condition')) return 'Điều kiện mở khóa không hợp lệ.'
+  if (message.includes('invalid display order')) return 'Thứ tự hiển thị không hợp lệ.'
+  if (message.includes('reward has learner unlocks')) return 'Đã có học viên mở khóa mục này. Hãy tắt hiển thị thay vì xóa.'
+  if (message.includes('invalid reward type')) return 'Loại phần thưởng không hợp lệ.'
+  if (message.includes('condition must be')) return 'Điều kiện mở khóa không đúng định dạng.'
+  if (message.includes('invalid page')) return 'Thông tin phân trang không hợp lệ.'
+  return fallback
+}
+
 function missingPublicationField(item) {
   if (!item.title?.trim()) return 'title'
   if (!item.koreanQuote?.trim()) return 'koreanQuote'
@@ -71,7 +89,7 @@ export default function RewardManagementPage({ session }) {
     imageUrl: en ? 'Enter a valid image URL before publishing.' : 'Cần nhập URL ảnh hợp lệ trước khi công bố.',
   })[field]
   const dialog = useRef(null)
-  const [type, setType] = useState('POSTCARD')
+  const [type, setType] = useState('BADGE')
   const [page, setPage] = useState(0)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
@@ -85,7 +103,8 @@ export default function RewardManagementPage({ session }) {
   const rows = list.data?.items ?? []
   const visible = rows.filter(row => (status === 'all' || (status === 'draft' ? row.draft : row.enabled === (status === 'enabled') && !row.draft)) &&
     (row.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()) || row.code.toLocaleLowerCase().includes(query.toLocaleLowerCase())))
-  const label = tr(type === 'POSTCARD' ? 'bưu thiếp' : 'sticker')
+  const label = tr(type === 'BADGE' ? 'huy hiệu' : type === 'POSTCARD' ? 'bưu thiếp' : 'sticker')
+  const typeLabel = type === 'BADGE' ? 'Huy hiệu' : type === 'POSTCARD' ? tr('Bưu thiếp') : tr('Sticker')
 
   useEffect(() => { if (editing && dialog.current && !dialog.current.open) dialog.current.showModal() }, [editing])
 
@@ -118,14 +137,14 @@ export default function RewardManagementPage({ session }) {
         displayOrder: Number(form.displayOrder),
       })
       setEditing(null); list.retry(); setNotice(en ? `Saved ${label}.` : 'Đã lưu ' + label + '.')
-    } catch (error) { setNotice(error.message || tr('Không lưu được. Hãy thử lại.')) }
+    } catch (error) { setNotice(rewardErrorMessage(error, tr('Không lưu được. Hãy thử lại.'))) }
     finally { setBusy(false) }
   }
 
   async function remove() {
     setBusy(true); setNotice('')
     try { await send('DELETE', deleting.id); setDeleting(null); list.retry(); setNotice(en ? `Deleted ${label}.` : 'Đã xóa ' + label + '.') }
-    catch (error) { setDeleting(null); setNotice(error.status === 409 ? tr('Đã có học viên mở khóa mục này. Hãy tắt hiển thị thay vì xóa.') : error.message) }
+    catch (error) { setDeleting(null); setNotice(rewardErrorMessage(error)) }
     finally { setBusy(false) }
   }
 
@@ -147,24 +166,60 @@ export default function RewardManagementPage({ session }) {
       await send('PUT', row.id, { ...row, enabled: nextEnabled, draft: false })
       setChanging(null); list.retry()
       setNotice(en ? (row.draft ? 'Published.' : nextEnabled ? 'Enabled.' : 'Disabled.') : row.draft ? 'Đã công bố.' : nextEnabled ? 'Đã bật.' : 'Đã tắt.')
-    } catch (error) { setChanging(null); setNotice(error.message || tr('Không lưu được. Hãy thử lại.')) }
+    } catch (error) { setChanging(null); setNotice(rewardErrorMessage(error, tr('Không lưu được. Hãy thử lại.'))) }
+    finally { setBusy(false) }
+  }
+
+  function exportExcel() {
+    const exportRows = rows.map(row => ({
+      'Mã': row.code, 'Loại': row.type, 'Tên': row.title, 'Câu tiếng Hàn': row.koreanQuote,
+      'Mô tả': row.description, 'URL ảnh': row.imageUrl, 'Điều kiện': row.condition?.metric ?? 'none',
+      'Số lượt': row.condition?.target ?? 0, 'Tháng áp dụng': row.availableMonth,
+      'Thứ tự': row.displayOrder, 'Bật': row.enabled ? 'Có' : 'Không', 'Bản nháp': row.draft ? 'Có' : 'Không',
+    }))
+    const workbook = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(exportRows), 'Bộ sưu tập')
+    XLSX.writeFile(workbook, 'bo-suu-tap-dami.xlsx')
+  }
+
+  async function importExcel(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setBusy(true); setNotice('')
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' })
+      const rowsToImport = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' })
+      if (!rowsToImport.length) throw new Error('File Excel không có dữ liệu.')
+      for (const row of rowsToImport) {
+        const metric = String(row['Điều kiện'] || 'none').trim() || 'none'
+        await send('POST', null, {
+          type, code: String(row['Mã'] || '').trim(), title: String(row['Tên'] || '').trim(),
+          koreanQuote: String(row['Câu tiếng Hàn'] || '').trim(), description: String(row['Mô tả'] || '').trim(),
+          imageUrl: String(row['URL ảnh'] || '').trim(), availableMonth: String(row['Tháng áp dụng'] || '').trim(),
+          displayOrder: Number(row['Thứ tự'] || 0), enabled: String(row['Bật']).toLowerCase() !== 'không',
+          draft: String(row['Bản nháp']).toLowerCase() === 'có', condition: { metric, target: metric === 'none' ? 0 : Number(row['Số lượt'] || 1) },
+        })
+      }
+      list.retry(); setNotice(`Đã nhập ${rowsToImport.length} ${label}.`)
+    } catch (error) { setNotice(rewardErrorMessage(error, 'Không đọc được file Excel. Vui lòng kiểm tra lại dữ liệu.')) }
     finally { setBusy(false) }
   }
 
   return <section className="reward-management-page">
     <nav className="reward-breadcrumb"><a href="#/admin/catalog">{tr('Tài nguyên')}</a><span>/</span><strong>{tr('Quản lý bộ sưu tập')}</strong></nav>
-    <header className="reward-header"><div><h1>{tr('Quản lý bộ sưu tập')}</h1><p>{tr('Quản lý bưu thiếp và sticker trong cơ sở dữ liệu.')}</p></div><button onClick={() => open(null)}>+ {en ? 'Add' : 'Thêm'} {label}</button></header>
-    <div className="reward-tabs"><button className={type === 'POSTCARD' ? 'selected' : ''} onClick={() => { setType('POSTCARD'); setPage(0) }}>{tr('Bưu thiếp')}</button><button className={type === 'STICKER' ? 'selected' : ''} onClick={() => { setType('STICKER'); setPage(0) }}>{tr('Sticker')}</button></div>
-    <div className="reward-filters"><label className="reward-search"><span aria-hidden="true">⌕</span><input aria-label={tr('Tìm bưu thiếp hoặc sticker')} placeholder={tr('Tìm theo tên hoặc mã...')} value={query} onChange={event => setQuery(event.target.value)} /></label><select aria-label={tr('Lọc trạng thái')} value={status} onChange={event => setStatus(event.target.value)}><option value="all">{tr('Trạng thái: Tất cả')}</option><option value="enabled">{tr('Đang bật')}</option><option value="disabled">{tr('Đã tắt')}</option><option value="draft">{tr('Bản nháp')}</option></select>{(query || status !== 'all') && <button type="button" className="reward-filter-reset" onClick={() => { setQuery(''); setStatus('all') }}>{tr('Đặt lại')}</button>}<span className="reward-filter-count">{tr('Hiển thị')} <strong>{visible.length}</strong> / {list.data?.total ?? 0} {label}</span></div>
+    <header className="reward-header"><div><h1>{tr('Quản lý bộ sưu tập')}</h1><p>{tr('Quản lý bưu thiếp, sticker và huy hiệu trong cơ sở dữ liệu.')}</p></div><div className="reward-header-actions"><input id="reward-excel-input" type="file" accept=".xlsx,.xls,.csv" hidden onChange={importExcel} /><button type="button" className="secondary" disabled={busy} onClick={() => document.getElementById('reward-excel-input')?.click()}>Nhập Excel</button><button type="button" className="secondary" disabled={!rows.length || busy} onClick={exportExcel}>Xuất Excel</button><button onClick={() => open(null)}>+ {en ? 'Add' : 'Thêm'} {label}</button></div></header>
+    <div className="reward-tabs"><button className={type === 'BADGE' ? 'selected' : ''} onClick={() => { setType('BADGE'); setPage(0) }}>Huy hiệu</button><button className={type === 'POSTCARD' ? 'selected' : ''} onClick={() => { setType('POSTCARD'); setPage(0) }}>{tr('Bưu thiếp')}</button><button className={type === 'STICKER' ? 'selected' : ''} onClick={() => { setType('STICKER'); setPage(0) }}>{tr('Sticker')}</button></div>
+    <div className="reward-filters"><label className="reward-search"><span aria-hidden="true">⌕</span><input aria-label={`Tìm ${label}`} placeholder={tr('Tìm theo tên hoặc mã...')} value={query} onChange={event => setQuery(event.target.value)} /></label><select aria-label={tr('Lọc trạng thái')} value={status} onChange={event => setStatus(event.target.value)}><option value="all">{tr('Trạng thái: Tất cả')}</option><option value="enabled">{tr('Đang bật')}</option><option value="disabled">{tr('Đã tắt')}</option><option value="draft">{tr('Bản nháp')}</option></select>{(query || status !== 'all') && <button type="button" className="reward-filter-reset" onClick={() => { setQuery(''); setStatus('all') }}>{tr('Đặt lại')}</button>}<span className="reward-filter-count">{tr('Hiển thị')} <strong>{visible.length}</strong> / {list.data?.total ?? 0} {label}</span></div>
     {!editing && notice && <p role="status" className="reward-notice">{notice}</p>}
     <ApiStatus error={list.error} retry={list.retry} loading={!list.data && !list.error} />
-    <div className="reward-table-wrap"><table className="reward-table"><thead><tr><th>{tr(type === 'POSTCARD' ? 'Bưu thiếp' : 'Sticker')}</th><th>{tr('Câu tiếng Hàn')}</th><th>{tr('Điều kiện')}</th><th>{tr('Lượt mở khóa')}</th><th>{tr('Trạng thái')}</th><th>{tr('Thao tác')}</th></tr></thead><tbody>{visible.map(row => <tr key={row.id}><td><div className="reward-identity">{row.imageUrl ? <img src={row.imageUrl} alt="" /> : <span className="reward-placeholder">▧</span>}<span><strong>{row.title}</strong><small>{row.code}</small></span></div></td><td>{row.koreanQuote || '—'}</td><td>{nameOf(row.condition?.metric, tr)}{row.condition?.metric !== 'none' && row.condition?.target ? ' · ' + row.condition.target : ''}</td><td>{row.unlockCount}</td><td><span className={row.enabled && !row.draft ? 'reward-enabled' : 'reward-disabled'}>{tr(row.draft ? 'Bản nháp' : row.enabled ? 'Đang bật' : 'Đã tắt')}</span></td><td><div className="reward-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setChanging(row)}>{row.draft ? en ? 'Publish' : 'Công bố' : row.enabled ? en ? 'Disable' : 'Tắt' : en ? 'Enable' : 'Bật'}</button><button type="button" className="secondary" onClick={() => open(row)}>{tr('Sửa')}</button><button type="button" className="secondary" onClick={() => setDeleting(row)}>{tr('Xóa')}</button></div></td></tr>)}</tbody></table>{list.data && !visible.length && <p className="reward-empty">{rows.length ? tr('Không có mục khớp bộ lọc.') : en ? `No ${label}s in the database yet.` : 'Chưa có ' + label + ' trong database.'}</p>}</div>
+    <div className="reward-table-wrap"><table className="reward-table"><thead><tr><th>{typeLabel}</th><th>{tr('Câu tiếng Hàn')}</th><th>{tr('Điều kiện')}</th><th>{tr('Lượt mở khóa')}</th><th>{tr('Trạng thái')}</th><th>{tr('Thao tác')}</th></tr></thead><tbody>{visible.map(row => <tr key={row.id}><td><div className="reward-identity">{row.imageUrl ? <img src={row.imageUrl} alt="" /> : <span className="reward-placeholder">▧</span>}<span><strong>{row.title}</strong><small>{row.code}</small></span></div></td><td>{row.koreanQuote || '—'}</td><td>{nameOf(row.condition?.metric, tr)}{row.condition?.metric !== 'none' && row.condition?.target ? ' · ' + row.condition.target : ''}</td><td>{row.unlockCount}</td><td><span className={row.enabled && !row.draft ? 'reward-enabled' : 'reward-disabled'}>{tr(row.draft ? 'Bản nháp' : row.enabled ? 'Đang bật' : 'Đã tắt')}</span></td><td><div className="reward-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setChanging(row)}>{row.draft ? en ? 'Publish' : 'Công bố' : row.enabled ? en ? 'Disable' : 'Tắt' : en ? 'Enable' : 'Bật'}</button><button type="button" className="secondary" onClick={() => open(row)}>{tr('Sửa')}</button><button type="button" className="secondary" onClick={() => setDeleting(row)}>{tr('Xóa')}</button></div></td></tr>)}</tbody></table>{list.data && !visible.length && <p className="reward-empty">{rows.length ? tr('Không có mục khớp bộ lọc.') : en ? `No ${label}s in the database yet.` : 'Chưa có ' + label + ' trong database.'}</p>}</div>
     {list.data && list.data.total > 20 && <div className="reward-pagination"><span>{tr('Trang')} {page + 1} · {list.data.total} {tr('mục')}</span><button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>← {tr('Trước')}</button><button className="secondary" disabled={(page + 1) * 20 >= list.data.total} onClick={() => setPage(page + 1)}>{tr('Sau')} →</button></div>}
     {editing && <dialog ref={dialog} className="reward-dialog" onClose={() => setEditing(null)} onCancel={event => { if (busy) event.preventDefault() }}>
       <div className="reward-editor">
         <header className="reward-editor-head"><div><h2>{editing === 'new' ? en ? `Create new ${label}` : 'Tạo ' + label + ' mới' : en ? `Edit ${label}` : 'Chỉnh sửa ' + label}</h2><p>{tr('Thiết lập nội dung và điều kiện mở khóa cho học viên.')}</p></div><button type="button" className="secondary" onClick={() => setEditing(null)} aria-label={tr('Đóng')}>×</button></header>
         <div className="reward-editor-content"><div className="reward-fields"><h3>{en ? `${label.toUpperCase()} DETAILS` : `THÔNG TIN ${label.toLocaleUpperCase('vi')}`}</h3>
-          <label>{tr('Tên')} {label} ({tr('Tiếng Việt')})<input required maxLength="150" value={form.title} onChange={event => setForm({ ...form, title: event.target.value, code: editing === 'new' ? (type === 'POSTCARD' ? 'postcard-' : 'sticker-') + titleToCode(event.target.value) : form.code })} /></label>
+          <label>{tr('Tên')} {label} ({tr('Tiếng Việt')})<input required maxLength="150" value={form.title} onChange={event => setForm({ ...form, title: event.target.value, code: editing === 'new' ? (type === 'BADGE' ? 'badge-' : type === 'POSTCARD' ? 'postcard-' : 'sticker-') + titleToCode(event.target.value) : form.code })} /></label>
           <label>{tr('Câu trích dẫn tiếng Hàn')}<input maxLength="150" lang="ko" value={form.koreanQuote} onChange={event => setForm({ ...form, koreanQuote: event.target.value })} /></label>
           <label>{tr('Dịch nghĩa / Lời nhắn')}<textarea value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
           <label>{tr('URL ảnh minh họa')}<input type="url" maxLength="1000" placeholder="https://..." value={form.imageUrl} onChange={event => setForm({ ...form, imageUrl: event.target.value })} /></label>
