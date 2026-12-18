@@ -33,7 +33,7 @@ export function initialData(kind, source = {}) {
   if (kind === 'sounds') data.examples = []
   if (kind === 'pronunciation') Object.assign(data, { sounds: [], displayOrder: '', description: '' })
   if (kind === 'reading') Object.assign(data, { questions: [], grammarCode: '', grammarCodes: [], grammarItems: [], grammarNote: '', level: '' })
-  if (kind === 'blog') Object.assign(data, { cover: [], sections: [], activity: null, publishedAt: null })
+  if (kind === 'blog') Object.assign(data, { cover: [], coverImage: '', sections: [], activity: null, publishedAt: null })
   if (kind === 'podcasts') data.publishedAt = null
   if (kind === 'tutors') Object.assign(data, { locations: [], subjects: [] })
   const result = structuredClone({ ...data, ...source })

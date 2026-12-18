@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { LinkButton, Panel } from '../../../../shared/ui/UI.jsx'
 import { posts } from '../posts.js'
 import { usePublicCatalog, usePublicRequest } from '../../hooks/usePublicCatalog.js'
+import { createComment, deleteComment, readComments, toggleCommentLike } from '../blogApi.js'
+import { getAuthSession } from '../../../authentication/index.js'
 import './blog.css'
 
 const suggestions = [
@@ -39,7 +41,7 @@ function BookSearch() {
 function PostCard({ post }) {
   return <article className="blog-card panel">
     <div className="blog-cover" lang="ko" aria-hidden="true">
-      {post.cover.map(item => <span key={item}>{item}</span>)}
+      {post.coverImage ? <img src={post.coverImage} alt="" /> : post.cover.map(item => <span key={item}>{item}</span>)}
     </div>
     <div className="blog-card-content">
       <p className="eyebrow">{post.category}</p>
@@ -48,6 +50,41 @@ function PostCard({ post }) {
       <a href={'#/blog/' + post.slug} aria-label={'Đọc tiếp: ' + post.title}>Đọc tiếp <span aria-hidden="true">→</span></a>
     </div>
   </article>
+}
+
+function Comments({ slug, apiEnabled }) {
+  const [comments, setComments] = useState([])
+  const [content, setContent] = useState('')
+  const [session, setSession] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const reload = () => readComments(slug).then(setComments).catch(() => setError('Không tải được bình luận.'))
+  useEffect(() => { if (!apiEnabled) return; reload(); getAuthSession().then(setSession).catch(() => {}) }, [slug, apiEnabled])
+  async function submit(event) {
+    event.preventDefault(); if (!content.trim()) return
+    setBusy(true); setError('')
+    try { await createComment(slug, content.trim()); setContent(''); await reload() }
+    catch (problem) { setError(problem.message || 'Không gửi được bình luận.') }
+    finally { setBusy(false) }
+  }
+  async function like(comment) {
+    try { const next = await toggleCommentLike(slug, comment.id, comment.liked); setComments(next) }
+    catch (problem) { setError(problem.message || 'Không cập nhật được lượt thích.') }
+  }
+  async function remove(comment) {
+    if (!window.confirm('Xóa bình luận này?')) return
+    try { await deleteComment(slug, comment.id); await reload() }
+    catch (problem) { setError(problem.message || 'Không xóa được bình luận.') }
+  }
+  if (!apiEnabled) return null
+  const canComment = session?.authenticated && session.role === 'learner'
+  const canModerate = session?.role === 'manager' || session?.role === 'admin'
+  return <section className="blog-comments" aria-labelledby="blog-comments-title">
+    <h2 id="blog-comments-title">Bình luận ({comments.length})</h2>
+    {canComment ? <form onSubmit={submit} className="blog-comment-form"><textarea value={content} maxLength={1000} placeholder="Chia sẻ suy nghĩ của bạn…" onChange={event => setContent(event.target.value)} /><button type="submit" disabled={busy || !content.trim()}>{busy ? 'Đang gửi…' : 'Gửi bình luận'}</button></form> : <p>Đăng nhập tài khoản learner để bình luận và thả tim.</p>}
+    {error && <p role="alert">{error}</p>}
+    <div className="blog-comment-list">{comments.map(comment => <article className="blog-comment" key={comment.id}><div><strong>{comment.authorName}</strong><small>{new Date(comment.createdAt).toLocaleString('vi-VN')}</small></div><p>{comment.content}</p><button type="button" className={comment.liked ? 'liked' : ''} onClick={() => like(comment)} disabled={!canComment}>♥ {comment.likeCount}</button>{canModerate && <button type="button" onClick={() => remove(comment)}>Xóa</button>}</article>)}</div>
+  </section>
 }
 
 export default function BlogPage({ post, items = posts, slug, apiEnabled = false }) {
@@ -72,6 +109,7 @@ export default function BlogPage({ post, items = posts, slug, apiEnabled = false
           <p>{section.text}</p>
         </section>)}
         {currentPost.activity?.path && <LinkButton to={currentPost.activity.path}>{currentPost.activity.label} →</LinkButton>}
+        <Comments slug={currentPost.slug} apiEnabled={apiEnabled} />
       </article>
     </> : slug ? <><LinkButton to="/blog" secondary>← Về Blog</LinkButton><p role={article.error ? 'alert' : 'status'}>{article.loading ? 'Đang tải bài viết…' : article.error ? 'Không tải được bài viết.' : 'Không tìm thấy bài viết.'}</p></> : <>
       <header>
