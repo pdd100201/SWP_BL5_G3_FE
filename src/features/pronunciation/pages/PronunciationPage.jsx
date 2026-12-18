@@ -8,10 +8,17 @@ import Listen from '../../../shared/ui/Listen.jsx'
 import { useLandingLanguage, useText } from '../../language-settings/index.js'
 import './pronunciation.css'
 
+//Neu apiEnable = true: useApiData nhan URL va goi BE de lay chang tu DB --- = false thì useApiData nhan null nen khong goi BE
 export default function PronunciationPage({ apiEnabled, embedded = false }) {
   const [language] = useLandingLanguage(); const t = useText(language)
+  //code dat trang thai ban dau
+  //path la chon tab lo trinh phat am, vi vay khi mo /pronunciation, tab nay dc chon san
   const [section, setSection] = useState('path')
+
+  //tiep theo code dat bien stage la chang ma learner dang mo? ban dau la null nghia la chua mo chang nao, nen man hinh se hen danh sach chang
   const [stage, setStage] = useState(null)
+
+  // active la phien luyen bai dang mo, ban dau la null tuc learner chua vao bai luyen nao
   const [active, setActive] = useState(null)
   const [topic, setTopic] = useState(null)
   const [topicFilter, setTopicFilter] = useState('')
@@ -21,6 +28,10 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
   const [stagePage, setStagePage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [notice, setNotice] = useState('')
+
+  //Tiep theo PronunciationPage chuan bi lay danh sach chang
+  //O day useApiData la ham phu trach lay du lieu, no nhan dai chi API lay chang khi apiEnabled duoc bat
+  //useApiData nhan dia chi /api/v1/pronunciation/stages va gui yeu cau GET toi BE de lay du lieu
   const stages = useApiData(apiEnabled ? '/api/v1/pronunciation/stages' : null)
   const sounds = useApiData(apiEnabled && section === 'chart' ? '/api/v1/pronunciation/sounds' : null)
   const lessons = useApiData(apiEnabled && stage ? '/api/v1/pronunciation/stages/' + encodeURIComponent(stage.code) + '/lessons' : null)

@@ -262,6 +262,7 @@ export default function AppRoutes() {
         saveProgress(next)
       }} /> : <Status title="Video chưa được công bố" description="Chọn video khác trong danh mục." to={'/' + shadowingRoute[1]} />
   }
+  // apiEnabled là 1 giá trị true / false duoc truyen vao component
   else if (path === '/pronunciation') screen = <PronunciationPage key={usePublishedPractice} apiEnabled={usePublishedPractice} canSwitchSource={catalogApiEnabled} />
   else if (path === '/study-room') screen = <StudyRoomPage key={usePublishedPractice} name={settings.name} apiEnabled={usePublishedPractice} canSwitchSource={catalogApiEnabled} />
   else if (learnModule?.id === 'reading' && usePublishedPractice) screen = <ReadingPage key={location}
