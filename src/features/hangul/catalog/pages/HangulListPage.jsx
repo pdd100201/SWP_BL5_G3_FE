@@ -4,12 +4,18 @@ import { practiceLetters } from '../../writing/practiceLetters.js'
 import '../../styles/hangul.css'
 
 const groups = [
-  { id: 'basic-vowels', label: 'Nguyên âm cơ bản', chars: 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ' },
-  { id: 'compound-vowels', label: 'Nguyên âm ghép', chars: 'ㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ' },
-  { id: 'basic-consonants', label: 'Phụ âm cơ bản', chars: 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ' },
-  { id: 'double-consonants', label: 'Phụ âm kép', chars: 'ㄲㄸㅃㅆㅉ' },
+  { id: 'basic-vowels', label: 'Nguyên âm cơ bản', fallbackChars: 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ', chars: 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ' },
+  { id: 'compound-vowels', label: 'Nguyên âm ghép', fallbackChars: 'ㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ', chars: 'ㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ' },
+  { id: 'basic-consonants', label: 'Phụ âm cơ bản', fallbackChars: 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', chars: 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ' },
+  { id: 'double-consonants', label: 'Phụ âm kép', fallbackChars: 'ㄲㄸㅃㅆㅉ', chars: 'ㄲㄸㅃㅆㅉ' },
 ]
-function groupOf(text) { return groups.find(group => group.chars.includes(text)) ?? groups[2] }
+function groupOf(item) {
+  const category = String(item.category || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[ _-]/g, '')
+  const categoryMap = { BASICVOWEL: 'basic-vowels', COMPOUNDVOWEL: 'compound-vowels', BASICCONSONANT: 'basic-consonants', DOUBLECONSONANT: 'double-consonants' }
+  return groups.find(group => group.id === categoryMap[category])
+    ?? groups.find(group => group.fallbackChars.includes(item.text))
+    ?? groups[2]
+}
 function speak(text, rate = 1) {
   if (!('speechSynthesis' in window)) return
   window.speechSynthesis.cancel()
@@ -46,9 +52,9 @@ export default function HangulListPage({ demoLetters }) {
     return practiceLetters.map(letter => ({ ...letter, ...(apiByText.get(letter.text) ?? {}) }))
   }, [demoLetters, result])
   const itemMap = useMemo(() => new Map(available.map(item => [item.text, item])), [available])
-  const groupItems = available.filter(item => groupOf(item.text).id === activeGroup), selected = itemMap.get(selectedText) ?? groupItems[0]
+  const groupItems = available.filter(item => groupOf(item).id === activeGroup), selected = itemMap.get(selectedText) ?? groupItems[0]
   const currentGroup = groups.find(group => group.id === activeGroup) ?? groups[0]
-  function chooseGroup(id) { const first = available.find(item => groupOf(item.text).id === id); setActiveGroup(id); if (first) setSelectedText(first.text) }
+  function chooseGroup(id) { const first = available.find(item => groupOf(item).id === id); setActiveGroup(id); if (first) setSelectedText(first.text) }
   function toggleLearned() { if (!selected) return; setLearned(previous => { const next = new Set(previous); if (next.has(selected.text)) next.delete(selected.text); else next.add(selected.text); localStorage.setItem('dami-hangul-learned', JSON.stringify([...next])); return next }) }
   function nextLetter() { const index = groupItems.findIndex(item => item.text === selected?.text); const next = groupItems[(index + 1) % groupItems.length]; if (next) setSelectedText(next.text) }
   return <main className="hangul-page hangul-alphabet-page">

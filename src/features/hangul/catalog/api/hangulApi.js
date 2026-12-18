@@ -6,7 +6,7 @@ export async function getHangulPage(page, signal) {
   const letters = await getJson('/api/v1/hangul', { signal, cache: 'no-store' })
   const start = page * pageSize
   return {
-    items: letters.slice(start, start + pageSize).map(letter => ({ code: letter.id, text: letter.text })),
+    items: letters.slice(start, start + pageSize).map(letter => ({ code: letter.id, ...letter })),
     hasNext: start + pageSize < letters.length,
   }
 }

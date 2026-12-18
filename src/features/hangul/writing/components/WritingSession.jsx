@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Listen from '../../../../shared/ui/Listen.jsx'
 import { useStrokeReplay } from '../useStrokeReplay.js'
 import StrokeCanvas from './StrokeCanvas.jsx'
@@ -17,6 +17,7 @@ const instructions = {
 
 export default function WritingSession({ letter, template, mode, settings, onPracticed, onConfirm, confirmed, onNext, catalog, onStrokeResult }) {
   const pad = useRef(null)
+  const completionStarted = useRef(false)
   const [step, setStep] = useState(0)
   const [errors, setErrors] = useState(0)
   const [streak, setStreak] = useState(0)
@@ -62,16 +63,28 @@ export default function WritingSession({ letter, template, mode, settings, onPra
     setStarted(true)
   }
 
-  async function confirmWriting() {
-    if (!onConfirm) return
+  const confirmWriting = useCallback(async () => {
+    if (!onConfirm) return true
     setRewardError('')
     try {
       const result = await onConfirm({ attemptId, letter: letter.text || letter.id, totalStrokes: total, correctStrokes: Math.max(0, total - errors), errors })
       if (result && Number.isFinite(result.xp)) setRewardXp(result.xp)
+      return true
     } catch (error) {
       setRewardError(error?.message || 'Không thể lưu XP. Hãy kiểm tra kết nối rồi thử lại.')
+      return false
     }
-  }
+  }, [attemptId, errors, letter.id, letter.text, onConfirm, total])
+
+  useEffect(() => {
+    if (!done || completionStarted.current) return
+    completionStarted.current = true
+    let timer
+    confirmWriting().then(saved => {
+      if (saved && onNext) timer = window.setTimeout(onNext, 1000)
+    })
+    return () => window.clearTimeout(timer)
+  }, [confirmWriting, done, onNext])
 
   function recordStroke(aligns) {
     if (locked || replaying || (deadline && Date.now() >= deadline)) return false
@@ -125,7 +138,6 @@ export default function WritingSession({ letter, template, mode, settings, onPra
           </button>}
           {preview && <button type="button" onClick={start}>{mode === 'memory' ? 'Ẩn mẫu và viết' : 'Bắt đầu thử thách'}</button>}
           {!preview && (step > 0 || errors > 0 || started) && <button type="button" className="secondary" onClick={restart}>Luyện lại</button>}
-          {onConfirm && (done || confirmed) && <button type="button" onClick={onConfirm} disabled={confirmed}>{confirmed ? 'Đã xác nhận' : 'Xác nhận đã luyện'}</button>}
         </div>
       </> : <p>Chữ này chưa có mẫu nét để luyện.</p>}
     </section>
@@ -154,7 +166,7 @@ export default function WritingSession({ letter, template, mode, settings, onPra
       </div>}
     </aside>
     {done && <StrokeCompletion letter={letter} strokes={total} errors={errors} confirmed={confirmed} rewardXp={rewardXp} rewardError={rewardError} reducedMotion={settings.reducedMotion}
-      onConfirm={onConfirm ? confirmWriting : undefined}
+      onConfirm={undefined}
       onReturn={() => pad.current?.focus()} onRestart={restart} onNext={onNext} />}
   </div>
 }

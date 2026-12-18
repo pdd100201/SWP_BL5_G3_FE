@@ -116,7 +116,12 @@
 .game-question-level { display:inline-flex; padding:5px 9px; border-radius:999px; background:#dfece5; color:#315d49; font-size:.7rem; font-weight:700; white-space:nowrap; }
 .game-question-level.is-topik-ii { background:#f4ead0; color:#80602b; }
 .game-question-actions { gap:7px; }
-.icon-action { display:inline-grid; place-items:center; width:32px; min-height:32px; padding:0; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--muted); font-size:1rem; }
+.icon-action { display:inline-grid; place-items:center; width:auto; min-height:32px; padding:0 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--accent); font:inherit; font-size:.78rem; font-weight:700; }
+.icon-action[aria-label^="Xem"]::after { content:'Xem'; }
+.icon-action[aria-label^="Chỉnh sửa"]::after { content:'Sửa'; }
+.icon-action[aria-label^="Xoá"]::after { content:'Xóa'; }
+.icon-action svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; }
+.icon-action svg { display:none; }
 .icon-action:hover { color:var(--accent); border-color:#9fbaa8; background:#f3f8f4; }
 .icon-action.danger { color:#77766d; }
 .icon-action.danger:hover { color:#a34b38; border-color:#e5c8c0; background:#fff7f4; }
