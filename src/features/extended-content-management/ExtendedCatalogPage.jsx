@@ -121,7 +121,6 @@ function validateData(kind, data) {
   if (kind === 'pronunciation' && (!data.sounds?.length || data.sounds.some(sound => !sound.hangul?.trim()))) return 'Bài phát âm cần ít nhất một âm tiếng Hàn.'
   if (kind === 'pronunciation' && (!Number.isInteger(data.displayOrder) || data.displayOrder < 1 || data.displayOrder > 999)) return 'Vui lòng nhập số thứ tự chặng từ 1 đến 999.'
   if (kind === 'grammar' && data.examples.some(example => !example.korean.trim() || !example.translation.trim())) return 'Nhập tiếng Hàn và bản dịch cho mỗi ví dụ.'
-  if (kind === 'blog' && data.activity && (!data.activity.path.trim() || !data.activity.label.trim())) return 'Nhập đường dẫn và nhãn cho hoạt động liên quan.'
   return ''
 }
 

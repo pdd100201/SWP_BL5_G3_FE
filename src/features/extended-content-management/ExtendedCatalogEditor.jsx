@@ -226,13 +226,6 @@ export default function ExtendedCatalogEditor({ kind, editor, onChange, onSave, 
         {data.coverImage && <div><img src={data.coverImage} alt="Ảnh bìa xem trước" style={{ maxWidth: '240px', maxHeight: '140px', objectFit: 'cover' }} /><button type="button" className="secondary" onClick={() => update({ coverImage: '' })}>Gỡ ảnh bìa</button></div>}
         <StringRows title="Chữ trang trí bìa" label="Dòng chữ" values={data.cover} onChange={cover => update({ cover })} />
         <ObjectRows title="Phần bài viết" values={data.sections} fields={[[ 'title', 'Tiêu đề phần', 'required' ], [ 'text', 'Nội dung', 'textarea' ]]} create={() => ({ title: '', text: '' })} onChange={sections => update({ sections })} />
-        <fieldset className="extended-rows"><legend>{t('Hoạt động liên quan')}</legend>
-          <label className="extended-checkbox"><input type="checkbox" checked={data.activity != null} onChange={event => update({ activity: event.target.checked ? { path: '', label: '' } : null })} />{t('Thêm liên kết hoạt động')}</label>
-          {data.activity != null && <>
-            <Field label="Đường dẫn hoạt động" value={data.activity.path} required onChange={path => update({ activity: { ...data.activity, path } })} />
-            <Field label="Nhãn liên kết" value={data.activity.label} required onChange={label => update({ activity: { ...data.activity, label } })} />
-          </>}
-        </fieldset>
       </>}
       {kind === 'tutors' && <>
         <StringRows title="Khu vực" label="Khu vực" values={data.locations} onChange={locations => update({ locations })} />
