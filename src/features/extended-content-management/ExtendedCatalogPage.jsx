@@ -28,6 +28,14 @@ function generatedCode(prefix, title) {
   return prefix + '-' + (slug || 'item') + '-' + crypto.randomUUID().slice(0, 8)
 }
 
+function editorData(kind, record) {
+  const draft = record.draft
+  const published = record.published
+  if (kind !== 'pronunciation' || !draft || !published) return initialData(kind, draft ?? published)
+  const sounds = Array.isArray(draft.sounds) && draft.sounds.length ? draft.sounds : published.sounds
+  return initialData(kind, { ...published, ...draft, sounds: sounds ?? [] })
+}
+
 export function ExtendedCatalogOverview({ area = 'manage' }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const base = areaPath(area)
@@ -190,11 +198,11 @@ function CatalogContent({ kind, area }) {
   function createDraft() { setError(''); setNotice(''); setConflict(false); setEditor({ id: '', isNew: true, version: catalog.version, data: initialData(kind), dirty: false }) }
   function edit(record) {
     setError(''); setConflict(false)
-    setEditor({ id: record.id, isNew: false, version: record.version ?? catalog?.version, data: initialData(kind, record.draft ?? record.published), dirty: false })
+    setEditor({ id: record.id, isNew: false, version: record.version ?? catalog?.version, data: editorData(kind, record), dirty: false })
     perform(async () => {
       const detail = await readItem(kind, record.id)
       if (!active.current) return
-      setEditor(current => current?.dirty ? current : { id: record.id, isNew: false, version: detail.version, data: initialData(kind, detail.item.draft ?? detail.item.published), dirty: false })
+      setEditor(current => current?.id !== record.id || current.dirty ? current : { id: record.id, isNew: false, version: detail.version, data: editorData(kind, detail.item), dirty: false })
     })
   }
   function saveDraft() {
@@ -202,7 +210,22 @@ function CatalogContent({ kind, area }) {
       : editor.isNew && kind === 'podcasts' ? podcastId(editor.data.title)
       : editor.isNew && kind === 'blog' ? generatedCode('blog', editor.data.title) : editor.id
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) { setError(t('Mã học liệu chỉ được dùng chữ Latin, số, dấu gạch ngang hoặc gạch dưới.')); return }
-    const readingData = kind === 'reading' ? { ...editor.data, collectionCode: `reading-topik-${editor.data.level}`, collectionTitle: `Đọc hiểu TOPIK ${editor.data.level}` } : kind === 'pronunciation' ? {
+    const readingData = kind === 'reading' ? {
+      title: editor.data.title,
+      collectionCode: `reading-topik-${editor.data.level}`,
+      collectionTitle: `Đọc hiểu TOPIK ${editor.data.level}`,
+      korean: editor.data.korean,
+      translation: editor.data.translation ?? '',
+      questions: (editor.data.questions ?? []).map(question => ({
+        prompt: question.prompt, options: question.options, correct: question.correct,
+        explanation: question.explanation ?? '',
+      })),
+      grammarCode: editor.data.grammarCode ?? '',
+      grammarCodes: editor.data.grammarCodes ?? [],
+      grammarItems: editor.data.grammarItems ?? [],
+      grammarNote: editor.data.grammarNote ?? '',
+      level: editor.data.level,
+    } : kind === 'pronunciation' ? {
       ...editor.data,
       collectionCode: editor.data.collectionCode || generatedCode('pronunciation-set', editor.data.title),
       collectionTitle: editor.data.title,
@@ -363,7 +386,7 @@ function EditorModal({ children, busy, onCancel }) {
 
 function CatalogTable({ kind, items, columns, sort, onSort, disabled, onEdit, onPreview, onCopy, onTransition, onDelete }) {
   const [language] = useLandingLanguage(); const t = useText(language)
-  return <div className="extended-table-wrap"><table className="extended-table"><thead><tr>{columns.map(([id, label]) => <SortableHeader key={id} column={id} label={label} sort={sort} onSort={onSort} />)}<th>{t('Trạng thái')}</th><th>{t('Thao tác')}</th></tr></thead><tbody>{items.map(record => <tr key={record.id}>{columns.map(([id]) => <td key={id}>{renderCell(kind, id, record)}</td>)}<td><Status status={record.status} /></td><td><RowActions record={record} disabled={disabled} onEdit={onEdit} onPreview={onPreview} onCopy={onCopy} onTransition={onTransition} onDelete={onDelete} /></td></tr>)}</tbody></table></div>
+  return <div className="extended-table-wrap"><table className={`extended-table extended-table-${kind}`}><thead><tr>{columns.map(([id, label]) => <SortableHeader key={id} column={id} label={label} sort={sort} onSort={onSort} />)}<th>{t('Trạng thái')}</th><th>{t('Thao tác')}</th></tr></thead><tbody>{items.map(record => <tr key={record.id}>{columns.map(([id]) => <td key={id}>{renderCell(kind, id, record)}</td>)}<td><Status status={record.status} /></td><td><RowActions record={record} disabled={disabled} onEdit={onEdit} onPreview={onPreview} onCopy={onCopy} onTransition={onTransition} onDelete={onDelete} /></td></tr>)}</tbody></table></div>
 }
 
 function CatalogGrid({ kind, items, disabled, onEdit, onPreview, onCopy, onTransition, onDelete }) {

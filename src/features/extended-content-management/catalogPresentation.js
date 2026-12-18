@@ -3,7 +3,7 @@ const presentations = {
     title: 'Ngữ pháp tiếng Hàn', noun: 'chủ điểm', action: 'chủ điểm ngữ pháp',
     description: 'Quản lý các mẫu câu, cách dùng và ví dụ ngữ pháp tiếng Hàn.',
     search: 'Tìm theo mẫu câu, giải thích, mã...', filter: 'Phân loại', filterKey: 'category',
-    columns: [['title', 'Tiêu đề'], ['category', 'Phân loại'], ['pattern', 'Mẫu câu'], ['level', 'Cấp độ'], ['id', 'Mã hệ thống']],
+    columns: [['title', 'Tiêu đề'], ['category', 'Phân loại'], ['pattern', 'Mẫu câu'], ['level', 'Cấp độ']],
   },
   sounds: {
     title: 'Luyện phát âm', noun: 'từ vựng', action: 'từ vựng',
@@ -15,13 +15,13 @@ const presentations = {
     title: 'Lộ trình phát âm', noun: 'chặng', action: 'lộ trình phát âm',
     description: 'Quản lý lộ trình bài học phát âm, quy tắc biến âm, audio mẫu và bài luyện đọc.',
     search: 'Tìm theo tên bài phát âm, quy tắc, mã...', filter: 'Chuyên đề', filterKey: 'collectionTitle',
-    columns: [['order', 'Thứ tự'], ['title', 'Tên bài phát âm'], ['topic', 'Chuyên đề'], ['content', 'Nội dung đi kèm'], ['id', 'Mã hệ thống']],
+    columns: [['title', 'Tên bài phát âm'], ['topic', 'Chuyên đề'], ['content', 'Nội dung đi kèm']],
   },
   reading: {
     title: 'Bài đọc hiểu', noun: 'bài đọc', action: 'bài đọc hiểu',
     description: 'Quản lý kho bài đọc tiếng Hàn phân cấp, từ vựng chú thích, audio luyện nghe và câu hỏi đọc hiểu.',
     search: 'Tìm theo tiêu đề bài đọc, nội dung, mã...', filter: 'Cấp độ', filterKey: 'level',
-    columns: [['title', 'Tiêu đề bài đọc'], ['topic', 'Chủ đề'], ['level', 'Cấp độ'], ['content', 'Chỉ số nội dung'], ['id', 'Mã hệ thống']],
+    columns: [['title', 'Tiêu đề bài đọc'], ['topic', 'Chủ đề'], ['level', 'Cấp độ'], ['content', 'Chỉ số nội dung']],
   },
   library: {
     title: 'Thư viện', noun: 'tài liệu', action: 'tài liệu thư viện',
