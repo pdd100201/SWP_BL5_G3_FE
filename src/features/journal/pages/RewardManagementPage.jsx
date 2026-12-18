@@ -4,6 +4,7 @@ import ApiStatus from '../../../shared/ui/ApiStatus.jsx'
 import { getJson } from '../../../shared/api/apiClient.js'
 import { useApiData } from '../../../shared/hooks/useApiData.js'
 import { useLandingLanguage } from '../../language-settings/index.js'
+import { uploadBlogImage } from '../../extended-content-management/catalogApi.js'
 import './reward-management.css'
 import * as XLSX from 'xlsx'
 
@@ -96,6 +97,8 @@ export default function RewardManagementPage({ session }) {
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(initial)
   const [deleting, setDeleting] = useState(null)
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+  const [selectedIds, setSelectedIds] = useState([])
   const [changing, setChanging] = useState(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -105,6 +108,7 @@ export default function RewardManagementPage({ session }) {
     (row.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()) || row.code.toLocaleLowerCase().includes(query.toLocaleLowerCase())))
   const label = tr(type === 'BADGE' ? 'huy hiệu' : type === 'POSTCARD' ? 'bưu thiếp' : 'sticker')
   const typeLabel = type === 'BADGE' ? 'Huy hiệu' : type === 'POSTCARD' ? tr('Bưu thiếp') : tr('Sticker')
+  const allVisibleSelected = visible.length > 0 && visible.every(row => selectedIds.includes(row.id))
 
   useEffect(() => { if (editing && dialog.current && !dialog.current.open) dialog.current.showModal() }, [editing])
 
@@ -148,6 +152,28 @@ export default function RewardManagementPage({ session }) {
     finally { setBusy(false) }
   }
 
+  async function removeSelected() {
+    if (!selectedIds.length || busy) return
+    setBusy(true); setNotice('')
+    try {
+      await Promise.all(selectedIds.map(id => send('DELETE', id)))
+      const count = selectedIds.length
+      setSelectedIds([]); setBulkDeleting(false); list.retry()
+      setNotice(`Đã xóa ${count} ${label}.`)
+    } catch (error) { setBulkDeleting(false); setNotice(rewardErrorMessage(error)) }
+    finally { setBusy(false) }
+  }
+
+  function toggleSelected(id) {
+    setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
+  }
+
+  function toggleAllVisible() {
+    setSelectedIds(current => allVisibleSelected
+      ? current.filter(id => !visible.some(row => row.id === id))
+      : [...new Set([...current, ...visible.map(row => row.id)])])
+  }
+
   async function changeStatus() {
     if (!changing || busy) return
     const row = changing
@@ -168,6 +194,20 @@ export default function RewardManagementPage({ session }) {
       setNotice(en ? (row.draft ? 'Published.' : nextEnabled ? 'Enabled.' : 'Disabled.') : row.draft ? 'Đã công bố.' : nextEnabled ? 'Đã bật.' : 'Đã tắt.')
     } catch (error) { setChanging(null); setNotice(rewardErrorMessage(error, tr('Không lưu được. Hãy thử lại.'))) }
     finally { setBusy(false) }
+  }
+
+  async function uploadRewardImage(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setBusy(true); setNotice('')
+    try {
+      const result = await uploadBlogImage(file)
+      setForm(current => ({ ...current, imageUrl: result.url }))
+      setNotice('Đã tải ảnh lên. Hãy lưu phần thưởng để hoàn tất.')
+    } catch (error) {
+      setNotice(error.message || 'Không thể tải ảnh lên. Vui lòng thử lại.')
+    } finally { setBusy(false) }
   }
 
   function exportExcel() {
@@ -208,12 +248,12 @@ export default function RewardManagementPage({ session }) {
 
   return <section className="reward-management-page">
     <nav className="reward-breadcrumb"><a href="#/admin/catalog">{tr('Tài nguyên')}</a><span>/</span><strong>{tr('Quản lý bộ sưu tập')}</strong></nav>
-    <header className="reward-header"><div><h1>{tr('Quản lý bộ sưu tập')}</h1><p>{tr('Quản lý bưu thiếp, sticker và huy hiệu trong cơ sở dữ liệu.')}</p></div><div className="reward-header-actions"><input id="reward-excel-input" type="file" accept=".xlsx,.xls,.csv" hidden onChange={importExcel} /><button type="button" className="secondary" disabled={busy} onClick={() => document.getElementById('reward-excel-input')?.click()}>Nhập Excel</button><button type="button" className="secondary" disabled={!rows.length || busy} onClick={exportExcel}>Xuất Excel</button><button onClick={() => open(null)}>+ {en ? 'Add' : 'Thêm'} {label}</button></div></header>
+    <header className="reward-header"><div><h1>{tr('Quản lý bộ sưu tập')}</h1><p>{tr('Quản lý bưu thiếp, sticker và huy hiệu trong cơ sở dữ liệu.')}</p></div><div className="reward-header-actions"><input id="reward-excel-input" type="file" accept=".xlsx,.xls,.csv" hidden onChange={importExcel} /><button type="button" className="secondary" disabled={busy} onClick={() => document.getElementById('reward-excel-input')?.click()}>Nhập Excel</button><button type="button" className="secondary" disabled={!rows.length || busy} onClick={exportExcel}>Xuất Excel</button><button type="button" className="secondary" disabled={!selectedIds.length || busy} onClick={() => setBulkDeleting(true)}>Xóa đã chọn ({selectedIds.length})</button><button onClick={() => open(null)}>+ {en ? 'Add' : 'Thêm'} {label}</button></div></header>
     <div className="reward-tabs"><button className={type === 'BADGE' ? 'selected' : ''} onClick={() => { setType('BADGE'); setPage(0) }}>Huy hiệu</button><button className={type === 'POSTCARD' ? 'selected' : ''} onClick={() => { setType('POSTCARD'); setPage(0) }}>{tr('Bưu thiếp')}</button><button className={type === 'STICKER' ? 'selected' : ''} onClick={() => { setType('STICKER'); setPage(0) }}>{tr('Sticker')}</button></div>
     <div className="reward-filters"><label className="reward-search"><span aria-hidden="true">⌕</span><input aria-label={`Tìm ${label}`} placeholder={tr('Tìm theo tên hoặc mã...')} value={query} onChange={event => setQuery(event.target.value)} /></label><select aria-label={tr('Lọc trạng thái')} value={status} onChange={event => setStatus(event.target.value)}><option value="all">{tr('Trạng thái: Tất cả')}</option><option value="enabled">{tr('Đang bật')}</option><option value="disabled">{tr('Đã tắt')}</option><option value="draft">{tr('Bản nháp')}</option></select>{(query || status !== 'all') && <button type="button" className="reward-filter-reset" onClick={() => { setQuery(''); setStatus('all') }}>{tr('Đặt lại')}</button>}<span className="reward-filter-count">{tr('Hiển thị')} <strong>{visible.length}</strong> / {list.data?.total ?? 0} {label}</span></div>
     {!editing && notice && <p role="status" className="reward-notice">{notice}</p>}
     <ApiStatus error={list.error} retry={list.retry} loading={!list.data && !list.error} />
-    <div className="reward-table-wrap"><table className="reward-table"><thead><tr><th>{typeLabel}</th><th>{tr('Câu tiếng Hàn')}</th><th>{tr('Điều kiện')}</th><th>{tr('Lượt mở khóa')}</th><th>{tr('Trạng thái')}</th><th>{tr('Thao tác')}</th></tr></thead><tbody>{visible.map(row => <tr key={row.id}><td><div className="reward-identity">{row.imageUrl ? <img src={row.imageUrl} alt="" /> : <span className="reward-placeholder">▧</span>}<span><strong>{row.title}</strong><small>{row.code}</small></span></div></td><td>{row.koreanQuote || '—'}</td><td>{nameOf(row.condition?.metric, tr)}{row.condition?.metric !== 'none' && row.condition?.target ? ' · ' + row.condition.target : ''}</td><td>{row.unlockCount}</td><td><span className={row.enabled && !row.draft ? 'reward-enabled' : 'reward-disabled'}>{tr(row.draft ? 'Bản nháp' : row.enabled ? 'Đang bật' : 'Đã tắt')}</span></td><td><div className="reward-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setChanging(row)}>{row.draft ? en ? 'Publish' : 'Công bố' : row.enabled ? en ? 'Disable' : 'Tắt' : en ? 'Enable' : 'Bật'}</button><button type="button" className="secondary" onClick={() => open(row)}>{tr('Sửa')}</button><button type="button" className="secondary" onClick={() => setDeleting(row)}>{tr('Xóa')}</button></div></td></tr>)}</tbody></table>{list.data && !visible.length && <p className="reward-empty">{rows.length ? tr('Không có mục khớp bộ lọc.') : en ? `No ${label}s in the database yet.` : 'Chưa có ' + label + ' trong database.'}</p>}</div>
+    <div className="reward-table-wrap"><table className="reward-table"><thead><tr><th><input type="checkbox" aria-label="Chọn tất cả" checked={allVisibleSelected} onChange={toggleAllVisible} /></th><th>{typeLabel}</th><th>{tr('Câu tiếng Hàn')}</th><th>{tr('Điều kiện')}</th><th>{tr('Lượt mở khóa')}</th><th>{tr('Trạng thái')}</th><th>{tr('Thao tác')}</th></tr></thead><tbody>{visible.map(row => <tr key={row.id}><td><input type="checkbox" aria-label={'Chọn ' + row.title} checked={selectedIds.includes(row.id)} onChange={() => toggleSelected(row.id)} /></td><td><div className="reward-identity">{row.imageUrl ? <img src={row.imageUrl} alt="" /> : <span className="reward-placeholder">▧</span>}<span><strong>{row.title}</strong><small>{row.code}</small></span></div></td><td>{row.koreanQuote || '—'}</td><td>{nameOf(row.condition?.metric, tr)}{row.condition?.metric !== 'none' && row.condition?.target ? ' · ' + row.condition.target : ''}</td><td>{row.unlockCount}</td><td><span className={row.enabled && !row.draft ? 'reward-enabled' : 'reward-disabled'}>{tr(row.draft ? 'Bản nháp' : row.enabled ? 'Đang bật' : 'Đã tắt')}</span></td><td><div className="reward-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setChanging(row)}>{row.draft ? en ? 'Publish' : 'Công bố' : row.enabled ? en ? 'Disable' : 'Tắt' : en ? 'Enable' : 'Bật'}</button><button type="button" className="secondary" onClick={() => open(row)}>{tr('Sửa')}</button><button type="button" className="secondary" onClick={() => setDeleting(row)}>{tr('Xóa')}</button></div></td></tr>)}</tbody></table>{list.data && !visible.length && <p className="reward-empty">{rows.length ? tr('Không có mục khớp bộ lọc.') : en ? `No ${label}s in the database yet.` : 'Chưa có ' + label + ' trong database.'}</p>}</div>
     {list.data && list.data.total > 20 && <div className="reward-pagination"><span>{tr('Trang')} {page + 1} · {list.data.total} {tr('mục')}</span><button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>← {tr('Trước')}</button><button className="secondary" disabled={(page + 1) * 20 >= list.data.total} onClick={() => setPage(page + 1)}>{tr('Sau')} →</button></div>}
     {editing && <dialog ref={dialog} className="reward-dialog" onClose={() => setEditing(null)} onCancel={event => { if (busy) event.preventDefault() }}>
       <div className="reward-editor">
@@ -222,7 +262,7 @@ export default function RewardManagementPage({ session }) {
           <label>{tr('Tên')} {label} ({tr('Tiếng Việt')})<input required maxLength="150" value={form.title} onChange={event => setForm({ ...form, title: event.target.value, code: editing === 'new' ? (type === 'BADGE' ? 'badge-' : type === 'POSTCARD' ? 'postcard-' : 'sticker-') + titleToCode(event.target.value) : form.code })} /></label>
           <label>{tr('Câu trích dẫn tiếng Hàn')}<input maxLength="150" lang="ko" value={form.koreanQuote} onChange={event => setForm({ ...form, koreanQuote: event.target.value })} /></label>
           <label>{tr('Dịch nghĩa / Lời nhắn')}<textarea value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
-          <label>{tr('URL ảnh minh họa')}<input type="url" maxLength="1000" placeholder="https://..." value={form.imageUrl} onChange={event => setForm({ ...form, imageUrl: event.target.value })} /></label>
+          <label>Ảnh minh họa<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={uploadRewardImage} disabled={busy} /><small>{form.imageUrl ? 'Đã có ảnh tải lên.' : 'Chọn ảnh PNG, JPG, WEBP hoặc GIF, tối đa 10MB.'}</small></label>
           <div className="reward-condition-row"><label>{tr('Học viên cần làm gì?')}<select value={form.metric} onChange={event => setForm({ ...form, metric: event.target.value })}>{conditions.map(([id, name]) => <option key={id} value={id}>{tr(name)}</option>)}</select></label>{form.metric !== 'none' && <label>{tr('Cần hoàn thành bao nhiêu lượt?')}<input type="number" min="1" step="1" value={form.target} onChange={event => setForm({ ...form, target: event.target.value })} /></label>}</div>
           <label>{tr('Tháng áp dụng')}<input type="month" value={form.availableMonth} onChange={event => setForm({ ...form, availableMonth: event.target.value })} /></label>
           <label className="reward-checkbox"><input type="checkbox" checked={form.enabled} onChange={event => setForm({ ...form, enabled: event.target.checked })} /> {tr('Hiển thị cho học viên khi đã công bố')}</label>
@@ -233,5 +273,6 @@ export default function RewardManagementPage({ session }) {
     </dialog>}
     <ConfirmModal open={Boolean(deleting)} title={en ? `Delete ${label}?` : 'Xóa ' + label + '?'} message={en ? `Delete “${deleting?.title ?? ''}” from the database?` : 'Xóa “' + (deleting?.title ?? '') + '” khỏi database?'} confirmLabel={tr('Xóa')} cancelLabel={tr('Hủy')} onCancel={() => setDeleting(null)} onConfirm={remove} />
     <ConfirmModal open={Boolean(changing)} title={en ? changing?.draft ? 'Publish item?' : changing?.enabled ? 'Disable item?' : 'Enable item?' : changing?.draft ? 'Công bố mục này?' : changing?.enabled ? 'Tắt mục này?' : 'Bật mục này?'} message={en ? `Update “${changing?.title ?? ''}”?` : `Cập nhật “${changing?.title ?? ''}”?`} confirmLabel={en ? changing?.draft ? 'Publish' : changing?.enabled ? 'Disable' : 'Enable' : changing?.draft ? 'Công bố' : changing?.enabled ? 'Tắt' : 'Bật'} cancelLabel={tr('Hủy')} onCancel={() => setChanging(null)} onConfirm={changeStatus} />
+    <ConfirmModal open={bulkDeleting} title="Xóa các mục đã chọn?" message={`Bạn có chắc muốn xóa ${selectedIds.length} ${label} đã chọn không?`} confirmLabel="Xóa" cancelLabel="Hủy" onCancel={() => setBulkDeleting(false)} onConfirm={removeSelected} />
   </section>
 }
