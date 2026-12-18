@@ -16,11 +16,11 @@ function Filter({ label, allLabel, items, value, onChange }) {
   </fieldset>
 }
 
-function TutorCard({ tutor }) {
+function TutorCard({ tutor, sample }) {
   return <article className="panel tutor-card">
     <div className="tutor-card-heading">
       <span className="tutor-avatar" aria-hidden="true">{tutor.initials}</span>
-      <div><h2>{tutor.name}</h2><p>{tutor.credential} · Hồ sơ mẫu</p></div>
+      <div><h2>{tutor.name}</h2><p>{tutor.credential}{sample ? ' · Hồ sơ mẫu' : ''}</p></div>
     </div>
     <h3>{tutor.lesson}</h3>
     <p>{tutor.locations.join(' · ')}</p>
@@ -44,20 +44,9 @@ export default function TutorsPage({ items = tutors, apiEnabled = false }) {
   const [applicationsError, setApplicationsError] = useState('')
   const applicationsDialog = useRef(null)
   const tutorCatalog = useApiData(apiEnabled ? '/api/v1/tutors?page=0&size=50' : null)
-  const approvedTutors = applications.filter(application => application.status === 'APPROVED').map(application => ({
-    id: `application-${application.id}`,
-    name: application.displayName,
-    initials: application.initials || application.displayName?.slice(0, 2).toUpperCase(),
-    credential: application.credential,
-    phone: application.phone,
-    lesson: application.lesson || application.subject,
-    locations: application.locations?.length ? application.locations : [application.location],
-    subjects: application.subjects?.length ? application.subjects : [application.subject],
-    description: application.description,
-    format: application.format,
-  }))
+  // Approved applications are already published in tutor_profiles by the backend.
   const catalogItems = apiEnabled && Array.isArray(tutorCatalog.data?.items) ? tutorCatalog.data.items : items
-  const results = findTutors({ query, location, subject }, [...approvedTutors, ...catalogItems])
+  const results = findTutors({ query, location, subject }, catalogItems)
 
   useEffect(() => {
     let active = true
@@ -101,7 +90,7 @@ export default function TutorsPage({ items = tutors, apiEnabled = false }) {
       <Filter label="Chuyên môn" allLabel="Tất cả chuyên môn" items={subjects} value={subject} onChange={setSubject} />
     </Panel>
     <p className="tutors-results" role="status">
-      {results.length ? `${results.length} hồ sơ mẫu` : 'Không tìm thấy hồ sơ phù hợp.'}
+      {results.length ? `${results.length} hồ sơ${apiEnabled && tutorCatalog.data ? '' : ' mẫu'}` : 'Không tìm thấy hồ sơ phù hợp.'}
     </p>
     <dialog ref={applicationsDialog} className="tutor-applications-modal" aria-labelledby="tutor-applications-title">
       <div className="tutor-applications-modal-heading"><h2 id="tutor-applications-title">Đơn đăng ký của bạn</h2><button type="button" className="secondary" onClick={() => applicationsDialog.current?.close()} aria-label="Đóng">Đóng</button></div>
@@ -114,7 +103,7 @@ export default function TutorsPage({ items = tutors, apiEnabled = false }) {
     </dialog>
     {applicationsError && <p role="alert">{applicationsError} Vui lòng tải lại trang sau khi máy chủ ổn định.</p>}
     {results.length ? <div className="tutors-grid">
-      {results.map(tutor => <TutorCard key={tutor.id} tutor={tutor} />)}
+      {results.map(tutor => <TutorCard key={tutor.id} tutor={tutor} sample={!apiEnabled || !tutorCatalog.data} />)}
     </div> : <button className="secondary" type="button" onClick={resetFilters}>Xóa bộ lọc</button>}
   </section>
 }

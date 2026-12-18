@@ -6,7 +6,6 @@ import ClassroomQuestionManager from './ClassroomQuestionManager.jsx'
 
 const sections = {
   matches: ['Thi đấu cùng bạn', 'Quản lý câu hỏi và kết quả các trận thi đấu.'],
-  tests: ['Bài kiểm tra TOPIK', 'Theo dõi các lần giao bài kiểm tra.'],
 }
 
 export default function ClassroomManagement({ area, section }) {
@@ -21,7 +20,6 @@ export default function ClassroomManagement({ area, section }) {
     return () => { active = false }
   }, [])
   const matches = activities.filter(item => item.type === 'MATCH')
-  const tests = activities.filter(item => item.type === 'TEST')
   const base = '/' + area + '/classroom'
 
   async function removeActivity(id) {
@@ -36,10 +34,10 @@ export default function ClassroomManagement({ area, section }) {
 
   function activityTable(items) {
     return <div className="classroom-table-wrap"><table className="classroom-table">
-      <thead><tr><th>Tên hoạt động</th><th>Lớp</th><th>Ngày tạo</th><th>Chi tiết</th><th>Thao tác</th></tr></thead>
+      <thead><tr><th>Tên hoạt động</th><th>Ngày tạo</th><th>Chi tiết</th><th>Thao tác</th></tr></thead>
       <tbody>{items.map(item => <tr key={item.id}>
-        <td>{item.title}</td><td>Trận đấu 2 người</td><td>{new Date(item.createdAt).toLocaleString('vi-VN')}</td>
-        <td>{item.type === 'MATCH' ? item.details?.scores?.join(' - ') ?? 'Chưa có kết quả' : item.details?.url ? <a href={item.details.url}>Mở bài kiểm tra</a> : '—'}</td>
+        <td>{item.title}</td><td>{new Date(item.createdAt).toLocaleString('vi-VN')}</td>
+        <td>{item.details?.scores?.join(' - ') ?? 'Chưa có kết quả'}</td>
         <td><button type="button" className="secondary" onClick={() => removeActivity(item.id)}>Xóa</button></td>
       </tr>)}</tbody>
     </table>{!items.length && <p>Chưa có hoạt động nào.</p>}</div>
@@ -49,9 +47,10 @@ export default function ClassroomManagement({ area, section }) {
     {error && <p role="alert">{error}</p>}
     <div className="classroom-management classroom-management-hub">
       <a className="panel classroom-management-card" href={'#' + base + '/matches'}><h2>{sections.matches[0]}</h2><p>{matches.length} trận đã lưu.</p><span>Mở quản lý thi đấu →</span></a>
-      <a className="panel classroom-management-card" href={'#' + base + '/tests'}><h2>{sections.tests[0]}</h2><p>{tests.length} lần giao bài đã lưu.</p><span>Mở quản lý bài kiểm tra →</span></a>
     </div>
   </Page>
+
+  if (!Object.hasOwn(sections, section)) return <Page title="Không tìm thấy màn hình"><LinkButton to={base}>Quay lại</LinkButton></Page>
 
   return <Page title={sections[section][0]} description={sections[section][1]}
     breadcrumb={<LinkButton to={base} secondary>← Quản lý chế độ lớp học</LinkButton>}>
@@ -60,9 +59,5 @@ export default function ClassroomManagement({ area, section }) {
       <ClassroomQuestionManager />
       <Panel className="classroom-management-list"><h2>Kết quả thi đấu</h2>{activityTable(matches)}</Panel>
     </>}
-    {section === 'tests' && <Panel className="classroom-management-list">
-      <div className="classroom-management-toolbar"><h2>Lần giao bài</h2><LinkButton to="/classroom/tests">Tạo liên kết bài kiểm tra</LinkButton></div>
-      {activityTable(tests)}
-    </Panel>}
   </Page>
 }

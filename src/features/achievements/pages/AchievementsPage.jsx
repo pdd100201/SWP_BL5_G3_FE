@@ -15,7 +15,12 @@ export default function AchievementsPage() {
   const [claimConfirmed, setClaimConfirmed] = useState(false)
   async function claimQuest() {
     setClaiming(true); setClaimMessage('')
-    try { const session = await getAuthSession(); await accountRequest('/achievements/me/daily-quest/claim', session, 'POST'); setClaimConfirmed(true); setClaimMessage('') }
+    try {
+      const session = await getAuthSession()
+      await accountRequest('/achievements/me/daily-quest/claim', session, 'POST')
+      setClaimConfirmed(true); setClaimMessage('')
+      quest.retry(); summary.retry()
+    }
     catch (error) {
       const message = String(error?.message || '')
       setClaimMessage(message.toLowerCase().includes('data changed') || message.toLowerCase().includes('constraint') || message.toLowerCase().includes('already')

@@ -99,6 +99,7 @@ function TutorApplicationManagement({ area }) {
         <div><span>Tài khoản</span><strong>{selected.applicant}</strong></div>
         <div><span>Tên viết tắt</span><strong>{selected.initials || selected.displayName?.split(/\s+/).map(part => part[0]).join('').slice(0, 8).toUpperCase() || '—'}</strong></div>
         <div><span>Chứng chỉ</span><strong>{selected.credential || selected.subject || '—'}</strong></div>
+        <div><span>File chứng chỉ</span>{selected.hasCertificate ? <a href={`/api/v1/tutor-applications/management/${selected.id}/certificate`}>Tải file chứng chỉ</a> : <strong>Chưa đính kèm</strong>}</div>
         <div><span>Số điện thoại</span><strong>{selected.phone || 'Chưa cập nhật'}</strong></div>
         <div><span>Tên lớp</span><strong>{selected.lesson || selected.description || selected.subject || '—'}</strong></div>
         <div><span>Hình thức học</span><strong>{selected.format || 'Chưa cập nhật'}</strong></div>
@@ -120,7 +121,6 @@ function validateData(kind, data) {
   if (kind === 'pronunciation' && (!data.sounds?.length || data.sounds.some(sound => !sound.hangul?.trim()))) return 'Bài phát âm cần ít nhất một âm tiếng Hàn.'
   if (kind === 'pronunciation' && (!Number.isInteger(data.displayOrder) || data.displayOrder < 1 || data.displayOrder > 999)) return 'Vui lòng nhập số thứ tự chặng từ 1 đến 999.'
   if (kind === 'grammar' && data.examples.some(example => !example.korean.trim() || !example.translation.trim())) return 'Nhập tiếng Hàn và bản dịch cho mỗi ví dụ.'
-  if (kind === 'blog' && data.activity && (!data.activity.path.trim() || !data.activity.label.trim())) return 'Nhập đường dẫn và nhãn cho hoạt động liên quan.'
   return ''
 }
 
@@ -238,7 +238,7 @@ function CatalogContent({ kind, area }) {
     const data = kind === 'grammar' ? { hangul: editor.data.title ?? '', level: editor.data.level, category: editor.data.category ?? '', pattern: editor.data.pattern ?? '', explanation: editor.data.explanation ?? '', romanization: editor.data.romanization ?? '', audioUrl: editor.data.audioUrl ?? '', examples: editor.data.examples ?? [] }
       : kind === 'sounds' ? { hangul: editor.data.hangul ?? '', meaning: editor.data.meaning ?? '', group: editor.data.group ?? '', romanization: editor.data.romanization ?? '', audioUrl: editor.data.audioUrl ?? '', examples: editor.data.examples ?? [] }
       : kind === 'podcasts' ? { ...editor.data, publishedAt: editor.data.publishedAt ?? null, videoId: youtubeVideoId(editor.data.url) }
-      : kind === 'blog' ? { ...editor.data, publishedAt: editor.data.publishedAt ?? null } : readingData
+      : kind === 'blog' ? { title: editor.data.title, category: editor.data.category ?? '', preview: editor.data.preview ?? '', cover: editor.data.cover ?? [], coverImage: editor.data.coverImage ?? '', sections: editor.data.sections ?? [], activity: editor.data.activity ?? null, publishedAt: editor.data.publishedAt ?? null } : readingData
     perform(async () => { await changeItem(kind, id, editor.isNew ? 'create' : 'draft', editor.version, data); if (!active.current) return; setEditor(null); setConflict(false); setNotice(t('Đã lưu bản nháp. Bản công bố cũ được giữ nguyên.')); setReload(value => value + 1) })
   }
   function transition(record, action) {

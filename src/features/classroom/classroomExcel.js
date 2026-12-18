@@ -3,8 +3,8 @@ import * as XLSX from 'xlsx'
 export const classroomExcelColumns = ['Mã', 'Loại câu hỏi', 'Câu hỏi / nội dung nghe', 'Đáp án A', 'Đáp án B', 'Đáp án C', 'Đáp án D', 'Đáp án đúng', 'Giải thích']
 
 export function exportClassroomWorkbook(questions) {
-  const rows = questions.map(item => ({
-    'Mã': item.id ?? '', 'Loại câu hỏi': item.kind ?? 'meaning', 'Câu hỏi / nội dung nghe': item.prompt ?? '',
+  const rows = questions.map((item, index) => ({
+    'Mã': index + 1, 'Loại câu hỏi': item.kind ?? 'meaning', 'Câu hỏi / nội dung nghe': item.prompt ?? '',
     'Đáp án A': item.choices?.[0]?.text ?? '', 'Đáp án B': item.choices?.[1]?.text ?? '',
     'Đáp án C': item.choices?.[2]?.text ?? '', 'Đáp án D': item.choices?.[3]?.text ?? '',
     'Đáp án đúng': String(item.correct ?? 'a').toUpperCase(), 'Giải thích': item.explanation ?? '',

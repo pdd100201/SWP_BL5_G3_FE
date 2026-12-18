@@ -99,7 +99,7 @@ export default function AppRoutes() {
   const communityReviewRoute = path.match(/^\/(manage|admin)\/community-shadowing$/)
   const rewardManagementRoute = path.match(/^\/(manage|admin)\/rewards$/)
   const gameBoxManagementRoute = path.match(/^\/admin\/game-box(?:\/(word_match|hangul_block|audio_snap|sentence_domino))?$/)
-  const classroomManagementRoute = path.match(/^\/(manage|admin)\/classroom(?:\/(matches|tests))?$/)
+  const classroomManagementRoute = path.match(/^\/(manage|admin)\/classroom(?:\/(matches))?$/)
   const shadowingRoute = path.match(/^\/(learn\/shadowing|community-shadowing)(?:\/([\w-]+))?$/)
   const testRoute = path.match(/^\/learn\/topik\/set\/([\w-]+)$/)
   const catalog = demoEnabled ? demoCatalog : initialCatalog
@@ -180,7 +180,7 @@ export default function AppRoutes() {
         await api.signOut()
         window.location.hash = '/study'
       } : undefined}>
-      <ClassroomPage key={location} path={path} testId={query.get('test')} role={role} />
+      <ClassroomPage key={location} path={path} role={role} />
     </Shell>
   }
   if (path === '/login' || path === '/register') return <AuthPage key={path} register={path === '/register'}
@@ -240,7 +240,7 @@ export default function AppRoutes() {
     </Page> : <Status title="Không tìm thấy bộ đề" description="Chọn một bộ đề đang mở để tiếp tục." to={'/learn/topik' + (usePublishedPractice ? '?source=published' : '')} />
   }
   else if (path === '/grammar') screen = <GrammarPage key={usePublishedPractice} apiEnabled={usePublishedPractice} canSwitchSource={catalogApiEnabled} />
-  else if (path === '/library') screen = <LibraryPage apiEnabled={catalogApiEnabled} />
+  else if (path === '/library') screen = <LibraryPage apiEnabled />
   else if (path === '/podcasts') screen = <PodcastPage apiEnabled={catalogApiEnabled} />
   else if (path === '/books') screen = <BooksPage key={location} initialQuery={query.get('q') ?? ''} apiEnabled={catalogApiEnabled} />
   else if (path === '/tutors') screen = <TutorsPage apiEnabled={catalogApiEnabled} />
