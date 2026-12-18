@@ -172,7 +172,7 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
   }
 
   async function importRecognition(items) {
-    if (!editable || saving) return
+    if (!editable || saving) return false
     setSaving(true)
     let completed = 0
     let current = records
@@ -185,8 +185,11 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
         completed += 1
       }
       setNotice(`Đã nhập ${completed}/${items.length} câu hỏi từ Excel.`)
+      return true
     } catch (error) {
-      setNotice(error.status === 400 ? copy.common.rejected : 'Không thể nhập dữ liệu Excel.')
+      const message = error.message || (error.status === 400 ? copy.common.rejected : 'Không thể nhập dữ liệu Excel.')
+      setNotice(message)
+      return message
     } finally {
       setSaving(false)
     }

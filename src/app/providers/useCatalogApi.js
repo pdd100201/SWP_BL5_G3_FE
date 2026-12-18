@@ -22,7 +22,10 @@ export function useCatalogApi(enabled) {
     async function load() {
       // Establish the session cookie before starting the authenticated requests.
       const session = await getCatalogSession(signal)
-      const staffKinds = session.role === 'manager' ? session.managerModules : []
+      // Content-management API authorizes managers by role. Load all catalog
+      // snapshots so a missing grant list cannot leave a section without its
+      // revision required for mutations.
+      const staffKinds = session.role === 'manager' ? kinds : []
       const [published, staff] = await Promise.all([
         readKinds(kinds, kind => getPublishedCatalog(kind, signal)),
         readKinds(staffKinds, kind => getStaffCatalog(kind, signal)),
@@ -72,7 +75,9 @@ export function useCatalogApi(enabled) {
 
   async function mutate(kind, id, action, item, optimisticRecords) {
     const { session, staff } = data
-    const snapshot = await saveCatalogItem(session, kind, id, { version: (staffRef.current?.[kind] ?? staff[kind]).version, action, data: item })
+    const current = staffRef.current?.[kind] ?? staff[kind]
+    if (!current) throw new Error(`Chưa tải được phiên bản dữ liệu của mô-đun ${kind}. Hãy tải lại trang.`)
+    const snapshot = await saveCatalogItem(session, kind, id, { version: current.version, action, data: item })
     const visibleSnapshot = optimisticRecords && Array.isArray(optimisticRecords)
       ? { ...snapshot, records: optimisticRecords }
       : snapshot

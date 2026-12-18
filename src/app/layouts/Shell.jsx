@@ -78,7 +78,7 @@ export default function Shell({ path, role, setRole, apiEnabled, signOut, hangul
       ['/manage/catalog/shadowing', 'Video Shadowing', '▷'],
       ['/manage/catalog/topik', 'Bộ đề TOPIK', '▣'],
       ['/manage/content/pronunciation', 'Lộ trình phát âm', '♫'],
-      ['/manage/content/sounds', 'Bảng âm Hangul', '♪'],
+      ['/manage/content/sounds', 'Luyện phát âm', '♪'],
       ['/manage/content', 'Nội dung mở rộng', '▦'],
     ] }] : []),
     ...(role === 'admin' ? [{ title: 'TÀI NGUYÊN', items: [

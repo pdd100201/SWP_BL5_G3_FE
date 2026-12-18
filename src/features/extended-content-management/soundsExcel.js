@@ -2,21 +2,25 @@ import * as XLSX from 'xlsx'
 
 export const soundsExcelColumns = [
   { key: 'id', label: 'ID' },
-  { key: 'hangul', label: 'Hangul' },
-  { key: 'group', label: 'Nhóm âm' },
+  { key: 'hangul', label: 'Từ tiếng Hàn' },
+  { key: 'meaning', label: 'Nghĩa tiếng Việt' },
+  { key: 'group', label: 'Chủ đề từ vựng' },
   { key: 'romanization', label: 'Phiên âm' },
   { key: 'audioUrl', label: 'URL âm thanh' },
-  { key: 'guidance', label: 'Mô tả cách phát âm' },
+  { key: 'exampleKorean', label: 'Ví dụ tiếng Hàn' },
+  { key: 'exampleMeaning', label: 'Nghĩa ví dụ' },
   { key: 'status', label: 'Trạng thái' },
 ]
 
 const aliases = {
   id: ['id', 'mã hệ thống', 'mã âm'],
-  hangul: ['hangul', 'âm tiết', 'ký tự'],
-  group: ['group', 'nhóm âm', 'phân loại'],
+  hangul: ['hangul', 'từ tiếng hàn', 'âm tiết', 'ký tự'],
+  meaning: ['meaning', 'nghĩa tiếng việt', 'nghĩa'],
+  group: ['group', 'chủ đề từ vựng', 'chủ đề', 'nhóm âm', 'phân loại'],
   romanization: ['romanization', 'phiên âm'],
   audioUrl: ['audiourl', 'url âm thanh', 'liên kết âm thanh'],
-  guidance: ['guidance', 'mô tả cách phát âm', 'mô tả'],
+  exampleKorean: ['examplekorean', 'ví dụ tiếng hàn', 'ví dụ'],
+  exampleMeaning: ['examplemeaning', 'nghĩa ví dụ', 'bản dịch ví dụ'],
 }
 
 function text(value) { return String(value ?? '').trim() }
@@ -40,38 +44,41 @@ export function parseSoundsWorkbook(arrayBuffer, existingRecords = []) {
     if (!Object.values(row).some(value => text(value))) return
     const rowNumber = index + 2
     const id = readValue(row, aliases.id); const hangul = readValue(row, aliases.hangul)
-    const group = readValue(row, aliases.group); const romanization = readValue(row, aliases.romanization)
-    const audioUrl = readValue(row, aliases.audioUrl); const guidance = readValue(row, aliases.guidance)
+    const meaning = readValue(row, aliases.meaning); const group = readValue(row, aliases.group); const romanization = readValue(row, aliases.romanization)
+    const audioUrl = readValue(row, aliases.audioUrl); const exampleKorean = readValue(row, aliases.exampleKorean); const exampleMeaning = readValue(row, aliases.exampleMeaning)
     const rowErrors = []; const add = (column, message) => rowErrors.push({ row: rowNumber, column, message })
     if (!id || !/^[a-z0-9-]{1,80}$/.test(id)) add('ID', 'ID bắt buộc, chỉ dùng chữ thường, số và dấu gạch ngang, tối đa 80 ký tự.')
     if (!hangul || !/^[\p{Script=Hangul}]+$/u.test(hangul) || hangul.length > 500) add('Hangul', 'Hangul bắt buộc, chỉ dùng ký tự tiếng Hàn, tối đa 500 ký tự.')
-    if (!group || group.length > 80) add('Nhóm âm', 'Nhóm âm bắt buộc và tối đa 80 ký tự.')
+    if (!group || group.length > 80) add('Chủ đề từ vựng', 'Chủ đề bắt buộc và tối đa 80 ký tự.')
+    if (meaning.length > 20000) add('Nghĩa tiếng Việt', 'Nghĩa tối đa 20.000 ký tự.')
     if (romanization.length > 255) add('Phiên âm', 'Phiên âm tối đa 255 ký tự.')
     if (audioUrl && !/^https?:\/\/[^\s]+$/i.test(audioUrl)) add('URL âm thanh', 'URL âm thanh phải bắt đầu bằng http:// hoặc https://.')
-    if (guidance.length > 20000) add('Mô tả cách phát âm', 'Mô tả tối đa 20.000 ký tự.')
+    if (exampleKorean && !exampleMeaning) add('Nghĩa ví dụ', 'Nhập nghĩa cho ví dụ.')
+    if (!exampleKorean && exampleMeaning) add('Ví dụ tiếng Hàn', 'Nhập câu ví dụ tiếng Hàn.')
     if (seenIds.has(id)) add('ID', `ID ${id} bị lặp trong file.`)
     else if (existingIds.has(id)) add('ID', `ID ${id} đã tồn tại trong hệ thống.`)
     if (seenHangul.has(hangul)) add('Hangul', `Âm ${hangul} bị lặp trong file.`)
     else if (existingHangul.has(hangul)) add('Hangul', `Âm ${hangul} đã tồn tại trong Bảng âm.`)
     if (id) seenIds.add(id); if (hangul) seenHangul.add(hangul)
     errors.push(...rowErrors)
-    if (!rowErrors.length) items.push({ id, hangul, group, romanization, audioUrl, guidance })
+    if (!rowErrors.length) items.push({ id, hangul, meaning, group, romanization, audioUrl, examples: exampleKorean ? [{ korean: exampleKorean, translation: exampleMeaning }] : [] })
   })
   return { items, errors }
 }
 
 export function exportSoundsWorkbook(records) {
   const rows = records.map(record => { const data = dataOf(record); return {
-    ID: record.id ?? '', Hangul: data.hangul ?? '', 'Nhóm âm': data.group ?? '', 'Phiên âm': data.romanization ?? '',
-    'URL âm thanh': data.audioUrl ?? '', 'Mô tả cách phát âm': data.guidance ?? '',
+    ID: record.id ?? '', 'Từ tiếng Hàn': data.hangul ?? '', 'Nghĩa tiếng Việt': data.meaning ?? data.meaningVi ?? '', 'Chủ đề từ vựng': data.group ?? data.category ?? '', 'Phiên âm': data.romanization ?? '',
+    'URL âm thanh': data.audioUrl ?? '', 'Ví dụ tiếng Hàn': data.examples?.map(example => example.korean).join('\n') ?? '', 'Nghĩa ví dụ': data.examples?.map(example => example.translation).join('\n') ?? '',
     'Trạng thái': record.draft ? (record.published ? 'Có bản sửa nháp' : 'Bản nháp mới') : 'Đang công bố',
   } })
   const sheet = XLSX.utils.json_to_sheet(rows, { header: soundsExcelColumns.map(column => column.label) })
-  sheet['!cols'] = [{ wch: 30 }, { wch: 16 }, { wch: 22 }, { wch: 20 }, { wch: 42 }, { wch: 56 }, { wch: 20 }]
+  sheet['!cols'] = [{ wch: 30 }, { wch: 20 }, { wch: 28 }, { wch: 24 }, { wch: 20 }, { wch: 42 }, { wch: 36 }, { wch: 36 }, { wch: 20 }]
   const readme = XLSX.utils.aoa_to_sheet([
-    ['Hướng dẫn nhập Bảng âm'],
-    ['Mỗi dòng là một âm trong Bảng âm. ID phải duy nhất và dùng chữ thường, số, dấu gạch ngang.'],
-    ['Hangul phải là ký tự tiếng Hàn. Không nhập trùng Hangul trong file hoặc với dữ liệu hiện có.'],
+    ['Hướng dẫn nhập Luyện phát âm'],
+    ['Mỗi dòng là một từ vựng. ID phải duy nhất và dùng chữ thường, số, dấu gạch ngang.'],
+    ['Chủ đề lấy từ dữ liệu hiện có; chủ đề mới có thể nhập trực tiếp.'],
+    ['Ví dụ và nghĩa ví dụ phải đi cùng nhau. Dữ liệu nhập mới luôn tạo bản nháp.'],
     ['URL âm thanh nếu có phải bắt đầu bằng http:// hoặc https://. Dữ liệu nhập mới luôn tạo bản nháp.'],
   ])
   readme['!cols'] = [{ wch: 110 }]

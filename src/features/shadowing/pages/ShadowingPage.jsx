@@ -36,6 +36,8 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
   const [showSubmit, setShowSubmit] = useState(false)
   const [form, setForm] = useState({ title: '', videoUrl: '', koreanSubtitles: '', vietnameseSubtitles: '' })
   const [message, setMessage] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   useEffect(() => {
     if (!community) return
@@ -68,6 +70,9 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
   }
 
   const list = community ? communityVideos : videos
+  const pageCount = Math.max(1, Math.ceil(list.length / pageSize))
+  const pagedList = list.slice((page - 1) * pageSize, page * pageSize)
+  const changePageSize = value => { setPageSize(Number(value)); setPage(1) }
   const activeLesson = community ? communityVideos.find(item => String(item.id) === path.split('/').pop()) : lesson
 
   return <Page title={community ? 'Shadowing cộng đồng' : 'Shadowing video'}
@@ -98,13 +103,13 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
           <div className="shadowing-community-card-body"><h3>{video.title}</h3><p><span className={'shadowing-community-status status-' + video.status.toLowerCase()}>{({ PENDING_REVIEW: 'Chờ duyệt', PUBLISHED: 'Đã duyệt', HIDDEN: 'Đã ngừng công bố', REJECTED: 'Đã từ chối' }[video.status] ?? video.status)}</span> <span>· {video.cues.length} câu luyện</span></p>{video.reviewNote && <small>{video.reviewNote}</small>}</div>
         </Panel>)}</div>}
       </section>}
-      {(!community || communityTab === 'community') && <div className={'module-grid ' + (community ? 'shadowing-community-list' : '')}>{list.map(video => community ? <Panel key={video.id} className="shadowing-lesson shadowing-community-card">
+      {(!community || communityTab === 'community') && <><div className={'module-grid ' + (community ? 'shadowing-community-list' : 'shadowing-lesson-list')}>{pagedList.map(video => community ? <Panel key={video.id} className="shadowing-lesson shadowing-community-card">
       <div className="shadowing-community-thumb">{video.videoId ? <img src={'https://img.youtube.com/vi/' + video.videoId + '/hqdefault.jpg'} alt="" loading="lazy" /> : <><span aria-hidden="true">▷</span><i aria-hidden="true">▥</i></>}</div>
       <div className="shadowing-community-card-body"><h2>{video.title}</h2><p><span className="shadowing-community-author">◉</span> {video.author} <span aria-hidden="true">·</span> <span className="shadowing-community-cue-count">♧ {video.cues.length} câu luyện</span></p></div>
       <LinkButton to={listPath + '/' + video.id}>Học</LinkButton>
     </Panel> : <Panel key={video.id} className="shadowing-lesson"><h2>{video.title}</h2><p>{video.author} · {video.cues.length} câu luyện</p><LinkButton to={listPath + '/' + video.id}>Học</LinkButton></Panel>)}
       {!list.length && <p>{community ? 'Chưa có video cộng đồng được quản lý duyệt.' : 'Chưa có video Shadowing nào.'}</p>}
-    </div>}
+    </div><div className="shadowing-pagination"><span>Hiển thị {pagedList.length} trên {list.length} video · Trang {page} / {pageCount}</span><div className="shadowing-pagination-controls"><button type="button" disabled={page === 1} onClick={() => setPage(value => value - 1)} aria-label="Trang trước">‹</button><button type="button" className="selected" aria-current="page">{page}</button><button type="button" disabled={page === pageCount} onClick={() => setPage(value => value + 1)} aria-label="Trang sau">›</button><select value={pageSize} onChange={event => changePageSize(event.target.value)} aria-label="Số video mỗi trang"><option value="5">5 / trang</option><option value="10">10 / trang</option><option value="20">20 / trang</option></select></div></div></>}
     </> : <>
       <div className="shadowing-lesson-heading">
         <LinkButton to={listPath} secondary>← Quay lại danh sách</LinkButton>

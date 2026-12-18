@@ -10,7 +10,7 @@ function statusOf(record) {
   return record.draft ? (record.published ? 'revision' : 'draft') : 'published'
 }
 
-function RecognitionImportDialog({ preview, saving, onCancel, onConfirm }) {
+function RecognitionImportDialog({ preview, saving, error, onCancel, onConfirm }) {
   const dialog = useRef(null)
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal()
@@ -20,6 +20,7 @@ function RecognitionImportDialog({ preview, saving, onCancel, onConfirm }) {
       <header className="recognition-import-header"><div><span>NHẬP DỮ LIỆU</span><h2>Xem trước nhập Excel</h2><p>Kiểm tra câu hỏi trước khi tạo bản nháp.</p></div><button type="button" className="recognition-import-close" onClick={onCancel} disabled={saving} aria-label="Đóng">×</button></header>
       <div className="recognition-import-stats" aria-live="polite"><div className="is-valid"><strong>{preview.items.length}</strong><span>Câu hợp lệ</span></div><div className={preview.errors.length ? 'is-error' : 'is-neutral'}><strong>{preview.errors.length}</strong><span>Lỗi cần sửa</span></div></div>
       {!!preview.errors.length && <div className="recognition-import-errors" role="alert"><strong>Cần sửa trước khi nhập</strong><ul>{preview.errors.slice(0, 8).map(error => <li key={`${error.row}-${error.message}`}>Dòng {error.row}: {error.message}</li>)}</ul>{preview.errors.length > 8 && <p>… và {preview.errors.length - 8} lỗi khác.</p>}</div>}
+      {error && <div className="recognition-import-errors" role="alert"><strong>Nhập dữ liệu thất bại</strong><p>{error}</p></div>}
       {!!preview.items.length && <div className="recognition-import-preview"><div><strong>Dữ liệu sẽ được nhập</strong><span>Hiển thị tối đa 10 câu đầu tiên</span></div><div className="recognition-import-table-scroll"><table><thead><tr><th>Bản ghi</th><th>Tiêu đề</th><th>Kiểu</th><th>Nội dung</th><th>Số đáp án</th><th>Đáp án đúng</th></tr></thead><tbody>{preview.items.slice(0, 10).map((item, index) => <tr key={`${item.prompt}-${item.title}`}><td>{index + 1}</td><td>{item.title}</td><td>{item.mode === 'LISTENING' ? 'Nghe âm' : 'Nhìn chữ'}</td><td className="recognition-import-prompt" lang="ko">{item.prompt}</td><td>{item.options.length}</td><td>{item.correct + 1}</td></tr>)}</tbody></table></div></div>}
       <footer className="recognition-import-actions"><span>{preview.errors.length ? 'Sửa file Excel rồi nhập lại.' : 'Dữ liệu hợp lệ và sẵn sàng nhập.'}</span><div><button type="button" className="secondary" onClick={onCancel} disabled={saving}>Hủy</button><button type="button" onClick={onConfirm} disabled={saving || !preview.items.length || preview.errors.length}>Nhập dữ liệu</button></div></footer>
     </div>
@@ -31,6 +32,7 @@ export default function RecognitionBank({ records, sourceToggle, sample, editabl
   const [page, setPage] = useState(0)
   const [pendingDelete, setPendingDelete] = useState(null)
   const [importPreview, setImportPreview] = useState(null)
+  const [importError, setImportError] = useState('')
   const visible = records.filter(record => {
     const item = record.draft ?? record.published
     const haystack = [item.title, item.prompt, item.explanation, ...(item.options ?? [])].filter(Boolean).join(' ').toLocaleLowerCase('vi')
@@ -44,7 +46,7 @@ export default function RecognitionBank({ records, sourceToggle, sample, editabl
   function exportExcel() {
     const rows = records.map(record => {
       const item = record.draft ?? record.published ?? {}
-      return { id: record.id, title: item.title ?? '', mode: item.mode ?? 'MEANING', prompt: item.prompt ?? '', explanation: item.explanation ?? '', option1: item.options?.[0] ?? '', option2: item.options?.[1] ?? '', option3: item.options?.[2] ?? '', option4: item.options?.[3] ?? '', correct: Number(item.correct ?? 0) + 1 }
+      return { id: record.id, title: item.title ?? '', mode: item.mode ?? 'MEANING', prompt: item.prompt ?? '', explanation: item.explanation ?? '', option1: item.options?.[0] ?? '', option2: item.options?.[1] ?? '', option3: item.options?.[2] ?? '', option4: item.options?.[3] ?? '', option5: item.options?.[4] ?? '', option6: item.options?.[5] ?? '', correct: Number(item.correct ?? 0) + 1 }
     })
     const sheet = XLSX.utils.json_to_sheet(rows)
     const workbook = XLSX.utils.book_new()
@@ -68,7 +70,12 @@ export default function RecognitionBank({ records, sourceToggle, sample, editabl
       {editable && !editing && <button type="button" onClick={onAdd}>+ {copy.recognition.add}</button>}
     </div>
     {notice && <p role="status">{notice}</p>}
-    {importPreview && <RecognitionImportDialog preview={importPreview} saving={saving} onCancel={() => setImportPreview(null)} onConfirm={async () => { await onImport(importPreview.items); setImportPreview(null) }} />}
+    {importPreview && <RecognitionImportDialog preview={importPreview} saving={saving} error={importError} onCancel={() => { if (!saving) { setImportError(''); setImportPreview(null) } }} onConfirm={async () => {
+      setImportError('')
+      const imported = await onImport(importPreview.items)
+      if (imported !== true) setImportError(typeof imported === 'string' ? imported : 'Không thể nhập dữ liệu Excel.')
+      else setImportPreview(null)
+    }} />}
     <Panel className="recognition-toolbar">
       <label className="catalog-search">⌕ {copy.recognition.search}
         <input type="search" placeholder={copy.recognition.placeholder} value={search} onChange={event => changeSearch(event.target.value)} />

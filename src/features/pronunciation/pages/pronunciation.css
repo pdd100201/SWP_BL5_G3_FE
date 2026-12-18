@@ -37,9 +37,30 @@
 .pronunciation-stage small { display: inline-block; margin-top: 8px; color: var(--muted); }
 .pronunciation-stage button { float: right; min-height: 38px; padding: 7px 14px; margin-top: -6px; font-size: .8rem; }
 .pronunciation-notice { position: fixed; right: 24px; bottom: 24px; max-width: 320px; padding: 14px 16px; color: var(--accent); background: #e4eee4; border: 1px solid #b9d0bd; border-radius: 12px; box-shadow: 0 8px 20px #0001; }
-.pronunciation-chart { display: grid; gap: 14px; }
+.pronunciation-chart { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 .pronunciation-chart h2 { margin-bottom: 14px; }
 .pronunciation-chart > .panel > div { display: flex; flex-wrap: wrap; gap: 10px; }
 .pronunciation-chart span { display: grid; place-items: center; width: 58px; height: 58px; color: var(--accent); background: #f3efe5; border: 1px solid var(--line); border-radius: 12px; font: 1.7rem system-ui, sans-serif; }
 @media (max-width: 700px) { .pronunciation-stage-summary { align-items: start; flex-direction: column; } .pronunciation-lesson-grid { grid-template-columns: repeat(4, 1fr); } .pronunciation-sound-row { grid-template-columns: 1fr; gap: 8px; padding-inline: 0; } .pronunciation-sound-row button { margin-left: 0; justify-self: start; } }
 @media (max-width: 520px) { .pronunciation-heading { align-items: start; } .pronunciation-mark { display: none; } .pronunciation-tabs { display: flex; flex-direction: column; width: 100%; border-radius: 12px; } .pronunciation-stage-top h2 { display: block; margin: 4px 0 0; } }
+.pronunciation-topic-card { display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; width: 100%; min-height: 110px; box-sizing: border-box; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); color: var(--ink); cursor: pointer; text-align: left; }
+.pronunciation-topic-card strong { font-size: 1.1rem; }
+.pronunciation-topic-card span { display: block; width: auto; height: auto; color: var(--muted); background: transparent; border: 0; border-radius: 0; font: inherit; white-space: nowrap; }
+.pronunciation-vocab-list { display: grid; gap: 16px; margin-top: 12px; }
+.pronunciation-vocab-list .panel { display: grid; gap: 8px; margin: 0; padding: 20px 24px; }
+.pronunciation-vocab-list .panel p { margin: 0; }
+.pronunciation-example { display: grid; gap: 2px; margin-top: 6px; padding: 10px 12px; background: #f5f7f1; border-left: 3px solid var(--accent); border-radius: 8px; }
+.pronunciation-vocab-list .pronunciation-example strong, .pronunciation-vocab-list .pronunciation-example span { display: block; width: auto; height: auto; color: inherit; background: transparent; border: 0; border-radius: 0; font: inherit; white-space: normal; }
+.pronunciation-vocab-list .pronunciation-example span { color: var(--muted); }
+.pronunciation-chart > section { grid-column: 1 / -1; }
+.pronunciation-topic-filters { display: flex; gap: 10px; margin-bottom: 16px; }
+.pronunciation-topic-filters input, .pronunciation-topic-filters select { min-height: 42px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.pronunciation-topic-filters input { flex: 1 1 0; min-width: 0; width: auto; }
+.pronunciation-topic-filters select { flex: 0 0 240px; width: 240px; }
+.pronunciation-pagination { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); }
+.pronunciation-pagination-controls { display: flex; align-items: center; gap: 6px; }
+.pronunciation-pagination button { min-width: 36px; min-height: 36px; padding: 6px 10px; }
+.pronunciation-pagination button.selected { color: #fff; background: var(--accent); border-color: var(--accent); }
+.pronunciation-pagination select { min-height: 36px; margin-left: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.pronunciation-pagination button:disabled { cursor: not-allowed; opacity: .45; }
+@media (max-width: 520px) { .pronunciation-topic-filters { flex-direction: column; } .pronunciation-pagination { align-items: stretch; flex-direction: column; } .pronunciation-pagination-controls { justify-content: flex-end; } }

@@ -36,6 +36,7 @@ export function parseRecognitionWorkbook(arrayBuffer, existingRecords = []) {
     const explanation = readValue(row, aliases.explanation)
     const options = [1, 2, 3, 4, 5, 6].map(option => readValue(row, [`option${option}`, `đáp án ${option}`, `đáp án${option}`, `answer${option}`])).filter(Boolean)
     const correctValue = readValue(row, aliases.correct)
+    if (!title && !prompt && !explanation && !options.length && !correctValue) return
     const correctNumber = Number(correctValue)
     const rowErrors = []
     const add = message => rowErrors.push({ row: rowNumber, message })

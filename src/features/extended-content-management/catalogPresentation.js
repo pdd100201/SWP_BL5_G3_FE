@@ -1,9 +1,15 @@
 const presentations = {
+  grammar: {
+    title: 'Ngữ pháp tiếng Hàn', noun: 'chủ điểm', action: 'chủ điểm ngữ pháp',
+    description: 'Quản lý các mẫu câu, cách dùng và ví dụ ngữ pháp tiếng Hàn.',
+    search: 'Tìm theo mẫu câu, giải thích, mã...', filter: 'Phân loại', filterKey: 'category',
+    columns: [['title', 'Tiêu đề'], ['category', 'Phân loại'], ['pattern', 'Mẫu câu'], ['level', 'Cấp độ'], ['id', 'Mã hệ thống']],
+  },
   sounds: {
-    title: 'Bảng âm', noun: 'âm tiết', action: 'âm tiết',
-    description: 'Quản lý hệ thống nguyên âm, phụ âm tiếng Hàn, file âm thanh chuẩn và phiên âm.',
-    search: 'Tìm theo ký tự Hangul, phiên âm, mã...', filter: 'Nhóm âm', filterKey: 'group',
-    columns: [['sound', 'Âm tiết'], ['pronunciation', 'Phiên âm & âm thanh'], ['group', 'Nhóm âm'], ['guidance', 'Mô tả cách phát âm']],
+    title: 'Luyện phát âm', noun: 'từ vựng', action: 'từ vựng',
+    description: 'Quản lý từ vựng theo chủ đề để người học luyện phát âm.',
+    search: 'Tìm theo từ tiếng Hàn, phiên âm, mã...', filter: 'Chủ đề từ vựng', filterKey: 'group',
+    columns: [['sound', 'Từ tiếng Hàn'], ['meaning', 'Nghĩa tiếng Việt'], ['pronunciation', 'Phiên âm & âm thanh'], ['group', 'Chủ đề từ vựng']],
   },
   pronunciation: {
     title: 'Lộ trình phát âm', noun: 'chặng', action: 'lộ trình phát âm',

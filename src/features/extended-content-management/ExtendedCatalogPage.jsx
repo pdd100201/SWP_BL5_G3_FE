@@ -9,6 +9,7 @@ import { downloadPronunciationExport, parsePronunciationWorkbook } from './pronu
 import { downloadSoundsExport, parseSoundsWorkbook } from './soundsExcel.js'
 import { downloadLibraryExport, parseLibraryWorkbook } from './libraryExcel.js'
 import { downloadReadingExport, parseReadingWorkbook } from './readingExcel.js'
+import { downloadGrammarExport, parseGrammarWorkbook } from './grammarExcel.js'
 import { accountRequest } from '../../shared/api/accountRequest.js'
 import { getAuthSession } from '../authentication/index.js'
 import './extended-content-management.css'
@@ -107,7 +108,7 @@ function validateData(kind, data) {
   }
   if (kind === 'reading' && (!data.questions.length || data.questions.some(question => !question.prompt.trim() || question.options.length < 2 || question.options.some(option => !option.trim()) || !Number.isInteger(question.correct) || question.correct < 0 || question.correct >= question.options.length))) return 'Bài đọc cần ít nhất một câu hỏi; mỗi câu cần hai lựa chọn trở lên và một đáp án đúng.'
   if (kind === 'reading' && (!Number.isInteger(data.level) || data.level < 1 || data.level > 6)) return 'Vui lòng chọn cấp độ TOPIK từ 1 đến 6.'
-  if (kind === 'pronunciation' && (!data.soundCodes.length || data.soundCodes.some(code => !code.trim()))) return 'Bài phát âm cần ít nhất một mã âm hợp lệ.'
+  if (kind === 'pronunciation' && (!data.sounds?.length || data.sounds.some(sound => !sound.hangul?.trim()))) return 'Bài phát âm cần ít nhất một âm tiếng Hàn.'
   if (kind === 'pronunciation' && (!Number.isInteger(data.displayOrder) || data.displayOrder < 1 || data.displayOrder > 999)) return 'Vui lòng nhập số thứ tự chặng từ 1 đến 999.'
   if (kind === 'grammar' && data.examples.some(example => !example.korean.trim() || !example.translation.trim())) return 'Nhập tiếng Hàn và bản dịch cho mỗi ví dụ.'
   if (kind === 'blog' && data.activity && (!data.activity.path.trim() || !data.activity.label.trim())) return 'Nhập đường dẫn và nhãn cho hoạt động liên quan.'
@@ -186,7 +187,15 @@ function CatalogContent({ kind, area }) {
     } finally { inFlight.current = false; if (active.current) setBusy(false) }
   }
   function createDraft() { setError(''); setNotice(''); setConflict(false); setEditor({ id: '', isNew: true, version: catalog.version, data: initialData(kind), dirty: false }) }
-  function edit(record) { perform(async () => { const detail = await readItem(kind, record.id); if (!active.current) return; setConflict(false); setEditor({ id: record.id, isNew: false, version: detail.version, data: initialData(kind, detail.item.draft ?? detail.item.published), dirty: false }) }) }
+  function edit(record) {
+    setError(''); setConflict(false)
+    setEditor({ id: record.id, isNew: false, version: record.version ?? catalog?.version, data: initialData(kind, record.draft ?? record.published), dirty: false })
+    perform(async () => {
+      const detail = await readItem(kind, record.id)
+      if (!active.current) return
+      setEditor(current => current?.dirty ? current : { id: record.id, isNew: false, version: detail.version, data: initialData(kind, detail.item.draft ?? detail.item.published), dirty: false })
+    })
+  }
   function saveDraft() {
     const id = editor.isNew && (kind === 'reading' || kind === 'pronunciation' || kind === 'sounds') ? generatedCode(kind, editor.data.title || editor.data.hangul)
       : editor.isNew && kind === 'podcasts' ? podcastId(editor.data.title)
@@ -195,7 +204,8 @@ function CatalogContent({ kind, area }) {
     const readingData = kind === 'reading' ? { ...editor.data, collectionCode: `reading-topik-${editor.data.level}`, collectionTitle: `Đọc hiểu TOPIK ${editor.data.level}` } : kind === 'pronunciation' ? { ...editor.data, collectionCode: editor.data.collectionCode || generatedCode('pronunciation-set', editor.data.title), collectionTitle: editor.data.title } : editor.data
     const validation = validateData(kind, readingData)
     if (validation) { setError(validation); return }
-    const data = kind === 'sounds' ? { hangul: editor.data.hangul ?? '', group: editor.data.group ?? '', romanization: editor.data.romanization ?? '', guidance: editor.data.guidance ?? '', audioUrl: editor.data.audioUrl ?? '' }
+    const data = kind === 'grammar' ? { hangul: editor.data.title ?? '', level: editor.data.level, category: editor.data.category ?? '', pattern: editor.data.pattern ?? '', explanation: editor.data.explanation ?? '', romanization: editor.data.romanization ?? '', audioUrl: editor.data.audioUrl ?? '', examples: editor.data.examples ?? [] }
+      : kind === 'sounds' ? { hangul: editor.data.hangul ?? '', meaning: editor.data.meaning ?? '', group: editor.data.group ?? '', romanization: editor.data.romanization ?? '', audioUrl: editor.data.audioUrl ?? '', examples: editor.data.examples ?? [] }
       : kind === 'podcasts' ? { ...editor.data, publishedAt: editor.data.publishedAt ?? null, videoId: youtubeVideoId(editor.data.url) }
       : kind === 'blog' ? { ...editor.data, publishedAt: editor.data.publishedAt ?? null } : readingData
     perform(async () => { await changeItem(kind, id, editor.isNew ? 'create' : 'draft', editor.version, data); if (!active.current) return; setEditor(null); setConflict(false); setNotice(t('Đã lưu bản nháp. Bản công bố cũ được giữ nguyên.')); setReload(value => value + 1) })
@@ -236,10 +246,13 @@ function CatalogContent({ kind, area }) {
     event.target.value = ''
     if (!file) return
     try {
-      const requests = [readCatalog(importKind, { status: 'ALL', page: 0, size: 1000 })]
-      if (importKind === 'pronunciation') requests.push(readCatalog('sounds', { status: 'PUBLISHED', page: 0, size: 1000 }))
+      // Backend giới hạn size tối đa là 100. File nhập chỉ cần snapshot để kiểm tra version và mã trùng.
+      const requests = [readCatalog(importKind, { status: 'ALL', page: 0, size: 100 })]
+      if (importKind === 'pronunciation') requests.push(readCatalog('sounds', { status: 'PUBLISHED', page: 0, size: 100 }))
       const [allRecords, sounds] = await Promise.all(requests)
-      const parsed = importKind === 'pronunciation'
+      const parsed = importKind === 'grammar'
+        ? parseGrammarWorkbook(await file.arrayBuffer(), allRecords.items ?? [])
+        : importKind === 'pronunciation'
         ? parsePronunciationWorkbook(await file.arrayBuffer(), allRecords.items ?? [], sounds?.items ?? [])
         : importKind === 'sounds'
           ? parseSoundsWorkbook(await file.arrayBuffer(), allRecords.items ?? [])
@@ -260,7 +273,11 @@ function CatalogContent({ kind, area }) {
     try {
       let version = catalog.version
       for (const item of excelPreview.items) {
-        const result = await changeItem(excelKind, item.id, 'create', version, item)
+        // `id` belongs to the request envelope. The extended-content validator
+        // rejects it when it is duplicated inside `data`.
+        const { id, title, ...rest } = item
+        const data = excelKind === 'grammar' ? rest : { title, ...rest }
+        const result = await changeItem(excelKind, id, 'create', version, data)
         version = result.version
       }
       setExcelPreview(null); setExcelKind(null)
@@ -283,20 +300,20 @@ function CatalogContent({ kind, area }) {
 
   return <section className="extended-management extended-catalog-page" aria-busy={busy || loading}>
     <nav className="extended-breadcrumb" aria-label={t('Đường dẫn')}><a href={'#' + base + '/content'}>← {t('Nội dung mở rộng')}</a><span aria-hidden="true">/</span><strong>{t(presentation.title)}</strong></nav>
-    <div className="extended-heading"><div><h1>{t(presentation.title)} <span className="extended-count">{catalog?.total ?? '—'} {t(presentation.noun)}</span></h1><p>{t(presentation.description)}</p></div><div className="extended-heading-actions">{(kind === 'pronunciation' || kind === 'sounds' || kind === 'library' || kind === 'reading') && <><button type="button" className="secondary" disabled={!catalog || loading} onClick={() => kind === 'pronunciation' ? downloadPronunciationExport(filteredItems) : kind === 'sounds' ? downloadSoundsExport(filteredItems) : kind === 'library' ? downloadLibraryExport(filteredItems) : downloadReadingExport(filteredItems)}>⇩ Tải Excel</button><label className="secondary extended-file-button">⇧ Nhập Excel<input type="file" accept=".xlsx,.xls" hidden disabled={busy} onChange={event => handleExcelImport(event, kind)} /></label></>}{kind !== 'pronunciation' && kind !== 'sounds' && kind !== 'library' && kind !== 'reading' && kind !== 'tutors' && <button type="button" className="secondary" disabled={!catalog || loading} onClick={() => exportCatalog(kind, filteredItems)}>⇩ {t('Xuất dữ liệu')}</button>}{kind !== 'tutors' && <button type="button" disabled={disabled} onClick={createDraft}>＋ {t('Thêm ' + presentation.action)}</button>}</div></div>
+    <div className="extended-heading"><div><h1>{t(presentation.title)} <span className="extended-count">{catalog?.total ?? '—'} {t(presentation.noun)}</span></h1><p>{t(presentation.description)}</p></div><div className="extended-heading-actions">{(kind === 'grammar' || kind === 'pronunciation' || kind === 'sounds' || kind === 'library' || kind === 'reading') && <>{kind !== 'grammar' && <button type="button" className="secondary" disabled={!catalog || loading} onClick={() => kind === 'pronunciation' ? downloadPronunciationExport(filteredItems) : kind === 'sounds' ? downloadSoundsExport(filteredItems) : kind === 'library' ? downloadLibraryExport(filteredItems) : downloadReadingExport(filteredItems)}>⇩ Tải Excel</button>}<label className="secondary extended-file-button">⇧ Nhập Excel<input type="file" accept=".xlsx,.xls" hidden disabled={busy} onChange={event => handleExcelImport(event, kind)} /></label></>}{kind !== 'pronunciation' && kind !== 'sounds' && kind !== 'library' && kind !== 'reading' && kind !== 'tutors' && <button type="button" className="secondary" disabled={!catalog || loading} onClick={() => exportCatalog(kind, filteredItems)}>⇩ {t('Xuất dữ liệu')}</button>}{kind !== 'tutors' && <button type="button" disabled={disabled} onClick={createDraft}>＋ {t('Thêm ' + presentation.action)}</button>}</div></div>
     {notice && <p className="extended-notice" role="status">{notice}</p>}{error && <p className="extended-error" role="alert">{error}</p>}{conflict && <button type="button" className="secondary" disabled={busy} onClick={refreshVersion}>Tải phiên bản mới, giữ nội dung đang sửa</button>}
     {editor && <EditorModal busy={busy} onCancel={() => { if (editor.dirty) setCloseRequested(true); else { setEditor(null); setError(''); setConflict(false) } }}>
       {() => <ExtendedCatalogEditor kind={kind} editor={editor} onChange={value => { setEditor(value); setError('') }} busy={busy} error={error} onSave={saveDraft} />}
     </EditorModal>}
     <ConfirmModal open={closeRequested} title={t('Có thay đổi chưa lưu')} message={t('Đóng biểu mẫu và bỏ các thay đổi chưa lưu?')} confirmLabel={t('Bỏ thay đổi')} cancelLabel={t('Tiếp tục chỉnh sửa')} onCancel={() => setCloseRequested(false)} onConfirm={() => { setCloseRequested(false); setEditor(null); setError(''); setConflict(false) }} />
     <ConfirmModal open={Boolean(transitionRequest)} title={t(transitionRequest?.action === 'publication' ? 'Công bố bản nháp này?' : 'Ngừng công bố học liệu này?')} message={t(transitionRequest?.action === 'publication' ? 'Học viên sẽ thấy nội dung sau khi công bố.' : 'Nội dung sẽ rời danh mục công khai; bản nháp được giữ lại.')} confirmLabel={t(transitionRequest?.action === 'publication' ? 'Công bố' : 'Ngừng công bố')} cancelLabel={t('Hủy')} onCancel={() => setTransitionRequest(null)} onConfirm={confirmTransition} />
-    <ConfirmModal open={Boolean(deleteRequest)} title={t(kind === 'pronunciation' ? 'Xóa chặng này?' : 'Xóa âm này?')} message={t(kind === 'pronunciation' ? 'Chặng sẽ bị gỡ khỏi lộ trình và danh sách quản lý. Các âm trong Bảng âm vẫn được giữ.' : 'Dữ liệu đã xóa không thể khôi phục. Các liên kết đến âm này trong bài phát âm cũng sẽ bị xóa.')} confirmLabel={t('Xóa')} cancelLabel={t('Hủy')} onCancel={() => setDeleteRequest(null)} onConfirm={confirmDelete} />
+    <ConfirmModal open={Boolean(deleteRequest)} title={t(kind === 'pronunciation' ? 'Xóa chặng này?' : kind === 'grammar' ? 'Xóa chủ điểm ngữ pháp này?' : 'Xóa âm này?')} message={t(kind === 'pronunciation' ? 'Chặng sẽ bị gỡ khỏi lộ trình và danh sách quản lý. Các âm trong Bảng âm vẫn được giữ.' : kind === 'grammar' ? 'Chủ điểm ngữ pháp và bản nháp liên quan sẽ bị xóa khỏi danh sách quản lý.' : 'Dữ liệu đã xóa không thể khôi phục. Các liên kết đến âm này trong bài phát âm cũng sẽ bị xóa.')} confirmLabel={t('Xóa')} cancelLabel={t('Hủy')} onCancel={() => setDeleteRequest(null)} onConfirm={confirmDelete} />
     <div className="extended-toolbar"><label className="extended-search"><span className="sr-only">{t('Tìm')} {t(presentation.title)}</span><span aria-hidden="true">⌕</span><input ref={searchInput} type="search" maxLength={200} value={search} disabled={busy || !!editor} placeholder={t(presentation.search)} aria-keyshortcuts="/ Control+K" onChange={event => setSearch(event.target.value)} /></label><label className="sr-only" htmlFor="extended-status">{t('Trạng thái')}</label><select id="extended-status" value={query.status} disabled={busy || !!editor} onChange={event => setQuery(value => ({ ...value, status: event.target.value, page: 0 }))}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{t('Trạng thái') + ': ' + t(label)}</option>)}</select>{filterOptions.length > 0 && <><label className="sr-only" htmlFor="extended-filter">{t(presentation.filter)}</label><select id="extended-filter" value={filter} disabled={busy || !!editor} onChange={event => { setFilter(event.target.value); setQuery(value => ({ ...value, page: 0 })) }}><option value="">{t(presentation.filter)}: {t('Tất cả')}</option>{filterOptions.map(option => <option key={option}>{option}</option>)}</select></>}<div className="extended-view-toggle" role="group" aria-label={t('Kiểu hiển thị')}><button type="button" className={view === 'table' ? 'selected' : 'secondary'} aria-pressed={view === 'table'} onClick={() => setView('table')}>▤ {t('Dạng bảng')}</button><button type="button" className={view === 'grid' ? 'selected' : 'secondary'} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>▦ {t('Lưới gọn 3 cột')}</button></div></div>
     {!!activeFilters.length && <div className="extended-filter-chips" aria-label="Bộ lọc đang áp dụng">{activeFilters.map(([label, value, clear]) => <button type="button" key={label} onClick={clear}>{label}: <strong>{value}</strong> ×</button>)}</div>}
     {loading && <p role="status">Đang tải danh mục…</p>}{listError && <div className="extended-error" role="alert"><p>{listError}</p><button className="secondary" type="button" disabled={busy} onClick={() => setReload(value => value + 1)}>Thử tải lại</button></div>}
-    {!loading && !listError && catalog && <>{view === 'table' ? <CatalogTable kind={kind} items={filteredItems} columns={presentation.columns} sort={sort} onSort={updateSort} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} onDelete={kind === 'sounds' || kind === 'pronunciation' ? remove : undefined} /> : <CatalogGrid kind={kind} items={filteredItems} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} onDelete={kind === 'sounds' || kind === 'pronunciation' ? remove : undefined} />}{!filteredItems.length && <p className="extended-empty" role="status">Không có {presentation.noun} phù hợp. Thử đổi từ khóa hoặc bộ lọc.</p>}<footer className="extended-footer"><span>Hiển thị {filteredItems.length} trên {catalog.total} {presentation.noun} · Trang {query.page + 1} / {pages}</span><div><button className="secondary" type="button" disabled={disabled || query.page === 0} onClick={() => setQuery(value => ({ ...value, page: value.page - 1 }))}>‹</button>{Array.from({ length: Math.min(pages, 5) }, (_, index) => <button className={index === query.page ? '' : 'secondary'} type="button" key={index} aria-current={index === query.page ? 'page' : undefined} disabled={disabled} onClick={() => setQuery(value => ({ ...value, page: index }))}>{index + 1}</button>)}<button className="secondary" type="button" disabled={disabled || query.page + 1 >= pages} onClick={() => setQuery(value => ({ ...value, page: query.page + 1 }))}>›</button><select aria-label="Số mục mỗi trang" value={query.size} disabled={disabled} onChange={event => setQuery(value => ({ ...value, size: Number(event.target.value), page: 0 }))}>{[10, 20, 50].map(size => <option key={size} value={size}>{size} / trang</option>)}</select></div></footer></>}
+    {!loading && !listError && catalog && <>{view === 'table' ? <CatalogTable kind={kind} items={filteredItems} columns={presentation.columns} sort={sort} onSort={updateSort} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} onDelete={kind !== 'tutors' ? remove : undefined} /> : <CatalogGrid kind={kind} items={filteredItems} disabled={disabled} onEdit={edit} onPreview={setPreview} onCopy={copyLink} onTransition={transition} onDelete={kind !== 'tutors' ? remove : undefined} />}{!filteredItems.length && <p className="extended-empty" role="status">Không có {presentation.noun} phù hợp. Thử đổi từ khóa hoặc bộ lọc.</p>}<footer className="extended-footer"><span>Hiển thị {filteredItems.length} trên {catalog.total} {presentation.noun} · Trang {query.page + 1} / {pages}</span><div><button className="secondary" type="button" disabled={disabled || query.page === 0} onClick={() => setQuery(value => ({ ...value, page: value.page - 1 }))}>‹</button>{Array.from({ length: Math.min(pages, 5) }, (_, index) => <button className={index === query.page ? '' : 'secondary'} type="button" key={index} aria-current={index === query.page ? 'page' : undefined} disabled={disabled} onClick={() => setQuery(value => ({ ...value, page: index }))}>{index + 1}</button>)}<button className="secondary" type="button" disabled={disabled || query.page + 1 >= pages} onClick={() => setQuery(value => ({ ...value, page: query.page + 1 }))}>›</button><select aria-label="Số mục mỗi trang" value={query.size} disabled={disabled} onChange={event => setQuery(value => ({ ...value, size: Number(event.target.value), page: 0 }))}>{[10, 20, 50].map(size => <option key={size} value={size}>{size} / trang</option>)}</select></div></footer></>}
     {preview && <PreviewDialog kind={kind} record={preview} onClose={() => setPreview(null)} />}
-    {(kind === 'pronunciation' || kind === 'sounds' || kind === 'library' || kind === 'reading') && excelPreview && <ExcelImportDialog kind={excelKind} preview={excelPreview} saving={excelSaving} onCancel={() => { setExcelPreview(null); setExcelKind(null) }} onConfirm={confirmExcelImport} />}
+    {(kind === 'grammar' || kind === 'pronunciation' || kind === 'sounds' || kind === 'library' || kind === 'reading') && excelPreview && <ExcelImportDialog kind={excelKind} preview={excelPreview} saving={excelSaving} onCancel={() => { setExcelPreview(null); setExcelKind(null) }} onConfirm={confirmExcelImport} />}
   </section>
 }
 
@@ -307,7 +324,7 @@ function EditorModal({ children, busy, onCancel }) {
   useEffect(() => {
     const dialog = ref.current
     const previousOverflow = document.body.style.overflow
-    dialog.showModal()
+    if (!dialog.open) dialog.showModal()
     document.body.style.overflow = 'hidden'
     return () => {
       dialog.close()
@@ -341,13 +358,15 @@ function renderCell(kind, column, record) {
   const data = catalogData(record)
   if (column === 'id') return <code className="extended-code">{record.id}</code>
   if (column === 'sound') return <strong lang="ko" className="kr-text">{data.hangul || '—'}</strong>
+  if (column === 'meaning') return <span className="extended-clamp">{data.meaning || data.meaningVi || '—'}</span>
   if (column === 'pronunciation') return <>{data.romanization || '—'} {data.audioUrl && <audio controls preload="none" src={data.audioUrl} aria-label={'Nghe ' + data.hangul} />}</>
   if (column === 'group' || column === 'category' || column === 'topic') return <span className="extended-tag">{data.group || data.category || data.collectionTitle || '—'}</span>
   if (column === 'guidance' || column === 'description') return <span className="extended-clamp">{data.guidance || data.explanation || data.description || data.preview || '—'}</span>
   if (column === 'title') return <><strong>{data.title || data.name || data.hangul || record.id}</strong>{data.korean && <small lang="ko" className="kr-text">{data.korean}</small>}</>
   if (column === 'author') return <>{data.publisher || data.channel || 'Admin Dami'}<small>{data.seller || data.publishedAt || '—'}</small></>
-  if (column === 'content') return data.soundCodes ? `${data.soundCodes.length} âm · mã âm` : data.questions ? `${data.korean?.length ?? 0} chữ · ${data.questions.length} câu hỏi` : data.sections ? `${data.sections.length} phần` : data.videoId || data.description?.slice(0, 40) || '—'
+  if (column === 'content') return data.sounds ? `${data.sounds.length} âm` : data.soundCodes ? `${data.soundCodes.length} âm` : data.questions ? `${data.korean?.length ?? 0} chữ · ${data.questions.length} câu hỏi` : data.sections ? `${data.sections.length} phần` : data.videoId || data.description?.slice(0, 40) || '—'
   if (column === 'level') return <span className="extended-tag">{data.level ? `TOPIK ${data.level}` : '—'}</span>
+  if (column === 'pattern') return <span className="extended-clamp">{data.pattern || '—'}</span>
   if (column === 'order') return <span className="extended-tag">{data.displayOrder != null ? '#' + data.displayOrder : '—'}</span>
   return '—'
 }
@@ -375,7 +394,7 @@ function ExcelImportDialog({ kind, preview, saving, onCancel, onConfirm }) {
     <p>Kiểm tra dữ liệu trước khi tạo bản nháp trong {kind === 'sounds' ? 'Bảng âm' : kind === 'library' ? 'Thư viện' : kind === 'reading' ? 'Bài đọc hiểu' : 'lộ trình phát âm'}.</p>
     <div className="extended-import-summary"><strong>{preview.items.length}</strong><span>dòng hợp lệ</span><strong className={preview.errors.length ? 'has-errors' : ''}>{preview.errors.length}</strong><span>dòng lỗi</span></div>
     {preview.errors.length > 0 && <div className="extended-error"><strong>Không thể nhập dữ liệu:</strong><ul>{preview.errors.slice(0, 12).map((error, index) => <li key={index}>Dòng {error.row}{error.column ? ` · ${error.column}` : ''}: {error.message}</li>)}{preview.errors.length > 12 && <li>… và {preview.errors.length - 12} lỗi khác.</li>}</ul></div>}
-    <div className="extended-import-table-wrap"><table className="extended-table"><thead><tr>{kind === 'sounds' ? <><th>Dòng</th><th>ID</th><th>Hangul</th><th>Nhóm âm</th><th>Phiên âm</th><th>Audio</th></> : kind === 'library' ? <><th>Dòng</th><th>ID</th><th>Tên tài liệu</th><th>Chuyên mục</th><th>Nguồn</th></> : kind === 'reading' ? <><th>Dòng</th><th>ID</th><th>Tiêu đề</th><th>Cấp độ</th><th>Số chữ</th><th>Số câu</th></> : <><th>Dòng</th><th>ID</th><th>Tên chặng</th><th>Chuyên đề</th><th>Thứ tự</th><th>Mã âm</th></>}</tr></thead><tbody>{preview.items.slice(0, 10).map((item, index) => kind === 'sounds' ? <tr key={item.id}><td>✓ {index + 2}</td><td><code>{item.id}</code></td><td className="kr-text">{item.hangul}</td><td>{item.group}</td><td>{item.romanization || '—'}</td><td>{item.audioUrl ? 'Có' : '—'}</td></tr> : kind === 'library' ? <tr key={item.id}><td>✓ {index + 2}</td><td><code>{item.id}</code></td><td>{item.title}</td><td>{item.category || '—'}</td><td>{item.path || item.url}</td></tr> : kind === 'reading' ? <tr key={item.id}><td>✓ {index + 2}</td><td><code>{item.id}</code></td><td>{item.title}</td><td>TOPIK {item.level}</td><td>{item.korean.length}</td><td>{item.questions.length}</td></tr> : <tr key={item.id}><td>✓ {index + 2}</td><td><code>{item.id}</code></td><td>{item.title}</td><td>{item.collectionTitle}</td><td>{item.displayOrder}</td><td>{item.soundCodes.length} mã</td></tr>)}</tbody></table></div>
+    <div className="extended-import-table-wrap"><table className="extended-table"><thead><tr>{kind === 'sounds' ? <><th>Dòng</th><th>ID</th><th>Hangul</th><th>Nhóm âm</th><th>Phiên âm</th><th>Audio</th></> : kind === 'library' ? <><th>Dòng</th><th>ID</th><th>Tên tài liệu</th><th>Chuyên mục</th><th>Nguồn</th></> : kind === 'reading' ? <><th>Dòng</th><th>ID</th><th>Tiêu đề</th><th>Cấp độ</th><th>Số chữ</th><th>Số câu</th></> : <><th>Dòng</th><th>ID</th><th>Tên chặng</th><th>Chuyên đề</th><th>Thứ tự</th><th>Số âm</th></>}</tr></thead><tbody>{preview.items.slice(0, 10).map((item, index) => kind === 'sounds' ? <tr key={item.id}><td>✓ {index + 2}</td><td><code>{item.id}</code></td><td className="kr-text">{item.hangul}</td><td>{item.group}</td><td>{item.romanization || '—'}</td><td>{item.audioUrl ? 'Có' : '—'}</td></tr> : kind === 'library' ? <tr key={item.id}><td>✓ {index + 2}</td><td><code>{item.id}</code></td><td>{item.title}</td><td>{item.category || '—'}</td><td>{item.path || item.url}</td></tr> : kind === 'reading' ? <tr key={item.id}><td>✓ {index + 2}</td><td><code>{item.id}</code></td><td>{item.title}</td><td>TOPIK {item.level}</td><td>{item.korean.length}</td><td>{item.questions.length}</td></tr> : <tr key={item.id}><td>✓ {index + 2}</td><td><code>{item.id}</code></td><td>{item.title}</td><td>{item.collectionTitle}</td><td>{item.displayOrder}</td><td>{item.sounds?.length ?? 0} âm</td></tr>)}</tbody></table></div>
     <footer className="extended-import-actions"><span>{preview.errors.length ? 'Sửa file Excel rồi nhập lại.' : 'Dữ liệu hợp lệ và sẽ được tạo dưới dạng bản nháp.'}</span><div><button type="button" className="secondary" onClick={onCancel} disabled={saving}>Hủy</button><button type="button" onClick={onConfirm} disabled={saving || !preview.items.length || preview.errors.length}>Nhập dữ liệu</button></div></footer>
   </dialog>
 }
