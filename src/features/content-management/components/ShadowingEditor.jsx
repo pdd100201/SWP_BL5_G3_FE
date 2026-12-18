@@ -4,16 +4,20 @@ import { parseCatalogItem } from '../catalog.js'
 import { formatTranscript, transcriptRows, youtubeVideoId } from '../shadowingTranscript.js'
 import { useCatalogMessages } from '../catalogMessages.js'
 
-export default function ShadowingEditor({ value, onSave, onCancel, saving }) {
+export default function ShadowingEditor({ value, levels = [], onSave, onCancel, saving }) {
   const { copy } = useCatalogMessages()
   const [korean, setKorean] = useState(() => formatTranscript(value?.cues, 'korean'))
   const [vietnamese, setVietnamese] = useState(() => formatTranscript(value?.cues, 'meaning'))
   const [error, setError] = useState('')
+  const [level, setLevel] = useState(value?.level ?? '')
+  const [customLevel, setCustomLevel] = useState('')
+  const options = level && !levels.includes(level) ? [level, ...levels] : levels
 
   function submit(event) {
     event.preventDefault()
     setError('')
     const fields = new FormData(event.currentTarget)
+    if (level === '__other__') fields.set('level', customLevel.trim())
     const videoId = youtubeVideoId(String(fields.get('videoUrl') ?? ''))
     if (!videoId) { setError(copy.shadowing.invalidUrl); return }
     try {
@@ -55,6 +59,16 @@ export default function ShadowingEditor({ value, onSave, onCancel, saving }) {
           <input name="title" maxLength={140} placeholder={copy.shadowing.titleExample} defaultValue={value?.title} />
           <small>{copy.shadowing.defaultTitle}</small>
         </label>
+        <label>Cấp độ *
+          <select name="level" required value={level} onChange={event => setLevel(event.target.value)}>
+            <option value="">Chọn cấp độ</option>
+            {options.map(option => <option key={option} value={option}>{option}</option>)}
+            <option value="__other__">Khác (thêm cấp độ)</option>
+          </select>
+        </label>
+        {level === '__other__' && <label>Cấp độ mới *
+          <input required maxLength={80} value={customLevel} onChange={event => setCustomLevel(event.target.value)} placeholder="Nhập cấp độ mới" />
+        </label>}
         <div className="shadowing-transcript-field">
           <div className="shadowing-transcript-label"><label htmlFor="shadowing-korean">{copy.shadowing.korean} <span aria-hidden="true">*</span> <small>({copy.shadowing.timestamped})</small></label></div>
           <textarea id="shadowing-korean" required rows={7} maxLength={150000} value={korean} onChange={event => setKorean(event.target.value)} aria-describedby="shadowing-transcript-guide" placeholder={'0:00\n안녕하세요.\n\n0:03\n만나서 반가워요.'} />

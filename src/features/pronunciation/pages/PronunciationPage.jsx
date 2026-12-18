@@ -12,13 +12,13 @@ import './pronunciation.css'
 export default function PronunciationPage({ apiEnabled, embedded = false }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   //code dat trang thai ban dau
-  //path la chon tab lo trinh phat am, vi vay khi mo /pronunciation, tab nay dc chon san
+  //1. path la chon tab lo trinh phat am, vi vay khi mo /pronunciation, tab nay dc chon san
   const [section, setSection] = useState('path')
 
-  //tiep theo code dat bien stage la chang ma learner dang mo? ban dau la null nghia la chua mo chang nao, nen man hinh se hen danh sach chang
+  //2. tiep theo code dat bien stage la chang ma learner dang mo? ban dau la null nghia la chua mo chang nao, nen man hinh se hen danh sach chang
   const [stage, setStage] = useState(null)
 
-  // active la phien luyen bai dang mo, ban dau la null tuc learner chua vao bai luyen nao
+  //3. active la phien luyen bai dang mo, ban dau la null tuc learner chua vao bai luyen nao
   const [active, setActive] = useState(null)
   const [topic, setTopic] = useState(null)
   const [topicFilter, setTopicFilter] = useState('')
@@ -29,12 +29,14 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
   const [pageSize, setPageSize] = useState(10)
   const [notice, setNotice] = useState('')
 
-  //Tiep theo PronunciationPage chuan bi lay danh sach chang
+  //4. Tiep theo PronunciationPage chuan bi lay danh sach chang
   //O day useApiData la ham phu trach lay du lieu, no nhan dai chi API lay chang khi apiEnabled duoc bat
   //useApiData nhan dia chi /api/v1/pronunciation/stages va gui yeu cau GET toi BE de lay du lieu
+  //code dat ten kt qua hook la stages
   const stages = useApiData(apiEnabled ? '/api/v1/pronunciation/stages' : null)
   const sounds = useApiData(apiEnabled && section === 'chart' ? '/api/v1/pronunciation/sounds' : null)
   const lessons = useApiData(apiEnabled && stage ? '/api/v1/pronunciation/stages/' + encodeURIComponent(stage.code) + '/lessons' : null)
+  //Be tra 1 object co truong items, neu stages.data da co, stageItems nhan mang day, neu chua stageItems tam la []
   const stageItems = stages.data?.items ?? []
   const soundItems = sounds.data ?? []
   const lessonItems = lessons.data?.items ?? []
@@ -91,6 +93,7 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
     {showStageList && <><div className="pronunciation-stages">{pagedStages.map((item, index) => <Panel key={item.code} className="pronunciation-stage">
       <div className="pronunciation-stage-top"><div><span className="pronunciation-stage-number">{t('Chặng')} {(stagePage - 1) * pageSize + index + 1}</span><h2>{t(item.title)}</h2></div></div>
       <p>{t(item.description)}</p>
+      //1. Mo chang
       <button onClick={() => { setStage(item); setNotice('') }}>{t('Mở chặng')}</button>
     </Panel>)}</div><div className="pronunciation-pagination"><span>{t('Hiển thị')} {pagedStages.length} {t('trên')} {stageItems?.length ?? 0} {t('chặng')} · {t('Trang')} {stagePage} / {stagePages}</span><div className="pronunciation-pagination-controls"><button type="button" aria-label={t('Trang trước')} disabled={stagePage === 1} onClick={() => setStagePage(page => page - 1)}>‹</button><button type="button" className="selected" aria-current="page">{stagePage}</button><button type="button" aria-label={t('Trang sau')} disabled={stagePage === stagePages} onClick={() => setStagePage(page => page + 1)}>›</button><select value={pageSize} onChange={event => changePageSize(event.target.value)} aria-label={t('Số chặng mỗi trang')}><option value="5">5 / trang</option><option value="10">10 / trang</option><option value="20">20 / trang</option></select></div></div></>}
     {showStageDetail && <div className="pronunciation-stage-detail">

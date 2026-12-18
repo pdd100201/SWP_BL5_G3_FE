@@ -98,6 +98,8 @@ export function parseCatalogItem(kind, fields, rows = []) {
   if (kind === 'shadowing') {
     const author = get('author')
     const videoId = get('videoId')
+    const level = get('level')
+    if (!level || level.length > 80) return { error: 'Nhập cấp độ video, tối đa 80 ký tự.' }
     if (!author || !/^[A-Za-z0-9_-]{11}$/.test(videoId) || !integer(get('end'), 1, 86400)) {
       return { error: 'Nhập nguồn video, mã YouTube 11 ký tự và thời điểm kết thúc tính bằng giây.' }
     }
@@ -110,7 +112,7 @@ export function parseCatalogItem(kind, fields, rows = []) {
       || cues[i].romanization.length > 300 || (i > 0 && cues[i - 1].start >= cues[i].start))) {
       return { error: 'Cần 1–200 câu tiếng Hàn. Mốc phải tăng dần và nằm trước điểm kết thúc; nội dung mỗi câu tối đa 300 ký tự.' }
     }
-    return { data: { title, author, videoId, end, cues } }
+    return { data: { title, author, videoId, level, end, cues } }
   }
 
   const level = get('level')

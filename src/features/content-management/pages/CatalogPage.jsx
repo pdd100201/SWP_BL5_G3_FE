@@ -30,6 +30,7 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
   const [pendingUpdate, setPendingUpdate] = useState(null)
+  const [pendingDelete, setPendingDelete] = useState(null)
   const [topikTab, setTopikTab] = useState('all')
   const [topikSort, setTopikSort] = useState('newest')
   const [topikPage, setTopikPage] = useState(1)
@@ -63,6 +64,7 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
 
   const section = catalogSections[kind]
   const records = catalog[kind] ?? []
+  const shadowingLevels = kind === 'shadowing' ? [...new Set(records.flatMap(record => [record.draft?.level, record.published?.level]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')) : []
   const sectionRecords = kind === 'recognition' && recognitionMode
     ? records.filter(record => (record.draft ?? record.published)?.mode === recognitionMode) : records
   const selected = records.find(record => record.id === editing)
@@ -105,7 +107,7 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
     setSaving(true)
     try {
       await onChange(kind, id, action, transitionData, updateCatalog(records, id, action, transitionData))
-      setNotice({ draft: copy.common.saved, publish: sampleQuery ? copy.common.publishedSample : copy.common.publishedStudent, archive: copy.common.archived, delete: copy.recognition.deleted }[action])
+      setNotice({ draft: copy.common.saved, publish: sampleQuery ? copy.common.publishedSample : copy.common.publishedStudent, archive: copy.common.archived, delete: kind === 'shadowing' ? 'Đã xóa video Shadowing.' : copy.recognition.deleted }[action])
       return true
     } catch (error) {
       setNotice(error.status === 409 ? copy.common.changed
@@ -205,11 +207,6 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
     XLSX.utils.book_append_sheet(workbook, sheet, 'Bo de TOPIK')
     XLSX.writeFile(workbook, 'bo-de-topik.xlsx')
   }
-  function downloadTopikTemplate() {
-    const sheet = XLSX.utils.json_to_sheet([{ title: 'Đề luyện TOPIK I số 1', level: 'TOPIK I', duration: 20, section: 'Đọc', prompt: 'Câu hỏi mẫu?', content: '내용 mẫu', option1: 'Đáp án 1', option2: 'Đáp án 2', option3: 'Đáp án 3', option4: 'Đáp án 4', correct: 1 }])
-    const workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, sheet, 'Mau bo de'); XLSX.writeFile(workbook, 'mau-bo-de-topik.xlsx')
-  }
-
   async function importTopik(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -259,10 +256,9 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
   if (kind === 'shadowing' && !editing) {
     const shadowingItems = records.filter(record => {
       const item = record.draft ?? record.published ?? {}
-      const level = item.level ?? (item.author?.toLocaleLowerCase().includes('intermediate') ? 'Trung cấp' : 'Sơ cấp')
-      const matchesTab = topikTab === 'all' || (topikTab === 'draft' && record.draft) || (topikTab === 'beginner' && level === 'Sơ cấp') || (topikTab === 'intermediate' && level === 'Trung cấp')
+      const matchesTab = topikTab === 'all' || (topikTab === 'draft' && record.draft) || topikTab === `level:${item.level}`
       const matchesStatus = !statusFilter || statusOf(record) === statusFilter
-      return matchesTab && matchesStatus && normalize([item.title, item.author, level].filter(Boolean).join(' ')).includes(normalize(search.trim()))
+      return matchesTab && matchesStatus && normalize([item.title, item.author, item.level].filter(Boolean).join(' ')).includes(normalize(search.trim()))
     }).sort((left, right) => topikSort === 'title' ? (left.draft ?? left.published).title.localeCompare((right.draft ?? right.published).title, 'vi') : right.id.localeCompare(left.id))
     const pages = Math.max(1, Math.ceil(shadowingItems.length / topikPageSize))
     const pageItems = shadowingItems.slice((topikPage - 1) * topikPageSize, topikPage * topikPageSize)
@@ -273,10 +269,11 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
       {storageError ? <p role="alert">{t('Trình duyệt không cho lưu phiên. Thay đổi hiện chỉ có trong ứng dụng đang mở.')}</p> : <p role="status">{notice}</p>}
       <div className="topik-page-heading"><div /><button type="button" onClick={() => setEditing('new')}>{copy.common.addVerb} video</button></div>
       <div className="topik-overview"><Panel><span>{t('Tổng số video')}</span><strong>{records.length}</strong><small>{t('Đang quản lý')}</small></Panel><Panel><span>{t('Đã công bố')}</span><strong>{published.length}</strong><small>{records.length ? Math.round(published.length / records.length * 100) : 0}%</small></Panel><Panel><span>{t('Bản nháp')}</span><strong>{drafts.length}</strong><small>{t('Cần kiểm tra')}</small></Panel><Panel><span>{t('Tổng mốc phụ đề')}</span><strong>{cues}</strong><small>{t('Mốc phụ đề')}</small></Panel></div>
-      <nav className="topik-tabs" aria-label={t('Lọc video')}><button type="button" className={topikTab === 'all' ? 'active' : ''} onClick={() => { setTopikTab('all'); setTopikPage(1) }}>{t('Tất cả')} ({records.length})</button><button type="button" className={topikTab === 'beginner' ? 'active' : ''} onClick={() => { setTopikTab('beginner'); setTopikPage(1) }}>{t('Sơ cấp')}</button><button type="button" className={topikTab === 'intermediate' ? 'active' : ''} onClick={() => { setTopikTab('intermediate'); setTopikPage(1) }}>{t('Trung cấp')}</button><button type="button" className={topikTab === 'draft' ? 'active' : ''} onClick={() => { setTopikTab('draft'); setTopikPage(1) }}>{t('Bản nháp')} ({drafts.length})</button></nav>
+      <nav className="topik-tabs" aria-label={t('Lọc video')}><button type="button" className={topikTab === 'all' ? 'active' : ''} onClick={() => { setTopikTab('all'); setTopikPage(1) }}>{t('Tất cả')} ({records.length})</button>{shadowingLevels.map(level => <button type="button" key={level} className={topikTab === `level:${level}` ? 'active' : ''} onClick={() => { setTopikTab(`level:${level}`); setTopikPage(1) }}>{level}</button>)}<button type="button" className={topikTab === 'draft' ? 'active' : ''} onClick={() => { setTopikTab('draft'); setTopikPage(1) }}>{t('Bản nháp')} ({drafts.length})</button></nav>
       <div className="topik-toolbar"><label className="catalog-search"><span>{t('Tìm video')}</span><input type="search" value={search} onChange={event => { setSearch(event.target.value); setTopikPage(1) }} placeholder={t('Tìm video...')} /></label><label className="catalog-search"><span>{t('Trạng thái')}</span><select value={statusFilter} onChange={event => { setStatusFilter(event.target.value); setTopikPage(1) }}><option value="">{t('Tất cả')}</option><option value="draft">{t('Bản nháp')}</option><option value="published">{t('Đã công bố')}</option></select></label><label className="catalog-search"><span>{t('Sắp xếp')}</span><select value={topikSort} onChange={event => setTopikSort(event.target.value)}><option value="newest">{t('Mới nhất')}</option><option value="title">{t('Tên video')}</option></select></label></div>
-      <div className="topik-card-grid">{pageItems.map(record => { const item = record.draft ?? record.published; const draft = Boolean(record.draft); const level = item.level ?? 'Sơ cấp'; return <Panel key={record.id} className="topik-card"><span className={'badge ' + (draft ? '' : 'success')}>{draft ? 'Bản nháp' : 'Đang công bố'}</span><h2>{item.title}</h2><p>{item.author} · {item.cues?.length ?? 0} mốc phụ đề · {level}</p><small>{draft ? 'Chưa công bố · Đầu bản nháp' : 'Đang sử dụng cho học viên'}</small>{editable && <div className="catalog-actions"><button type="button" disabled={saving} onClick={() => setEditing(record.id)}>Chỉnh sửa</button>{draft && <button type="button" disabled={saving} onClick={() => apply(record.id, 'publish')}>Công bố</button>}{record.published && <button type="button" className="secondary" disabled={saving} onClick={() => apply(record.id, 'archive')}>Ngừng công bố</button>}</div>}</Panel> })}</div>
+      <div className="topik-card-grid">{pageItems.map(record => { const item = record.draft ?? record.published; const draft = Boolean(record.draft); return <Panel key={record.id} className="topik-card"><span className={'badge ' + (draft ? '' : 'success')}>{draft ? 'Bản nháp' : 'Đang công bố'}</span><h2>{item.title}</h2><p>{item.author} · {item.cues?.length ?? 0} mốc phụ đề · {item.level || 'Chưa phân loại'}</p><small>{draft ? 'Chưa công bố · Đầu bản nháp' : 'Đang sử dụng cho học viên'}</small>{editable && <div className="catalog-actions"><button type="button" disabled={saving} onClick={() => setEditing(record.id)}>Chỉnh sửa</button>{draft && <button type="button" disabled={saving} onClick={() => apply(record.id, 'publish')}>Công bố</button>}{record.published && <button type="button" className="secondary" disabled={saving} onClick={() => apply(record.id, 'archive')}>Ngừng công bố</button>}<button type="button" className="secondary" disabled={saving} onClick={() => setPendingDelete(record)}>Xóa</button></div>}</Panel> })}</div>
       <div className="topik-pagination"><span>Hiển thị {shadowingItems.length ? (topikPage - 1) * topikPageSize + 1 : 0}–{Math.min(topikPage * topikPageSize, shadowingItems.length)} trong {shadowingItems.length} video</span><div><button type="button" disabled={topikPage === 1} onClick={() => setTopikPage(page => page - 1)}>‹</button>{Array.from({ length: pages }, (_, index) => index + 1).map(page => <button key={page} type="button" className={page === topikPage ? 'active' : ''} onClick={() => setTopikPage(page)}>{page}</button>)}<button type="button" disabled={topikPage === pages} onClick={() => setTopikPage(page => page + 1)}>›</button></div></div>
+      <ConfirmModal open={Boolean(pendingDelete)} title="Xóa video Shadowing?" message={`Video “${pendingDelete?.draft?.title ?? pendingDelete?.published?.title ?? ''}” sẽ bị xóa khỏi danh sách quản lý và không còn hiện cho học viên.`} confirmLabel="Xóa" cancelLabel="Hủy" onCancel={() => setPendingDelete(null)} onConfirm={async () => { if (!pendingDelete) return; if (await apply(pendingDelete.id, 'delete')) { setPendingDelete(null); setTopikPage(page => Math.min(page, Math.max(1, Math.ceil((shadowingItems.length - 1) / topikPageSize)))) } }} />
     </Page>
   }
 
@@ -284,7 +281,7 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
     description={t('Lưu bản nháp, kiểm tra nội dung rồi công bố.')}
     breadcrumb={<ManagementBreadcrumb area={area} title={copy.sections[kind].title} copy={copy} />}>
     {storageError ? <p role="alert">{t('Trình duyệt không cho lưu phiên. Thay đổi hiện chỉ có trong ứng dụng đang mở.')}</p> : <p role="status">{notice}</p>}
-      <div className="topik-page-heading"><div /><div className="catalog-actions"><input id="topik-import" type="file" accept=".xlsx,.xls" hidden onChange={importTopik} /><button type="button" className="secondary" disabled={saving} onClick={downloadTopikTemplate}>↓ Tải mẫu Excel</button><button type="button" className="secondary" disabled={saving} onClick={exportTopik}>⇩ Xuất Excel</button><button type="button" className="secondary" disabled={saving} onClick={() => document.getElementById('topik-import')?.click()}>⇧ Nhập Excel</button><button type="button" onClick={() => setEditing('new')}>{copy.common.addVerb} {copy.sections[kind].item}</button></div></div>
+      <div className="topik-page-heading"><div /><div className="catalog-actions"><input id="topik-import" type="file" accept=".xlsx,.xls" hidden onChange={importTopik} /><button type="button" className="secondary" disabled={saving} onClick={exportTopik}>⇩ Xuất Excel</button><button type="button" className="secondary" disabled={saving} onClick={() => document.getElementById('topik-import')?.click()}>⇧ Nhập Excel</button><button type="button" onClick={() => setEditing('new')}>{copy.common.addVerb} {copy.sections[kind].item}</button></div></div>
     <div className="topik-overview">
       <Panel><span>{t('Tổng số bộ đề')}</span><strong>{records.length}</strong><small>{t('Đang quản lý')}</small></Panel>
       <Panel><span>{t('Đã công bố')}</span><strong>{topikPublished.length}</strong><small>{records.length ? Math.round(topikPublished.length / records.length * 100) : 0}%</small></Panel>
@@ -295,7 +292,7 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
       {[['all', `${t('Tất cả')} (${records.length})`], ['level1', 'TOPIK I'], ['level2', 'TOPIK II'], ['draft', `${t('Bản nháp')} (${topikDrafts.length})`]].map(([value, label]) => <button key={value} type="button" className={topikTab === value ? 'active' : ''} onClick={() => { setTopikTab(value); setTopikPage(1) }}>{label}</button>)}
     </nav>
     <div className="topik-toolbar"><label className="catalog-search"><span>{t('Tìm bộ đề')}</span><input type="search" value={search} onChange={event => { setSearch(event.target.value); setTopikPage(1) }} placeholder={t('Tìm bộ đề...')} /></label><label className="catalog-search"><span>{t('Trạng thái')}</span><select value={statusFilter} onChange={event => { setStatusFilter(event.target.value); setTopikPage(1) }}><option value="">{t('Tất cả')}</option><option value="draft">{t('Bản nháp')}</option><option value="published">{t('Đã công bố')}</option></select></label><label className="catalog-search"><span>{t('Sắp xếp')}</span><select value={topikSort} onChange={event => setTopikSort(event.target.value)}><option value="newest">{t('Mới nhất')}</option><option value="title">{t('Tên đề')}</option></select></label></div>
-    <div className="topik-card-grid">{topikPageRecords.map(record => { const item = record.draft ?? record.published; return <Panel key={record.id} className="topik-card"><span className={'badge ' + (statusKey(record) === 'PUBLISHED' ? 'success' : '')}>{statusLabel(record, copy)}</span><h2>{item.title}</h2><p>{item.level} · {item.questions?.length ?? 0} {t('câu')} · {item.duration} {t('phút')}</p><small>ID: {record.id}</small>{editable && <div className="catalog-actions"><button type="button" disabled={saving} onClick={() => setEditing(record.id)}>{t('Chỉnh sửa')}</button>{record.draft && <button type="button" disabled={saving} onClick={() => apply(record.id, 'publish')}>{t('Công bố')}</button>}{record.published && <button type="button" className="secondary" disabled={saving} onClick={() => apply(record.id, 'archive')}>{t('Ngừng công bố')}</button>}</div>}</Panel> })}</div>
+    <div className="topik-card-grid">{topikPageRecords.map(record => { const item = record.draft ?? record.published; return <Panel key={record.id} className="topik-card"><span className={'badge ' + (statusKey(record) === 'PUBLISHED' ? 'success' : '')}>{statusLabel(record, copy)}</span><h2>{item.title}</h2><p>{item.level} · {item.questions?.length ?? 0} {t('câu')} · {item.duration} {t('phút')}</p>{editable && <div className="catalog-actions"><button type="button" disabled={saving} onClick={() => setEditing(record.id)}>{t('Chỉnh sửa')}</button>{record.draft && <button type="button" disabled={saving} onClick={() => apply(record.id, 'publish')}>{t('Công bố')}</button>}{record.published && <button type="button" className="secondary" disabled={saving} onClick={() => apply(record.id, 'archive')}>{t('Ngừng công bố')}</button>}</div>}</Panel> })}</div>
     {!topikPageRecords.length && <p role="status">{t('Không tìm thấy học liệu.')}</p>}
     <div className="topik-pagination"><span>Hiển thị {topikFiltered.length ? (topikPage - 1) * topikPageSize + 1 : 0}–{Math.min(topikPage * topikPageSize, topikFiltered.length)} trong {topikFiltered.length} bộ đề</span><div><button type="button" disabled={topikPage === 1} onClick={() => setTopikPage(page => page - 1)}>‹</button>{Array.from({ length: topikPages }, (_, index) => index + 1).map(page => <button key={page} type="button" className={page === topikPage ? 'active' : ''} onClick={() => setTopikPage(page)}>{page}</button>)}<button type="button" disabled={topikPage === topikPages} onClick={() => setTopikPage(page => page + 1)}>›</button></div></div>
   </Page>
@@ -310,7 +307,7 @@ export default function CatalogPage({ area, kind, recognitionMode, catalog, edit
     </div>
     {storageError ? <p role="alert">{t('Trình duyệt không cho lưu phiên. Thay đổi hiện chỉ có trong ứng dụng đang mở.')}</p>
       : <p role="status">{notice}</p>}
-    {editing ? <CatalogEditor key={editing} kind={kind} recognitionMode={recognitionMode} value={selected?.draft ?? selected?.published} saving={saving}
+    {editing ? <CatalogEditor key={editing} kind={kind} recognitionMode={recognitionMode} value={selected?.draft ?? selected?.published} levels={shadowingLevels} saving={saving}
       onCancel={() => setEditing('')} onSave={async data => {
         if (selected) { setPendingUpdate(data); return }
         if (await apply(kind === 'recognition' ? nextRecognitionId(records, data.mode) : crypto.randomUUID(), 'draft', data)) setEditing('')

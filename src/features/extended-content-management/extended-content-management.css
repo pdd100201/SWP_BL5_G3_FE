@@ -87,6 +87,8 @@
 .extended-filter-chips button { min-height: 28px; padding: 4px 9px; border: 1px solid #bfddc8; border-radius: 999px; background: #e8f0eb; color: #315d49; font-size: .73rem; }
 .extended-table-wrap { overflow-x: auto; border: 1px solid #e2dfd5; border-radius: 14px; background: #fff; box-shadow: 0 2px 8px #27372d0b; }
 .extended-table { width: 100%; min-width: 920px; border-collapse: collapse; text-align: left; }
+.extended-management .extended-table-grammar th,
+.extended-management .extended-table-grammar td,
 .extended-management .extended-table-pronunciation th,
 .extended-management .extended-table-pronunciation td,
 .extended-management .extended-table-sounds th,
