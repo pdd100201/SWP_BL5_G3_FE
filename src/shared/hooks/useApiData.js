@@ -20,7 +20,7 @@ export function useApiData(path) {
     return () => controller.abort()
   }, [path, revision])
   return {
-    // 24setstate da luu. nen hooks tra state.data ra ngoai -->
+    // 24. setstate da luu. nen hooks tra state.data ra ngoai -->
     data: state.path === path ? state.data : null,
     error: state.path === path ? state.error : null,
     retry: () => { setState({ path: null, data: null, error: null }); setRevision(value => value + 1) },

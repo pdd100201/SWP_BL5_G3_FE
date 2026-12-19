@@ -60,7 +60,9 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
     } catch { setNotice(t('Không lưu được phiên luyện.')) }
   }
 
+  //3. khi chay lai pronunciationPage thi dong nay tinh lai, vua roi setStage(item) da lam stage co gia tri nen !stage la false ->danh sach chang k con hien thi
   const showStageList = section === 'path' && !stage
+  //4. luc nay tab dang la path, stage chua chang vua chon/ luc nay active van la null
   const showStageDetail = section === 'path' && stage && !active
   const showLesson = section === 'path' && active
   const topics = Object.entries((soundItems ?? []).reduce((groups, sound) => { const name = sound.group || sound.category || t('Khác'); (groups[name] ??= []).push(sound); return groups }, {}))
@@ -93,7 +95,8 @@ export default function PronunciationPage({ apiEnabled, embedded = false }) {
     {showStageList && <><div className="pronunciation-stages">{pagedStages.map((item, index) => <Panel key={item.code} className="pronunciation-stage">
       <div className="pronunciation-stage-top"><div><span className="pronunciation-stage-number">{t('Chặng')} {(stagePage - 1) * pageSize + index + 1}</span><h2>{t(item.title)}</h2></div></div>
       <p>{t(item.description)}</p>
-      //1. Mo chang
+      //1. Mo chang - chay setStage(item) - item la chang cu nut vua bam
+      //2. setStage(item) luu chang do vao state, react thay state doi laij thi chya lai pronunciationPage de xac dinh man nao can hien thi
       <button onClick={() => { setStage(item); setNotice('') }}>{t('Mở chặng')}</button>
     </Panel>)}</div><div className="pronunciation-pagination"><span>{t('Hiển thị')} {pagedStages.length} {t('trên')} {stageItems?.length ?? 0} {t('chặng')} · {t('Trang')} {stagePage} / {stagePages}</span><div className="pronunciation-pagination-controls"><button type="button" aria-label={t('Trang trước')} disabled={stagePage === 1} onClick={() => setStagePage(page => page - 1)}>‹</button><button type="button" className="selected" aria-current="page">{stagePage}</button><button type="button" aria-label={t('Trang sau')} disabled={stagePage === stagePages} onClick={() => setStagePage(page => page + 1)}>›</button><select value={pageSize} onChange={event => changePageSize(event.target.value)} aria-label={t('Số chặng mỗi trang')}><option value="5">5 / trang</option><option value="10">10 / trang</option><option value="20">20 / trang</option></select></div></div></>}
     {showStageDetail && <div className="pronunciation-stage-detail">
