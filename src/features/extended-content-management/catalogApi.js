@@ -17,6 +17,7 @@ export function readItem(kind, id, signal) {
   })
 }
 
+// gui POST /api/v1/management/catalogs/pronunciation toi BE kem id, version, data
 export async function changeItem(kind, id, action, version, data) {
   const session = await getAuthSession()
   if (!session.authenticated || !['MANAGER', 'ADMIN'].includes(String(session.role).toUpperCase())) {

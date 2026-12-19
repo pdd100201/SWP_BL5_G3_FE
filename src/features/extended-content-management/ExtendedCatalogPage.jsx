@@ -205,6 +205,7 @@ function CatalogContent({ kind, area }) {
       setEditor(current => current?.id !== record.id || current.dirty ? current : { id: record.id, isNew: false, version: detail.version, data: editorData(kind, detail.item), dirty: false })
     })
   }
+  //tao ma cho chang, chuan bi du lieu va kiem tra cac truong --> du lieu hop le thi goi changeItem
   function saveDraft() {
     const id = editor.isNew && (kind === 'reading' || kind === 'pronunciation' || kind === 'sounds') ? generatedCode(kind, editor.data.title || editor.data.hangul)
       : editor.isNew && kind === 'podcasts' ? podcastId(editor.data.title)
