@@ -2,6 +2,10 @@ import { useId } from 'react'
 import { isOutline } from '../strokeMatch.js'
 import { replayStrokeDuration } from '../useStrokeReplay.js'
 
+/**
+ * Render strokes của template thành SVG theo số nét hiện/đã hoàn thành và trạng thái replay.
+ * data-stroke lưu index để StrokeCanvas lấy đúng nét mẫu khi chấm; svgRef cho phép cha truy cập SVG.
+ */
 export default function StrokePreview({ template, visible = template.strokes.length, active = -1, completed = 0, replayStep = null, showStart = false, svgRef }) {
   const { canvasWidth: width, canvasHeight: height, strokes } = template
   const markerId = useId()

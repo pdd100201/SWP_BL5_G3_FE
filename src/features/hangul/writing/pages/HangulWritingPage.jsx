@@ -4,12 +4,17 @@ import HangulPracticePage from './HangulPracticePage.jsx'
 import { practiceLetters } from '../practiceLetters.js'
 import '../../styles/hangul.css'
 
+/**
+ * Mở trang luyện một chữ theo code: lấy từ demoLetters hoặc API, xử lý tải/lỗi rồi truyền letters=[current].
+ * Với chữ có trong practiceLetters, paths mẫu frontend được ưu tiên hơn paths nhận từ API.
+ */
 export default function HangulWritingPage({ code, settings, onPracticed, demoLetters, complete, onComplete }) {
   const [letter, setLetter] = useState()
   const [error, setError] = useState(null)
   const [retry, setRetry] = useState(0)
   const demo = demoLetters !== undefined
 
+  /** Tải lại chữ khi code hoặc retry thay đổi; hủy request cũ và không cập nhật state nếu đã bị abort. */
   useEffect(() => {
     if (demo) return
     const controller = new AbortController()

@@ -4,6 +4,7 @@ import { isOutline, matchesOutline, matchesStroke } from '../strokeMatch.js'
 import { inkSegments } from '../strokeInk.js'
 import StrokePreview from './StrokePreview.jsx'
 
+/** Phát tiếng báo ngắn bằng Web Audio khi một nét được chấp nhận; đóng audio context sau khi phát. */
 async function playStrokeSound() {
   if (!window.AudioContext) return
   const audio = new AudioContext()
@@ -24,12 +25,17 @@ async function playStrokeSound() {
   }
 }
 
+/** Xóa toàn bộ mực trên canvas được truyền vào, bỏ transform để xóa đúng cả vùng pixel vật lý. */
 function clearInk(canvas) {
   const context = canvas.getContext('2d')
   context.resetTransform()
   context.clearRect(0, 0, canvas.width, canvas.height)
 }
 
+/**
+ * Nhận template nét mẫu và step hiện tại, thu đường người học vẽ bằng Pointer Events.
+ * Khi nhả bút, chấm nét rồi gọi onStroke(true/false) để WritingSession cập nhật tiến độ, lỗi và combo.
+ */
 export default function StrokeCanvas({ template, settings = defaultSettings, step, showGuide, replayStep, disabled, onStroke }) {
   const canvasRef = useRef(null)
   const inkRef = useRef(null)
@@ -42,10 +48,12 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
   const [pixelRatio] = useState(() => Math.min(2, globalThis.devicePixelRatio || 1))
   const brushWidth = Math.max(3, Math.min(canvasWidth, canvasHeight) / 75)
 
+  /** Dọn lịch vẽ và animation khi component bị tháo để callback không tiếp tục dùng canvas cũ. */
   useEffect(() => () => {
     window.cancelAnimationFrame(frame.current)
     settling.current?.cancel()
   }, [])
+  /** Khi bảng bị khóa giữa lúc kéo bút, hủy nét đang vẽ và giải phóng pointer capture. */
   useEffect(() => {
     if (!disabled || !active.current) return
     const canvas = canvasRef.current
@@ -56,6 +64,7 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
     clearInk(canvas)
   }, [disabled])
 
+  /** Quy tọa độ màn hình về hệ canvas mẫu; giữ pressure để vẽ độ dày, chuột mặc định dùng 0.5. */
   function point(event, bounds) {
     return [
       (event.clientX - bounds.left) * canvasWidth / bounds.width,
@@ -64,6 +73,7 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
     ]
   }
 
+  /** Vẽ mực từ danh sách [x, y, pressure]; finished điều chỉnh đuôi nét qua inkSegments, không chấm đúng/sai. */
   function draw(canvas, points, finished) {
     if (!points.length) return
     const context = canvas.getContext('2d')
@@ -87,6 +97,7 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
     }
   }
 
+  /** Gộp cập nhật mực vào frame kế tiếp để tránh vẽ lại canvas nhiều lần trong cùng một frame. */
   function queuePreview() {
     if (frame.current !== null) return
     frame.current = window.requestAnimationFrame(() => {
@@ -97,6 +108,7 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
     })
   }
 
+  /** Nhận pointerdown: kiểm tra bảng còn mở, lưu điểm đầu và giữ pointer để theo dõi hết một nét. */
   function startStroke(event) {
     if (disabled || event.button !== 0 || active.current || step >= strokes.length) return
     active.current = { pointer: event.pointerId, points: [point(event, event.currentTarget.getBoundingClientRect())] }
@@ -105,6 +117,7 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
     queuePreview()
   }
 
+  /** Thu các điểm di chuyển, gồm sự kiện gộp nếu có; bỏ điểm trùng tọa độ và chỉ nhận pointer đang viết. */
   function collectPoints(event) {
     const stroke = active.current
     if (event.pointerId !== stroke?.pointer) return
@@ -117,12 +130,14 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
     }
   }
 
+  /** Nhận pointermove: bổ sung điểm vào active.current.points rồi yêu cầu hiển thị đường vừa kéo. */
   function drawStroke(event) {
     if (event.pointerId !== active.current?.pointer) return
     collectPoints(event)
     queuePreview()
   }
 
+  /** Hủy nét khi pointer bị cancel hoặc mất capture; xóa mực tạm, không gọi chấm và không tự tăng lỗi. */
   function finishStroke(event) {
     if (event.pointerId !== active.current?.pointer) return
     active.current = null
@@ -132,6 +147,10 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
     clearInk(canvasRef.current)
   }
 
+  /**
+   * Nhận pointerup: lấy nét SVG ở index step rồi so với các điểm đã vẽ bằng matchesPath/matchesOutline.
+   * Gửi kết quả qua onStroke; nét được chấp nhận mới phát hiệu ứng, rung và âm thanh theo settings.
+   */
   function completeStroke(event) {
     if (event.pointerId !== active.current?.pointer) return
     collectPoints(event)
@@ -190,6 +209,7 @@ export default function StrokeCanvas({ template, settings = defaultSettings, ste
   )
 }
 
+/** Lấy 25 điểm cách đều dọc SVG path rồi nhờ matchesStroke so vị trí và hướng với đường người học vẽ. */
 function matchesPath(points, path, boardSize) {
   const length = path.getTotalLength()
   if (!length) return false

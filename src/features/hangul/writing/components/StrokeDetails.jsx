@@ -4,6 +4,7 @@ import { useStrokeReplay } from '../useStrokeReplay.js'
 import StrokePreview from './StrokePreview.jsx'
 import { useLandingLanguage, useText } from '../../../language-settings/index.js'
 
+/** Mở dialog hướng dẫn chữ: dùng template để chọn/xem lại từng nét, dùng letter cho âm đọc và từ ví dụ. */
 export default function StrokeDetails({ letter, template }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const dialog = useRef(null)

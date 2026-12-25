@@ -1,5 +1,10 @@
+/** Lấy trung điểm x,y giữa hai điểm để nối các đoạn mực thành đường cong mượt. */
 const midpoint = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 
+/**
+ * Từ các điểm và độ rộng bút, tạo đoạn cong {from, control, to, diameter} để canvas vẽ mực.
+ * Lọc rung rất nhỏ, làm mượt pressure và thu đầu/đuôi nét; finished cho biết người học đã nhả bút.
+ */
 export function inkSegments(points, width, finished) {
   // Ignore subpixels when painting so hand jitter does not distort the curve.
   const samples = points.length ? [points[0]] : []

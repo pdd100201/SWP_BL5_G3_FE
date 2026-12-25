@@ -15,6 +15,10 @@ const instructions = {
   dictation: 'Nghe âm rồi viết chữ tương ứng. Mẫu sẽ hiện sau khi viết đủ nét.',
 }
 
+/**
+ * Điều phối phiên luyện một chữ: nhận mẫu và chế độ, giữ step/errors/streak, timer và kết quả lưu XP.
+ * Truyền recordStroke xuống StrokeCanvas; khi đủ nét thì gọi onConfirm do trang cha cung cấp.
+ */
 export default function WritingSession({ letter, template, mode, settings, onPracticed, onConfirm, confirmed, onNext, catalog, onStrokeResult }) {
   const pad = useRef(null)
   const completionStarted = useRef(false)
@@ -39,12 +43,14 @@ export default function WritingSession({ letter, template, mode, settings, onPra
   const reveal = mode === 'guided' || mode === 'pronunciation' || preview || done || timedOut
   const sound = letter.sound || letter.text
 
+  /** Cập nhật giây còn lại từ deadline thật; dừng interval khi xong chữ, hết giờ hoặc rời phiên. */
   useEffect(() => {
     if (!deadline || done || timedOut) return
     const timer = window.setInterval(() => setRemaining(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 150)
     return () => window.clearInterval(timer)
   }, [deadline, done, timedOut])
 
+  /** Reset bảng, lỗi/combo và timer để luyện lại; hiện không tạo lại attemptId hay reset completionStarted. */
   function restart() {
     replay.stop()
     setStep(0)
@@ -57,12 +63,17 @@ export default function WritingSession({ letter, template, mode, settings, onPra
     setCanvasVersion(version => version + 1)
   }
 
+  /** Mở bảng cho chế độ cần bắt đầu; riêng challenge đặt deadline 20 giây, các chế độ khác không đặt timer. */
   function start() {
     replay.stop()
     if (mode === 'challenge') setDeadline(Date.now() + challengeSeconds * 1000)
     setStarted(true)
   }
 
+  /**
+   * Gọi onConfirm với thống kê để trang cha lưu server; correctStrokes hiện là max(0, total-errors).
+   * Nhận XP để hiển thị; trả false và lưu rewardError nếu callback thất bại để không tự chuyển chữ.
+   */
   const confirmWriting = useCallback(async () => {
     if (!onConfirm) return true
     setRewardError('')
@@ -76,6 +87,7 @@ export default function WritingSession({ letter, template, mode, settings, onPra
     }
   }, [attemptId, errors, letter.id, letter.text, onConfirm, total])
 
+  /** Khi đủ nét, khởi chạy lưu một lần trong instance hiện tại; lưu thành công mới hẹn chữ tiếp sau 1 giây. */
   useEffect(() => {
     if (!done || completionStarted.current) return
     completionStarted.current = true
@@ -86,6 +98,10 @@ export default function WritingSession({ letter, template, mode, settings, onPra
     return () => window.clearTimeout(timer)
   }, [confirmWriting, done, onNext])
 
+  /**
+   * Nhận kết quả chấm nét từ canvas: sai tăng errors, reset streak và giữ step; đúng tăng step và streak.
+   * Nét đúng đầu tiên gọi onPracticed cho mục tiêu ngày; bảng khóa/replay/hết giờ thì không ghi nhận nét.
+   */
   function recordStroke(aligns) {
     if (locked || replaying || (deadline && Date.now() >= deadline)) return false
     if (!aligns) {

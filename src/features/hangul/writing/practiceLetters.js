@@ -41,6 +41,7 @@ export const practiceLetters = [
   { text: 'ㅎ', sound: '하', word: '하늘', meaning: 'Bầu trời', note: 'Viết nét ngang ngắn trên cùng, nét ngang dài, rồi vòng tròn ngược chiều kim đồng hồ.', paths: ['M125 60 H175', 'M75 108 H225', 'M150 133 A51 51 0 0 0 150 235 A51 51 0 0 0 150 133'] },
 ]
 
+/** Tra tổng số nét mẫu frontend theo ký tự Hangul; trả null nếu chữ không có trong practiceLetters. */
 export function expectedStrokeCount(text) {
   return practiceLetters.find(letter => letter.text === text)?.paths.length ?? null
 }

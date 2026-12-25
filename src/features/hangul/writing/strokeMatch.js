@@ -1,7 +1,13 @@
+/** Tính khoảng cách Euclid giữa hai điểm theo x,y; không dùng pressure trong phép chấm hình học. */
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
+/** Nhận diện path khép kín qua lệnh Z/z để chọn nhánh kiểm tra vùng fill thay vì đường trung tâm. */
 export const isOutline = path => /z/i.test(path)
 
+/**
+ * Nội suy đường vẽ thành 25 điểm cách đều theo chiều dài để so được với 25 điểm mẫu.
+ * Đường không có chiều dài trả []; số mẫu không phụ thuộc số sự kiện pointer hoặc tốc độ viết.
+ */
 function resample(points) {
   const lengths = [0]
   for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + distance(points[i - 1], points[i]))
@@ -17,6 +23,10 @@ function resample(points) {
   })
 }
 
+/**
+ * Trả true khi điểm đầu/cuối và sai lệch toàn đường cùng nằm trong ngưỡng so với mẫu theo đúng thứ tự.
+ * tolerance = 7.5% boardSize; mỗi điểm lệch tối đa 2*tolerance, trung bình không quá tolerance.
+ */
 export function matchesStroke(points, sample, boardSize) {
   const drawn = resample(points)
   if (!drawn.length || !sample.length) return false
@@ -28,6 +38,10 @@ export function matchesStroke(points, sample, boardSize) {
 }
 
 // An outlined glyph has no centerline or direction. Check coverage and placement only.
+/**
+ * Chấm nét outline bằng độ trải trên trục dài >=55% và ít nhất 75% điểm nằm trong vùng fill.
+ * bounds là bounding box mẫu, contains kiểm tra điểm trong SVG; nhánh này không kiểm tra hướng viết.
+ */
 export function matchesOutline(points, bounds, contains) {
   const drawn = resample(points)
   if (!drawn.length) return false

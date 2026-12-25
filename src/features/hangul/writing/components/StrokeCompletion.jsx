@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef } from 'react'
 
+/** Hiển thị chữ hoàn thành, số nét/lỗi và phản hồi XP; các nút gọi callback của phiên cha, không tự lưu API. */
 export default function StrokeCompletion({ letter, strokes, errors, rewardXp, rewardError, reducedMotion, onReturn, onRestart, onNext }) {
   const dialog = useRef(null)
   const headingId = useId()
 
+  /** Đợi hiệu ứng hoàn thành rồi mở modal; bật giảm chuyển động thì mở ngay, cleanup hủy timer. */
   useEffect(() => {
     const modal = dialog.current
     const instant = reducedMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -11,6 +13,7 @@ export default function StrokeCompletion({ letter, strokes, errors, rewardXp, re
     return () => window.clearTimeout(timer)
   }, [reducedMotion])
 
+  /** Đóng modal rồi chạy action được truyền vào, ví dụ viết lại hoặc chuyển chữ tiếp. */
   function leave(action) {
     dialog.current.close()
     action()

@@ -12,6 +12,10 @@ const modes = [
   ['dictation', 'Nghe viết'],
 ]
 
+/**
+ * Nhận danh sách letters để chọn chữ/chế độ, tìm kiếm và tạo template truyền xuống WritingSession.
+ * Hiện ưu tiên paths của practiceLetters nếu chữ có mẫu; đổi key của phiên khi chữ/chế độ/mẫu thay đổi.
+ */
 export default function HangulPracticePage({ settings, onPracticed, letters, complete, completedLetters = {}, onComplete }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const nextButton = useRef(null)
@@ -33,6 +37,7 @@ export default function HangulPracticePage({ settings, onPracticed, letters, com
     strokes: (writingLetter.paths ?? []).filter(path => typeof path === 'string' && path.trim()).map((svgPath, i) => ({ strokeNo: i + 1, svgPath })),
   }
 
+  /** Chọn chữ kế trong danh sách, ở cuối vòng về chữ đầu; đưa focus về nút điều hướng để tiếp tục bằng bàn phím. */
   function nextLetter() {
     setSelected(letters[(index + 1) % letters.length].id)
     nextButton.current?.focus()
