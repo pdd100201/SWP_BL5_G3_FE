@@ -25,7 +25,7 @@ function readValue(row, names) {
 // Neu co ban nhap thi dung noi dung moi nhat cua ban nhap de doi chieu.
 function dataOf(record) { return record?.draft ?? record?.published ?? {} }
 
-// Uu tien trang tinh Library, neu khong co thi doc trang dau tien.
+// Thu vien > Nhap Excel: Uu tien trang tinh Library, neu khong co thi doc trang dau tien.
 export function parseLibraryWorkbook(arrayBuffer, existingRecords = []) {
   const workbook = XLSX.read(arrayBuffer, { type: 'array' })
   const sheetName = workbook.SheetNames.find(name => name.toLocaleLowerCase('vi') === 'library') ?? workbook.SheetNames[0]
@@ -61,7 +61,7 @@ export function parseLibraryWorkbook(arrayBuffer, existingRecords = []) {
   return { items, errors }
 }
 
-// Chuyen cac truong tai lieu ve dung cac cot cua mau nhap.
+// Thu vien > Tai Excel: Chuyen cac truong tai lieu ve dung cac cot cua mau nhap.
 export function exportLibraryWorkbook(records) {
   const rows = records.map(record => { const data = dataOf(record); return {
     ID: record.id ?? '', 'Tên tài liệu': data.title ?? '', 'Mô tả': data.description ?? '', 'Chuyên mục': data.category ?? '',

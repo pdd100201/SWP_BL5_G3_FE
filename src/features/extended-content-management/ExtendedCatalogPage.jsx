@@ -126,7 +126,7 @@ function validateData(kind, data) {
   return ''
 }
 
-// Quan ly danh sach theo kind. Thu vien dung ma library de chon API va mau Excel.
+// Thu vien > Them tai lieu thu vien: Quan ly danh sach theo kind. Thu vien dung ma library de chon API va mau Excel.
 function CatalogContent({ kind, area }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const presentation = catalogPresentation(kind)
@@ -158,7 +158,7 @@ function CatalogContent({ kind, area }) {
 
   useEffect(() => { active.current = true; return () => { active.current = false } }, [])
   useEffect(() => {
-    // Doi nguoi dung tam ngung go truoc khi tim kiem va dat lai trang dau.
+    // Thu vien > Tim theo ten tai lieu, chuyen muc, ma: Doi nguoi dung tam ngung go truoc khi tim kiem va dat lai trang dau.
     const timer = setTimeout(() => setQuery(value => ({ ...value, q: search.trim(), page: 0 })), 240)
     return () => clearTimeout(timer)
   }, [search])
@@ -203,7 +203,7 @@ function CatalogContent({ kind, area }) {
   }
   // Khoi tao form moi voi phien ban danh muc hien tai.
   function createDraft() { setError(''); setNotice(''); setConflict(false); setEditor({ id: '', isNew: true, version: catalog.version, data: initialData(kind), dirty: false }) }
-  // Nap chi tiet tu API nhung khong ghi de neu nguoi dung da sua form hoac chon muc khac.
+  // Thu vien > Chinh sua: Nap chi tiet tu API nhung khong ghi de neu nguoi dung da sua form hoac chon muc khac.
   function edit(record) {
     setError(''); setConflict(false)
     setEditor({ id: record.id, isNew: false, version: record.version ?? catalog?.version, data: editorData(kind, record), dirty: false })
@@ -214,6 +214,7 @@ function CatalogContent({ kind, area }) {
     })
   }
   //tao ma cho chang, chuan bi du lieu va kiem tra cac truong --> du lieu hop le thi goi changeItem
+  // Thu vien > Luu ban nhap: dung ma tai lieu de phan biet tao moi va sua.
   function saveDraft() {
     const id = editor.isNew && (kind === 'reading' || kind === 'pronunciation' || kind === 'sounds') ? generatedCode(kind, editor.data.title || editor.data.hangul)
       : editor.isNew && kind === 'podcasts' ? podcastId(editor.data.title)
@@ -258,7 +259,7 @@ function CatalogContent({ kind, area }) {
   function remove(record) {
     setDeleteRequest(record)
   }
-  // Kiem tra phien ban cua muc can xoa truoc khi gui yeu cau.
+  // Thu vien > Xoa: Kiem tra phien ban cua muc can xoa truoc khi gui yeu cau.
   function confirmDelete() {
     if (!deleteRequest) return
     const record = deleteRequest
@@ -282,7 +283,7 @@ function CatalogContent({ kind, area }) {
       setReload(value => value + 1)
     })
   }
-  // Gui hanh dong da xac nhan cung phien ban de phat hien xung dot.
+  // Thu vien > Cong bo / Ngung cong bo: Gui hanh dong da xac nhan cung phien ban de phat hien xung dot.
   function confirmTransition() {
     if (!transitionRequest) return
     const { record, action } = transitionRequest
@@ -299,7 +300,7 @@ function CatalogContent({ kind, area }) {
   // Nap lai phien ban danh muc khi du lieu tren may chu da thay doi.
   function refreshVersion() { perform(async () => { const latest = editor && !editor.isNew ? await readItem(kind, editor.id) : await readCatalog(kind, { size: 1 }); if (!active.current) return; if (editor) setEditor(value => ({ ...value, version: latest.version })); setConflict(false); setNotice(t('Đã tải phiên bản mới và giữ nội dung đang sửa.')); setReload(value => value + 1) }) }
 
-  // Doc tep va chon bo phan tich theo danh muc. Buoc nay chi tao ban xem truoc.
+  // Thu vien > Nhap Excel: Doc tep va chon bo phan tich theo danh muc. Buoc nay chi tao ban xem truoc.
   async function handleExcelImport(event, importKind) {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -326,7 +327,7 @@ function CatalogContent({ kind, area }) {
     }
   }
 
-  // Neu con dong loi thi dung. Moi lan tao nhap thanh cong se tra phien ban cho dong tiep theo.
+  // Thu vien > Nhap du lieu: Neu con dong loi thi dung. Moi lan tao nhap thanh cong se tra phien ban cho dong tiep theo.
   async function confirmExcelImport() {
     if (!excelPreview?.items.length || excelPreview.errors.length) return
     setExcelSaving(true); setError(''); setNotice('')
@@ -472,7 +473,7 @@ function ExcelImportDialog({ kind, preview, saving, onCancel, onConfirm }) {
   </dialog>
 }
 
-// Chon mau xuat Excel theo loai danh muc dang quan ly.
+// Thu vien > Tai Excel: Chon mau xuat Excel theo loai danh muc dang quan ly.
 function exportCatalog(kind, records) {
   const lines = [['kind', 'id', 'title', 'status'], ...records.map(record => { const data = catalogData(record); return [kind, record.id, data.title || data.name || data.hangul || '', record.status] })]
   const csv = lines.map(row => row.map(value => '"' + String(value).replaceAll('"', '""') + '"').join(',')).join('\n')

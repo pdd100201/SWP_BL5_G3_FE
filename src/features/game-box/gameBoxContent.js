@@ -45,7 +45,7 @@ function normalizeQuestion(gameId, question) {
   return { ...question, syllables }
 }
 
-// Doc kho cau hoi trong localStorage cua trinh duyet theo ma tro choi.
+// Quan ly Game Box > Noi dung cau hoi: Doc kho cau hoi trong localStorage cua trinh duyet theo ma tro choi.
 export function readGameBoxQuestions(gameId) {
   try {
     const saved = JSON.parse(localStorage.getItem(keyFor(gameId)) || 'null')
@@ -53,7 +53,7 @@ export function readGameBoxQuestions(gameId) {
   } catch { return structuredClone(defaults[gameId] ?? []) }
 }
 
-// Luu cau hoi tren trinh duyet, khong ghi vao phien choi tren may chu.
+// Quan ly Game Box > Luu cau hoi: Luu cau hoi tren trinh duyet, khong ghi vao phien choi tren may chu.
 export function saveGameBoxQuestions(gameId, questions) {
   localStorage.setItem(keyFor(gameId), JSON.stringify(questions))
   window.dispatchEvent(new CustomEvent('dami-game-box-questions-changed', { detail: { gameId } }))

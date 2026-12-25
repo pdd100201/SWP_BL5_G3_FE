@@ -1,6 +1,6 @@
 let apiPromise
 
-// Tai thu vien YouTube bat dong bo truoc khi khoi tao trinh phat.
+// Dang tai video: Tai thu vien YouTube bat dong bo truoc khi khoi tao trinh phat.
 export function loadYouTubePlayer() {
   if (window.YT?.Player) return Promise.resolve(window.YT)
   apiPromise ??= new Promise((resolve, reject) => {

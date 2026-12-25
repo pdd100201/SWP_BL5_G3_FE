@@ -2,7 +2,7 @@ const initials = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
 const vowels = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'
 const finals = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ']
 
-// Khoi Hangul bat dau tai U+AC00. Moi am dau co 21 nguyen am va 28 lua chon am cuoi, ke ca de trong.
+// Lap Khoi Hangul > Lap khoi am tiet: Khoi Hangul bat dau tai U+AC00. Moi am dau co 21 nguyen am va 28 lua chon am cuoi, ke ca de trong.
 export function composeSyllable(initial, vowel, final = '') {
   const first = initials.indexOf(initial)
   const middle = vowels.indexOf(vowel)

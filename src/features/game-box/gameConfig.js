@@ -6,7 +6,7 @@ export const gameBoxDefaults = {
   sentence_domino: { enabled: true, durationSeconds: 0, xp: 50, rounds: 3 },
 }
 
-// Ghep cau hinh da luu voi mac dinh tung tro de bu cac truong con thieu.
+// Thiet lap tro choi: Ghep cau hinh da luu voi mac dinh tung tro de bu cac truong con thieu.
 export function readGameBoxConfig() {
   try {
     const saved = JSON.parse(localStorage.getItem(gameBoxConfigKey) || '{}')
@@ -14,7 +14,7 @@ export function readGameBoxConfig() {
   } catch { return structuredClone(gameBoxDefaults) }
 }
 
-// Bao cho cac man hinh dang mo trong cung cua so doc lai cau hinh sau khi luu.
+// Luu cau hinh: Bao cho cac man hinh dang mo trong cung cua so doc lai cau hinh sau khi luu.
 export function saveGameBoxConfig(config) {
   localStorage.setItem(gameBoxConfigKey, JSON.stringify(config))
   window.dispatchEvent(new CustomEvent('dami-game-box-config-changed'))

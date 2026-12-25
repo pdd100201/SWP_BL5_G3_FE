@@ -84,7 +84,7 @@ function missingPublicationField(item) {
   return null
 }
 
-// Tab dang chon quyet dinh loai phan thuong khi tai danh sach va nhap Excel.
+// Quan ly bo suu tap > Huy hieu / Buu thiep / Sticker: Tab dang chon quyet dinh loai phan thuong khi tai danh sach va nhap Excel.
 export default function RewardManagementPage({ session }) {
   const [language] = useLandingLanguage()
   const en = language === 'en'
@@ -110,6 +110,7 @@ export default function RewardManagementPage({ session }) {
   const [notice, setNotice] = useState('')
   const list = useApiData('/api/v1/management/rewards?type=' + type + '&page=' + page + '&size=20')
   const rows = list.data?.items ?? []
+  // Tim theo ten hoac ma / Trang thai: loc trong cac dong cua trang dang mo.
   const visible = rows.filter(row => (status === 'all' || (status === 'draft' ? row.draft : row.enabled === (status === 'enabled') && !row.draft)) &&
     (row.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()) || row.code.toLocaleLowerCase().includes(query.toLocaleLowerCase())))
   const label = tr(type === 'BADGE' ? 'huy hiệu' : type === 'POSTCARD' ? 'bưu thiếp' : 'sticker')
@@ -118,7 +119,7 @@ export default function RewardManagementPage({ session }) {
 
   useEffect(() => { if (editing && dialog.current && !dialog.current.open) dialog.current.showModal() }, [editing])
 
-  // Mo form trong khi tao moi hoac dien lai du lieu cua dong dang sua.
+  // Them huy hieu / Them buu thiep / Them sticker / Sua: Mo form trong khi tao moi hoac dien lai du lieu cua dong dang sua.
   function open(row) {
     setEditing(row ?? 'new')
     setForm(row ? { ...row, metric: row.condition?.metric ?? 'none', target: Number(row.condition?.target ?? 1) } : { ...initial })
@@ -133,7 +134,7 @@ export default function RewardManagementPage({ session }) {
     })
   }
 
-  // Tao moi dung POST, sua dung PUT. Luu nhap se tat hien thi cho hoc vien.
+  // Luu ban nhap / Luu thay doi: Tao moi dung POST, sua dung PUT. Luu nhap se tat hien thi cho hoc vien.
   async function save(draft) {
     if (!form.title.trim() || !form.code.trim()) { setNotice(tr('Cần nhập tên bưu thiếp hoặc sticker.')); return }
     if (!draft && (form.draft || form.enabled)) {
@@ -154,7 +155,7 @@ export default function RewardManagementPage({ session }) {
     finally { setBusy(false) }
   }
 
-  // Gui lenh xoa mot muc sau buoc xac nhan, sau do tai lai danh sach.
+  // Quan ly bo suu tap > Xoa: Gui lenh xoa mot muc sau buoc xac nhan, sau do tai lai danh sach.
   async function remove() {
     setBusy(true); setNotice('')
     try { await send('DELETE', deleting.id); setDeleting(null); list.retry(); setNotice(en ? `Deleted ${label}.` : 'Đã xóa ' + label + '.') }
@@ -162,7 +163,7 @@ export default function RewardManagementPage({ session }) {
     finally { setBusy(false) }
   }
 
-  // Moi ma da chon tao mot yeu cau xoa rieng, co the thanh cong tung phan.
+  // Xoa da chon: Moi ma da chon tao mot yeu cau xoa rieng, co the thanh cong tung phan.
   async function removeSelected() {
     if (!selectedIds.length || busy) return
     setBusy(true); setNotice('')
@@ -180,14 +181,14 @@ export default function RewardManagementPage({ session }) {
     setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
   }
 
-  // Chi thay doi lua chon cua cac dong dang hien thi sau khi loc.
+  // Chon tat ca: Chi thay doi lua chon cua cac dong dang hien thi sau khi loc.
   function toggleAllVisible() {
     setSelectedIds(current => allVisibleSelected
       ? current.filter(id => !visible.some(row => row.id === id))
       : [...new Set([...current, ...visible.map(row => row.id)])])
   }
 
-  // Cong bo ban nhap hoac dao trang thai bat tat. Neu thieu thong tin thi mo form sua.
+  // Bat / Tat / Cong bo: Cong bo ban nhap hoac dao trang thai bat tat. Neu thieu thong tin thi mo form sua.
   async function changeStatus() {
     if (!changing || busy) return
     const row = changing
@@ -210,7 +211,7 @@ export default function RewardManagementPage({ session }) {
     finally { setBusy(false) }
   }
 
-  // Tai anh len truoc, chi ghi duong dan vao phan thuong khi luu form.
+  // Anh minh hoa: Tai anh len truoc, chi ghi duong dan vao phan thuong khi luu form.
   async function uploadRewardImage(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -225,7 +226,7 @@ export default function RewardManagementPage({ session }) {
     } finally { setBusy(false) }
   }
 
-  // Xuat cac dong da tai cua trang hien tai.
+  // Quan ly bo suu tap > Xuat Excel: Xuat cac dong da tai cua trang hien tai.
   function exportExcel() {
     const exportRows = rows.map(row => ({
       'Mã': row.code, 'Loại': row.type, 'Tên': row.title, 'Câu tiếng Hàn': row.koreanQuote,
@@ -238,7 +239,7 @@ export default function RewardManagementPage({ session }) {
     XLSX.writeFile(workbook, 'bo-suu-tap-dami.xlsx')
   }
 
-  // Doc trang tinh dau tien va gui tung dong theo loai cua tab dang chon. Dong da luu van con neu dong sau loi.
+  // Quan ly bo suu tap > Nhap Excel: Doc trang tinh dau tien va gui tung dong theo loai cua tab dang chon. Dong da luu van con neu dong sau loi.
   async function importExcel(event) {
     const file = event.target.files?.[0]
     event.target.value = ''

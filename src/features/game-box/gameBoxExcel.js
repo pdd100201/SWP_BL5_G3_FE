@@ -33,7 +33,7 @@ function questionData(gameId, question) {
   return { prompt: text(question.prompt), correct: question.correct ?? [], note: text(question.note) }
 }
 
-// Kiem tra tung dong theo luat cua tro va gan loi voi so dong tren tep.
+// Can sua truoc khi nhap / Dong loi: Kiem tra tung dong theo luat cua tro va gan loi voi so dong tren tep.
 function validate(row, gameId, rowNumber) {
   const id = get(row, 'id'); const errors = []; const add = message => errors.push({ row: rowNumber, column: '', message })
   if (id && !/^[a-z0-9][a-z0-9_-]{2,80}$/i.test(id)) add('ID chỉ được chứa chữ, số, dấu gạch ngang hoặc gạch dưới.')
@@ -54,7 +54,7 @@ function validate(row, gameId, rowNumber) {
   return { id, data, errors }
 }
 
-// Doc trang tinh dau tien va tra rieng danh sach hop le cung cac loi de xem truoc.
+// Quan ly Game Box > Xem truoc nhap Excel: Doc trang tinh dau tien va tra rieng danh sach hop le cung cac loi de xem truoc.
 export function parseGameBoxWorkbook(arrayBuffer, gameId, existingQuestions = []) {
   const workbook = XLSX.read(arrayBuffer, { type: 'array' }); const sheetName = workbook.SheetNames[0]
   if (!sheetName) return { items: [], errors: [{ row: 0, column: '', message: 'File không có sheet dữ liệu.' }] }

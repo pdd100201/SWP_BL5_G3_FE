@@ -4,7 +4,7 @@ function splitList(value, separator = /[,\n]+/) {
   return String(value ?? '').split(separator).map(item => item.trim()).filter(Boolean)
 }
 
-// Dua mang am tiet va van ban dang chu=Jamo ve cung cau truc char va jamos.
+// Lap Khoi Hangul > Am tiet: Dua mang am tiet va van ban dang chu=Jamo ve cung cau truc char va jamos.
 export function normalizeSyllables(value) {
   if (Array.isArray(value)) {
     return value.map(item => ({
@@ -48,7 +48,7 @@ export function questionTokens(gameId, question = {}) {
   return [question.korean].filter(Boolean)
 }
 
-// Tao noi dung xem nhanh tu du lieu cau hoi, khong sua ban goc.
+// Quan ly Game Box > Noi dung cau hoi: Tao noi dung xem nhanh tu du lieu cau hoi, khong sua ban goc.
 export function questionPreview(gameId, question = {}) {
   if (gameId === 'word_match') return `${question.korean ?? ''} — ${question.meaning ?? ''}`
   if (gameId === 'hangul_block') return `${questionTokens(gameId, question).join('')} · ${question.meaning ?? ''}`

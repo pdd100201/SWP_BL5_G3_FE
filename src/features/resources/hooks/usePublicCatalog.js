@@ -9,7 +9,7 @@ const endpoints = {
   tutors: '/api/v1/tutors',
 }
 
-// Tang revision de thu lai cung duong dan ma khong dung ket qua cu.
+// Thu vien > Thu lai: Tang revision de thu lai cung duong dan ma khong dung ket qua cu.
 export function usePublicRequest(path, validate) {
   const [revision, setRevision] = useState(0)
   const [state, setState] = useState(null)
@@ -62,6 +62,7 @@ export function usePublicCatalog(kind, { apiEnabled = true, initialQuery = '', s
     params.set('subject', filters.subject)
   }
   // Tao URL API theo loai danh muc va bo loc hien tai.
+  // Thu vien > Tim tai lieu: ghep tu khoa va so trang vao duong dan danh muc.
   const path = apiEnabled && endpoints[kind] ? `${endpoints[kind]}?${params}` : null
   const request = usePublicRequest(path, isCatalogPage)
   // Moi lan doi bo loc thi quay lai trang dau de lay ket qua tu khoa moi.

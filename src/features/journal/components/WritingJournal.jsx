@@ -18,7 +18,7 @@ function koreanSentenceCount(value) {
   return value.trim() ? value.trim().split(/[.!?。！？]+/).filter(part => part.trim()).length || 1 : 0
 }
 
-// Tach tu khoa dang go khoi tu khoa gui API de tranh tai lai theo tung phim.
+// Nhat ky > Ghi chu tay: Tach tu khoa dang go khoi tu khoa gui API de tranh tai lai theo tung phim.
 export default function WritingJournal({ session }) {
   const { language, t } = useJournalText()
   const dialog = useRef(null)
@@ -38,14 +38,14 @@ export default function WritingJournal({ session }) {
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
-    // Doi 250 ms sau lan go cuoi de giam so yeu cau tim kiem va quay ve trang dau.
+    // Tim kiem nhat ky: Doi 250 ms sau lan go cuoi de giam so yeu cau tim kiem va quay ve trang dau.
     const timer = window.setTimeout(() => { setSearch(query); setPage(0) }, 250)
     return () => window.clearTimeout(timer)
   }, [query])
 
   useEffect(() => {
     let active = true
-    // Gui tu khoa, thang va cam xuc cung luc. Bo qua ket qua cu khi bo loc da doi.
+    // Loc theo thang / Loc theo cam xuc / Tat ca cam xuc: Gui tu khoa, thang va cam xuc cung luc. Bo qua ket qua cu khi bo loc da doi.
     const params = new URLSearchParams({ q: search, month, mood, page: String(page), size: '4' })
     accountRequest('/journal/me/entries?' + params, session).then(data => {
       if (active) { setEntries(data.items); setTotal(data.total ?? data.items.length) }
@@ -55,14 +55,14 @@ export default function WritingJournal({ session }) {
 
   useEffect(() => { if (editing && dialog.current && !dialog.current.open) dialog.current.showModal() }, [editing])
 
-  // Nut Sua dung du lieu tren the. Nut Tao truyen null de mo form trong.
+  // Tao nhat ky moi / Sua: Nut Sua dung du lieu tren the. Nut Tao truyen null de mo form trong.
   function open(entry) {
     setForm(entry ? { title: entry.title, date: entry.date, content: entry.content, mood: entry.mood ?? '', koreanText: entry.koreanText ?? '' } : blankEntry())
     setEditing(entry ?? 'new')
     setNotice('')
   }
 
-  // Chan bam luu lap trong khi cho phan hoi, sau do tai lai trang dau.
+  // Luu nhat ky / Luu thay doi: Chan bam luu lap trong khi cho phan hoi, sau do tai lai trang dau.
   async function save() {
     if (pending || !editing) return
     setPending(true); setNotice('')
@@ -76,7 +76,7 @@ export default function WritingJournal({ session }) {
     finally { setPending(false) }
   }
 
-  // Neu khong co ban ghi dang cho xac nhan thi khong gui lenh xoa.
+  // Xoa bai nhat ky nay?: Neu khong co ban ghi dang cho xac nhan thi khong gui lenh xoa.
   async function remove() {
     if (!deleting || pending) return
     setPending(true)
@@ -90,6 +90,7 @@ export default function WritingJournal({ session }) {
     finally { setPending(false) }
   }
 
+  // Trang truoc / Trang sau: tinh so trang theo tong ket qua sau khi loc.
   const pageCount = Math.max(1, Math.ceil(total / 4))
   return <div className="writing-journal">
     <div className="writing-journal-filters">
@@ -114,12 +115,15 @@ export default function WritingJournal({ session }) {
     })}</div>}
     {total > 0 && <div className="writing-journal-pagination"><small>{t('Hiển thị')} {page * 4 + 1}–{Math.min((page + 1) * 4, total)} {t('trên tổng số')} {total} {t('nhật ký')}</small><div><button type="button" className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={t('Trang trước')}>‹</button>{Array.from({ length: pageCount }, (_, index) => <button key={index} type="button" className={page === index ? 'selected' : 'secondary'} onClick={() => setPage(index)}>{index + 1}</button>)}<button type="button" className="secondary" disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)} aria-label={t('Trang sau')}>›</button></div></div>}
 
+    {/* Tao nhat ky moi / Chinh sua nhat ky: tao moi luu ngay, chinh sua can xac nhan. */}
     {editing && <dialog ref={dialog} className="writing-journal-dialog" onClose={() => setEditing(null)}><form onSubmit={event => { event.preventDefault(); if (editing === 'new') save(); else setConfirmSave(true) }}>
       <header><div><h2>{t(editing === 'new' ? 'Tạo nhật ký mới' : 'Chỉnh sửa nhật ký')}</h2><p>{t('Ghi lại một dấu mốc trong hành trình học tiếng Hàn.')}</p></div><button type="button" className="secondary" onClick={() => setEditing(null)} aria-label={t('Đóng')}>×</button></header>
       <div className="writing-journal-fields"><label>{t('Tiêu đề')}<input required maxLength={150} value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label><div className="writing-journal-field-row"><label>{t('Ngày')}<input required type="date" value={form.date} onChange={event => setForm({ ...form, date: event.target.value })} /></label><label>{t('Cảm xúc')}<select value={form.mood} onChange={event => setForm({ ...form, mood: event.target.value })}><option value="">{t('Chọn cảm xúc')}</option>{moods.map(([id, icon, name]) => <option key={id} value={id}>{icon} {t(name)}</option>)}</select></label></div><label>{t('Nội dung')}<textarea required maxLength={10000} rows={7} value={form.content} onChange={event => setForm({ ...form, content: event.target.value })} /></label><label>{t('Câu tiếng Hàn')}<textarea maxLength={1000} rows={3} lang="ko" value={form.koreanText} onChange={event => setForm({ ...form, koreanText: event.target.value })} /></label></div>
       {notice && <p role="alert" className="writing-journal-form-error">{t(notice)}</p>}
+      {/* Huy / Luu nhat ky / Luu thay doi: Huy dong form, nut luu kich hoat onSubmit. */}
       <footer><button type="button" className="secondary" onClick={() => setEditing(null)}>{t('Hủy')}</button><button type="submit" disabled={pending}>{t(pending ? 'Đang lưu…' : editing === 'new' ? 'Lưu nhật ký' : 'Lưu thay đổi')}</button></footer>
     </form></dialog>}
+    {/* Xac nhan cap nhat: chi goi save khi dong y luu thay doi. */}
     <ConfirmModal open={confirmSave} title={t('Xác nhận cập nhật')} message={t('Lưu thay đổi cho bài nhật ký này?')} confirmLabel={t('Lưu thay đổi')} cancelLabel={t('Hủy')} onCancel={() => setConfirmSave(false)} onConfirm={save} />
     <ConfirmModal open={Boolean(deleting)} title={t('Xóa bài nhật ký này?')} message={deleting?.title ?? ''} confirmLabel={t('Xóa')} cancelLabel={t('Hủy')} onCancel={() => setDeleting(null)} onConfirm={remove} />
   </div>

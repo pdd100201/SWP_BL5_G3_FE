@@ -8,6 +8,7 @@ import { demoStages } from '../../pronunciation/index.js'
 import { getCatalogSession, gradeCatalogTest } from '../../content-management/index.js'
 import './study-room.css'
 
+// Goc hoc > Ban hoc > Phat am / Giao trinh Han ngu / Luyen TOPIK / Doc hieu
 const tabs = [['PRONUNCIATION','Phát âm'],['TEXTBOOK','Giáo trình Hàn ngữ'],['TOPIK','Luyện TOPIK'],['READING','Đọc hiểu']]
 const textbooks = [
   ['한글', 'Làm quen với Hangul', 'Tập phân biệt nguyên âm và luyện thứ tự nét.', '/practise'],
@@ -25,10 +26,10 @@ export default function StudyRoomPage({ name, apiEnabled }) {
   const [section, setSection] = useState('PRONUNCIATION')
   const [selected, setSelected] = useState(null)
   const [filter, setFilter] = useState('')
-  // Doi tab se tai lai danh sach bo bai theo section. Chi tai bai hoc khi da chon mot bo.
+  // Goc hoc > Ban hoc: Doi tab se tai lai danh sach bo bai theo section. Chi tai bai hoc khi da chon mot bo.
   const collections = useApiData(apiEnabled ? '/api/v1/study-room/collections?section=' + section : null)
   const lessons = useApiData(apiEnabled && selected ? '/api/v1/study-room/collections/' + encodeURIComponent(selected.code) + '/lessons' : null)
-  // Chi dong bo ket qua TOPIK da luu trong phien mot lan khi vao tab TOPIK.
+  // Goc hoc > Luyen TOPIK: Chi dong bo ket qua TOPIK da luu trong phien mot lan khi vao tab TOPIK.
   const syncedTopik = useRef(false)
   useEffect(() => {
     if (!apiEnabled || section !== 'TOPIK' || syncedTopik.current) return
@@ -58,6 +59,7 @@ export default function StudyRoomPage({ name, apiEnabled }) {
     <div className="study-room-section-heading">
       <div><h2>{t('Bàn học')} <em>{t('của')} {name || t('bạn')}</em></h2><p>{t('Chọn bài để luyện phát âm, ôn chữ hoặc đọc tiếng Hàn.')}</p></div>
     </div>
+    {/* Bo loc > Tat ca / Chua hoc: chon tab va loc bai tren man Goc hoc. */}
     <div className="study-room-nav-row"><nav className="study-room-nav" aria-label={t('Nội dung góc học')}>{tabs.map(([id,label]) => <button key={id} className={section === id ? 'selected' : ''} aria-pressed={section === id} onClick={() => { setSection(id); setSelected(null) }}>{t(label)}</button>)}</nav><label className="study-room-filter"><span aria-hidden="true">⌕</span><span>{t('Bộ lọc')}: </span><select value={filter} onChange={event => setFilter(event.target.value)}><option value="">{t('Tất cả')}</option><option value="new">{t('Chưa học')}</option></select></label></div>
     {!apiEnabled ? section === 'PRONUNCIATION' ? <>
       <div className="study-room-category-grid">{pronunciationCards.filter(item => !filter || item.learned === 0).map(item => <button type="button" key={item.code} className={'study-room-category' + (activePronunciation.code === item.code ? ' selected' : '')} onClick={() => setSelected(item)}><span className="study-room-category-icon" lang="ko">{item.sounds[0]?.hangul ?? '가'}</span><span><strong>{t(item.title)}</strong><small>{item.sounds.length} {t('bài học')} · {item.learned}/{item.sounds.length} {t('mục đã học')}</small></span></button>)}</div>
@@ -76,10 +78,12 @@ export default function StudyRoomPage({ name, apiEnabled }) {
     <div className="study-room-lessons study-room-api-categories">{collections.data?.items.map(item => <button key={item.code} className="secondary" onClick={() => setSelected(item)}>{item.title}</button>)}</div>
     {selected && <><h2>{selected.title}</h2><ApiStatus error={lessons.error} retry={lessons.retry} loading={!lessons.data && !lessons.error} empty={lessons.data?.items.length === 0} />
       <div className="study-room-lesson-list">{lessons.data?.items.filter(item => !filter || !item.learnedCount).map(item => {
+        // Bat dau hoc / Mo bai: chon duong dan theo nhom bai va ma bai hoc.
         const route = section === 'PRONUNCIATION' ? '/pronunciation'
           : section === 'TOPIK' ? '/learn/topik'
             : section === 'READING' ? '/learn/reading/practice?lesson=' + encodeURIComponent(item.sourceCode || item.code)
               : '/practise'
+        // Tien do: uu tien phan tram tu API, neu thieu thi tinh theo so muc da hoc.
         const percent = item.progressPercent ?? (item.wordCount ? Math.round(100 * item.learnedCount / item.wordCount) : 0)
         return <Panel key={item.code} className="study-room-wide-lesson"><div><h3>{item.title}</h3><p>{item.learnedCount}/{item.wordCount} {t('mục đã học')}</p></div><div className="study-room-lesson-action"><span>{t('Tiến độ')}: {percent}%</span><progress value={percent} max="100" /><LinkButton to={route} secondary>{t('Bắt đầu học')} →</LinkButton></div></Panel>
       })}</div></>}

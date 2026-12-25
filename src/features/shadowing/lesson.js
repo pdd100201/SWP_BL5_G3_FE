@@ -19,7 +19,7 @@ export function formatTime(seconds) {
   return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0')
 }
 
-// Chon cau bat dau gan nhat truoc moc phat. Het video thi tra ve -1.
+// Cau dang luyen: Chon cau bat dau gan nhat truoc moc phat. Het video thi tra ve -1.
 export function activeCueAt(seconds, video = lesson) {
   if (seconds >= video.end) return -1
   return video.cues.findLastIndex(cue => cue.start <= seconds)

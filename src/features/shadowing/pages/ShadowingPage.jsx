@@ -14,7 +14,7 @@ function normalizeCommunity(video) {
   return { ...video, videoId: youtubeId(video.videoUrl), end: 360 }
 }
 
-// Tach noi dung phu de thanh tung doan de gui kem video.
+// Phu de tieng Han / Ban dich tieng Viet: Tach noi dung phu de thanh tung doan de gui kem video.
 function parseTranscript(text) {
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
   const cues = []
@@ -29,7 +29,7 @@ function parseTranscript(text) {
   return cues
 }
 
-// Duong dan xac dinh dang xem danh sach hay hoc mot video cu the.
+// Shadowing cong dong > Hoc / Quay lai danh sach: Duong dan xac dinh dang xem danh sach hay hoc mot video cu the.
 export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
   const community = path.startsWith('/community-shadowing')
   const listPath = community ? '/community-shadowing' : '/learn/shadowing'
@@ -51,7 +51,7 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
     let cancelled = false
     setLoadingCommunity(true)
     setCommunityError('')
-    // Tai song song video cong khai va bai cua ca nhan khi dang o trang danh sach.
+    // Video cong dong / Video shadowing cua ban: Tai song song video cong khai va bai cua ca nhan khi dang o trang danh sach.
     const load = async () => {
       try {
         const [publishedResponse, mineResponse] = await Promise.all([
@@ -80,7 +80,7 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
     return () => { cancelled = true }
   }, [community, isList])
 
-  // Gui video va phu de len hang cho duyet cua cong dong.
+  // Gui video shadowing > Gui duyet: Gui video va phu de len hang cho duyet cua cong dong.
   async function submit(event) {
     event.preventDefault()
     setMessage('')
@@ -106,6 +106,7 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
   }
 
   const list = community ? communityVideos : videos
+  // Video cong dong > Trang: tinh tong so trang theo danh sach dang chon.
   const pageCount = Math.max(1, Math.ceil(list.length / pageSize))
   const pagedList = list.slice((page - 1) * pageSize, page * pageSize)
   const changePageSize = value => { setPageSize(Number(value)); setPage(1) }

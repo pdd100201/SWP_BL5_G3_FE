@@ -8,7 +8,7 @@ import { useState } from 'react'
 
 const savedKey = 'dami-library-saved-resources'
 
-// Trang Thu vien nhan tu khoa va danh sach tu cung mot hook de dong bo ket qua khi doi trang.
+// Thu vien > Kho tai nguyen tham khao: Trang Thu vien nhan tu khoa va danh sach tu cung mot hook de dong bo ket qua khi doi trang.
 export default function LibraryPage({ apiEnabled = true }) {
   // Dung danh muc library de tai ket qua tim kiem va phan trang tu API khi duoc bat.
   const catalog = usePublicCatalog('library', { apiEnabled })
@@ -18,8 +18,9 @@ export default function LibraryPage({ apiEnabled = true }) {
   })
   const [view, setView] = useState('all')
   const term = query.trim().toLocaleLowerCase('vi')
+  // Tat ca tai lieu / Da luu: danh sach da luu duoc loc ngay tren trinh duyet.
   const results = view === 'saved' ? saved.filter(item => [item.title, item.description, item.category].some(value => String(value ?? '').toLocaleLowerCase('vi').includes(term))) : catalog.items
-  // Them hoac bo danh dau tai lieu trong localStorage cua trinh duyet.
+  // Luu tai lieu / Bo luu: Them hoac bo danh dau tai lieu trong localStorage cua trinh duyet.
   function toggleSaved(resource) {
     const next = saved.some(item => item.code === resource.code) ? saved.filter(item => item.code !== resource.code) : [...saved, resource]
     try { localStorage.setItem(savedKey, JSON.stringify(next)); setSaved(next) } catch { window.alert('Không thể lưu tài liệu trên trình duyệt này.') }

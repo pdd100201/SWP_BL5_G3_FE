@@ -19,7 +19,7 @@ const stickers = [
   ['brush', 'Bút luyện chữ', '글씨', '✒', 'rose', 'hangul', 'Xác nhận hoàn thành Luyện viết'],
 ]
 
-// Doi cac moc hoc tap thanh trang thai mo khoa cuc bo, khong ghi vao user_rewards.
+// So buu thiep / So sticker > Da mo khoa / Sap mo: Doi cac moc hoc tap thanh trang thai mo khoa cuc bo, khong ghi vao user_rewards.
 export function journalCollectibles(progress, lettersToday, earned = []) {
   const reached = {
     letter: lettersToday >= 1, 'letters-three': lettersToday >= 3, 'letters-five': lettersToday >= 5,

@@ -16,7 +16,7 @@ export default function CommunityShadowingReviewPage({ area = 'manage' }) {
   const [viewItem, setViewItem] = useState(null)
   const [deleteRequest, setDeleteRequest] = useState(null)
 
-  // Tai lai danh sach video cho man quan ly.
+  // Quan ly Shadowing cong dong > Cho duyet / Dang cong bo / Da ngung cong bo / Da tu choi: Tai lai danh sach video cho man quan ly.
   async function load() {
     try {
       setError('')
@@ -27,10 +27,11 @@ export default function CommunityShadowingReviewPage({ area = 'manage' }) {
 
   useEffect(() => { load() }, [])
 
-  // Gui quyet dinh cua nguoi duyet theo ma video.
+  // Cong bo / Tu choi / Ngung cong bo / Xoa: Gui quyet dinh cua nguoi duyet theo ma video.
   async function review(id, action) {
     if (busy !== null) return
     const note = (notes[id] ?? '').trim()
+    // Ly do tu choi: bat buoc nhap truoc khi gui quyet dinh tu choi.
     if (action === 'reject' && !note) { setError('Nhập lý do trước khi từ chối bài gửi.'); return }
     setBusy(id); setError(''); setMessage('')
     try {
@@ -45,6 +46,7 @@ export default function CommunityShadowingReviewPage({ area = 'manage' }) {
     finally { setBusy(null) }
   }
 
+  // Tim theo tieu de, nguoi gui: loc ca URL video va trang thai dang chon.
   const shown = items.filter(item => (filter === 'ALL' || item.status === filter)
     && `${item.title} ${item.author} ${item.videoUrl}`.toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi')))
   return <Page title="Quản lý Shadowing cộng đồng" description="Duyệt và quản lý video do cộng đồng gửi.">
