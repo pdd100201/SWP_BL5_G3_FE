@@ -12,6 +12,7 @@ function normalizeCommunity(video) {
   return { ...video, videoId: youtubeId(video.videoUrl), end: 360 }
 }
 
+// Tach noi dung phu de thanh tung doan de gui kem video.
 function parseTranscript(text) {
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
   const cues = []
@@ -41,6 +42,7 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
 
+  // Tai video da duyet va lay them video cua ban khi mo trang danh sach.
   useEffect(() => {
     if (!community) return
     let cancelled = false
@@ -74,6 +76,7 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
     return () => { cancelled = true }
   }, [community, isList])
 
+  // Gui video va phu de len hang cho duyet cua cong dong.
   async function submit(event) {
     event.preventDefault()
     setMessage('')

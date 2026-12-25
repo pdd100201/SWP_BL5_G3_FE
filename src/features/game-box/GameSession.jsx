@@ -28,6 +28,7 @@ export default function GameSession({ game, onBack, onReplay }) {
       catch { sessionStorage.removeItem(storageKey); return }
       if (!saved?.id) return
       try {
+        // Dung ma phien da luu de lay lai luot choi tu API.
         const resumed = await accountRequest(`/game-box/sessions/${saved.id}`, value)
         if (active) {
           const restored = Array.isArray(saved.answers) && saved.answers.length < resumed.items.length ? saved.answers : []
@@ -37,6 +38,7 @@ export default function GameSession({ game, onBack, onReplay }) {
     }).catch(() => { if (active) setError('Không kết nối được máy chủ.') })
     return () => { active = false }
   }, [storageKey])
+  // Gui ma tro choi va do kho de may chu tao phien moi.
   async function start() {
     setBusy(true); setError('')
     try {
@@ -46,6 +48,7 @@ export default function GameSession({ game, onBack, onReplay }) {
     } catch (failure) { setError(failure.status === 503 && game === 'catch' ? 'Chưa đủ từ vựng đã công bố để chơi Bắt từ. Cần ít nhất 3 từ có nghĩa khác nhau.' : failure.message) }
     finally { setBusy(false) }
   }
+  // Gui dap an theo ma phien de may chu cham diem.
   async function finish(nextAnswers) {
     setBusy(true); setError('')
     try { setResult(await accountRequest(`/game-box/sessions/${session.id}/complete`, auth, 'POST', { answers: nextAnswers })) }

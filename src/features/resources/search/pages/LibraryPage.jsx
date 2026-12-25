@@ -6,6 +6,7 @@ import { PublicCatalogPagination, PublicCatalogStatus } from '../../components/P
 import './library.css'
 
 export default function LibraryPage({ apiEnabled = true }) {
+  // Dung danh muc library de tai ket qua tim kiem va phan trang tu API khi duoc bat.
   const catalog = usePublicCatalog('library', { apiEnabled })
   const { query, setQuery } = catalog
   const results = catalog.items

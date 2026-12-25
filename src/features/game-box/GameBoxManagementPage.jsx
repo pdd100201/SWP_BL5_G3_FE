@@ -24,6 +24,7 @@ function emptyQuestion(gameId) {
   return { prompt: '', correct: '', note: '' }
 }
 
+// Chuyen cau hoi cua tung tro sang cac truong de sua tren form.
 function questionToForm(gameId, question) {
   return questionFormValues(gameId, question)
 }
@@ -113,6 +114,7 @@ export default function GameBoxManagementPage({ gameId }) {
   const saveConfig = () => { saveGameBoxConfig(config); setNotice('Đã lưu cấu hình game.') }
   const saveQuestion = data => { const next = editing?.id ? questions.map(question => question.id === editing.id ? { ...question, ...data } : question) : [...questions, { id: createGameBoxQuestionId(gameId, questions), ...data }]; setQuestions(next); saveGameBoxQuestions(gameId, next); setEditing(null); setNotice('Đã lưu câu hỏi.') }
   const handleImport = async event => { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; try { setImportPreview(parseGameBoxWorkbook(await file.arrayBuffer(), gameId, questions)) } catch (error) { setNotice(error.message || 'Không đọc được file Excel.') } }
+  // Chi ghi du lieu sau buoc xem truoc va xac nhan nhap.
   const confirmImport = () => { const imported = importPreview.items.map((item, index) => ({ ...item, id: item.id || createGameBoxQuestionId(gameId, [...questions, ...importPreview.items.slice(0, index)]) })); const next = [...questions, ...imported]; setQuestions(next); saveGameBoxQuestions(gameId, next); setImportPreview(null); setNotice(`Đã nhập ${imported.length} câu hỏi.`) }
   const removeQuestion = () => { const next = questions.filter(question => question.id !== deleting); setQuestions(next); saveGameBoxQuestions(gameId, next); setDeleting(null); setNotice('Đã xoá câu hỏi.') }
   const preview = question => questionPreview(gameId, question)

@@ -125,6 +125,7 @@ export default function RewardManagementPage({ session }) {
     })
   }
 
+  // Tao moi dung POST, sua dung PUT. Luu nhap se tat hien thi cho hoc vien.
   async function save(draft) {
     if (!form.title.trim() || !form.code.trim()) { setNotice(tr('Cần nhập tên bưu thiếp hoặc sticker.')); return }
     if (!draft && (form.draft || form.enabled)) {
@@ -152,6 +153,7 @@ export default function RewardManagementPage({ session }) {
     finally { setBusy(false) }
   }
 
+  // Moi ma da chon tao mot yeu cau xoa rieng, co the thanh cong tung phan.
   async function removeSelected() {
     if (!selectedIds.length || busy) return
     setBusy(true); setNotice('')
@@ -196,6 +198,7 @@ export default function RewardManagementPage({ session }) {
     finally { setBusy(false) }
   }
 
+  // Tai anh len truoc, chi ghi duong dan vao phan thuong khi luu form.
   async function uploadRewardImage(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -210,6 +213,7 @@ export default function RewardManagementPage({ session }) {
     } finally { setBusy(false) }
   }
 
+  // Xuat cac dong da tai cua trang hien tai.
   function exportExcel() {
     const exportRows = rows.map(row => ({
       'Mã': row.code, 'Loại': row.type, 'Tên': row.title, 'Câu tiếng Hàn': row.koreanQuote,
@@ -222,6 +226,7 @@ export default function RewardManagementPage({ session }) {
     XLSX.writeFile(workbook, 'bo-suu-tap-dami.xlsx')
   }
 
+  // Doc trang tinh dau tien va gui tung dong theo loai cua tab dang chon. Dong da luu van con neu dong sau loi.
   async function importExcel(event) {
     const file = event.target.files?.[0]
     event.target.value = ''

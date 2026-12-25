@@ -3,6 +3,7 @@ import './game-box.css'
 import { readGameBoxConfig } from './gameConfig.js'
 import { readGameBoxQuestions } from './gameBoxContent.js'
 
+// Danh sach nay quy dinh ten va bieu tuong. Cau hoi duoc doc rieng theo ma tro choi.
 const games = [
   { id: 'word_match', icon: '▦', title: 'Dọn Bàn Từ Vựng', description: 'Ghép từ tiếng Hàn với nghĩa tiếng Việt để dọn sạch bàn.', tone: 'sage' },
   { id: 'hangul_block', icon: '⊞', title: 'Lắp Khối Hangul', description: 'Chạm Jamo để lắp đúng các khối âm tiết tiếng Hàn.', tone: 'sand' },
@@ -32,6 +33,7 @@ export default function GameBoxPage() {
   const [selected, setSelected] = useState(null); const [config, setConfig] = useState(readGameBoxConfig); const [questionBanks, setQuestionBanks] = useState(() => Object.fromEntries(games.map(item => [item.id, readGameBoxQuestions(item.id)]))); const game = games.find(item => item.id === selected)
   useEffect(() => { const sync = () => setConfig(readGameBoxConfig()); window.addEventListener('dami-game-box-config-changed', sync); return () => window.removeEventListener('dami-game-box-config-changed', sync) }, [])
   useEffect(() => { const sync = event => { const gameId = event.detail?.gameId; if (gameId && Object.hasOwn(questionBanks, gameId)) setQuestionBanks(previous => ({ ...previous, [gameId]: readGameBoxQuestions(gameId) })) }; window.addEventListener('dami-game-box-questions-changed', sync); return () => window.removeEventListener('dami-game-box-questions-changed', sync) }, [questionBanks])
+  // Chi hien tro da bat trong cau hinh. Khi chon tro, GameRound quan ly thoi gian va choi lai.
   const availableGames = games.filter(item => config[item.id]?.enabled)
   return <section className="game-box-page"><header className="game-box-heading"><div><p className="eyebrow">GAME BOX · LUYỆN NHỚ</p><h1>Game Box</h1><p className="lede">Bốn trò chơi thẻ giấy giúp ghi nhớ tiếng Hàn theo nhịp học thư giãn.</p></div><span className="game-box-mark" aria-hidden="true">⊞</span></header>{!game ? <div className="game-box-grid">{availableGames.map(item => <button type="button" className="game-card" key={item.id} onClick={() => setSelected(item.id)}><span className={'game-card-icon ' + item.tone}>{item.icon}</span><strong>{item.title}</strong><p>{item.description}</p><span className="game-card-link">▷ Chơi ngay</span></button>)}</div> : <GameRound game={game} questions={questionBanks[game.id]} onBack={() => setSelected(null)} />}</section>
 }
@@ -39,6 +41,7 @@ function GameRound({ game, questions, onBack }) { const [restart, setRestart] = 
 function GameBoard({ gameId, questions, expired }) { const [complete, setComplete] = useState(expired ? { correct: 0, combo: 0, expired: true } : null); useEffect(() => { if (expired) setComplete({ correct: 0, combo: 0, expired: true }) }, [expired]); if (complete) return <Summary result={complete} onReplay={() => setComplete(null)} />; const finish = (correct, combo) => setComplete({ correct, combo }); if (gameId === 'word_match') return <WordMatch questions={questions} onFinish={finish} />; if (gameId === 'hangul_block') return <HangulBlock questions={questions} onFinish={finish} />; if (gameId === 'audio_snap') return <AudioSnap questions={questions} onFinish={finish} />; return <SentenceDomino questions={questions} onFinish={finish} /> }
 function GameProgress({ current, total, combo }) { return <div className="game-progress-row"><span>Đã hoàn thành: {current}/{total}</span><div className="game-progress"><span style={{ width: `${total ? current / total * 100 : 0}%` }} /></div><strong>🔥 Combo x{Math.max(1, combo)}</strong><span className="no-timer">⏱ Không giờ</span></div> }
 
+// Ghep tu tieng Han voi nghia tieng Viet theo cap.
 function WordMatch({ questions, onFinish }) {
   const pairs = useMemo(() => questions?.length ? questions.map(question => [question.id, question.korean, question.meaning]) : wordPairs, [questions])
   const cards = useMemo(() => shuffle(pairs.flatMap(([id, ko, vi]) => [{ id, value: ko, type: 'ko' }, { id, value: vi, type: 'vi' }]), 17), [pairs])
@@ -57,6 +60,7 @@ function syllableLayout(syllable) {
   return horizontalVowels.has(vowel) ? 'horizontal' : 'vertical'
 }
 
+// Nguoi choi chon tung Jamo de ghep thanh am tiet.
 function HangulBlock({ questions, onFinish }) {
   const rounds = questions?.length ? questions : blockRounds
   const [round, setRound] = useState(0); const [picked, setPicked] = useState([]); const [combo, setCombo] = useState(0); const [feedback, setFeedback] = useState(null); const item = rounds[round]; const target = item.syllables.flatMap(syllable => syllable.jamos); const tray = useMemo(() => shuffle([...target, 'ㅂ', 'ㅗ'], round + 3), [target, round])
@@ -86,6 +90,7 @@ function HangulBlock({ questions, onFinish }) {
 }
 
 function speak(text, rate = 1) { if (!('speechSynthesis' in window)) return; window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'ko-KR'; utterance.rate = rate; window.speechSynthesis.speak(utterance) }
+// Sau khi nghe, nguoi choi chon lan luot hai am tiet cua tu.
 function AudioSnap({ questions, onFinish }) {
   const rounds = questions?.length ? questions.map(question => ({ word: question.word, meaning: question.meaning, first: question.firstOptions, second: question.secondOptions, answer: question.answer })) : audioRounds
   const [round, setRound] = useState(0); const [chosen, setChosen] = useState([]); const [combo, setCombo] = useState(0); const item = rounds[round]
@@ -93,6 +98,7 @@ function AudioSnap({ questions, onFinish }) {
   return <div className="game-board"><GameProgress current={round} total={rounds.length} combo={combo} /><h3>PHẢN XẠ NGHE ÂM TIẾT <small>Nghe rồi chọn đủ hai âm tiết</small></h3><div className="listen-actions"><button type="button" className="secondary" onClick={() => speak(item.word)}>🔊 Nghe chuẩn</button><button type="button" className="secondary" aria-label="Nghe chậm" onClick={() => speak(item.word, .7)}>🐢 Nghe chậm</button></div><p className="audio-result"><span>{chosen.find(choice => choice.column === 0)?.value || '?'}</span> + <span>{chosen.find(choice => choice.column === 1)?.value || '?'}</span></p><div className="audio-columns">{[item.first, item.second].map((options, column) => <div key={column}><strong>CHỌN ÂM TIẾT {column + 1}</strong>{options.map(option => <button type="button" className={chosen.some(choice => choice.column === column && choice.value === option) ? 'selected' : ''} key={option} onClick={() => pick(option, column)} lang="ko">{option}</button>)}</div>)}</div><p className="game-hint">{item.meaning}</p></div>
 }
 
+// Thu tu cac the tu quyet dinh cau tra loi cua nguoi choi.
 function SentenceDomino({ questions, onFinish }) {
   const sentenceRounds = questions?.length ? questions : defaultSentenceRounds
   const rounds = sentenceRounds

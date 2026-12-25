@@ -24,8 +24,10 @@ export default function StudyRoomPage({ name, apiEnabled }) {
   const [section, setSection] = useState('PRONUNCIATION')
   const [selected, setSelected] = useState(null)
   const [filter, setFilter] = useState('')
+  // Doi tab se tai lai danh sach bo bai theo section. Chi tai bai hoc khi da chon mot bo.
   const collections = useApiData(apiEnabled ? '/api/v1/study-room/collections?section=' + section : null)
   const lessons = useApiData(apiEnabled && selected ? '/api/v1/study-room/collections/' + encodeURIComponent(selected.code) + '/lessons' : null)
+  // Chi dong bo ket qua TOPIK da luu trong phien mot lan khi vao tab TOPIK.
   const syncedTopik = useRef(false)
   useEffect(() => {
     if (!apiEnabled || section !== 'TOPIK' || syncedTopik.current) return

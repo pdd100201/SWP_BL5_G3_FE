@@ -15,6 +15,7 @@ export default function CommunityShadowingReviewPage({ area = 'manage' }) {
   const [viewItem, setViewItem] = useState(null)
   const [deleteRequest, setDeleteRequest] = useState(null)
 
+  // Tai lai danh sach video cho man quan ly.
   async function load() {
     try {
       setError('')
@@ -25,6 +26,7 @@ export default function CommunityShadowingReviewPage({ area = 'manage' }) {
 
   useEffect(() => { load() }, [])
 
+  // Gui quyet dinh cua nguoi duyet theo ma video.
   async function review(id, action) {
     if (busy !== null) return
     const note = (notes[id] ?? '').trim()
