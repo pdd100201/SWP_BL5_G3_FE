@@ -1,6 +1,7 @@
 export async function getJson(path, options = {}) {
   //10. fetch la lenh gui yeu cau toi BE, o day path = URL
   //20. trinh duyet da nhan phan hoi tu BE nen await fetch. bien response chua phan hoi HTTP.
+  // Fetch endpoint voi cac tuy chon request do hook danh muc truyen vao.
   const response = await fetch(path, options)
   //21 kiem tra phan hoi co thanh cong khong. Neu BE tra ve 200 --> response.ok = true
   if (!response.ok) {

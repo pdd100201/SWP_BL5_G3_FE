@@ -18,6 +18,7 @@ export function usePublicRequest(path, validate) {
     if (!path) return
     const controller = new AbortController()
     let active = true
+    // Gui request danh muc va huy request cu neu bo loc thay doi truoc khi nhan xong.
     getJson(path, { signal: controller.signal, cache: 'no-store' })
       .then(data => {
         if (validate && !validate(data)) throw new Error('Invalid public API response')
@@ -48,6 +49,7 @@ function isCatalogPage(data) {
 
 export function usePublicCatalog(kind, { apiEnabled = true, initialQuery = '', size = 12 } = {}) {
   const [filters, setFilters] = useState({ q: initialQuery, category: '', location: '', subject: '', order: 'newest', page: 0, size })
+  // Dong goi tu khoa va phan trang; Podcast gui them tieu chi sap xep.
   const params = new URLSearchParams({ q: filters.q, page: filters.page, size: filters.size })
   if (kind === 'podcasts') params.set('order', filters.order)
   if (kind === 'blog') params.set('category', filters.category)
@@ -55,8 +57,10 @@ export function usePublicCatalog(kind, { apiEnabled = true, initialQuery = '', s
     params.set('location', filters.location)
     params.set('subject', filters.subject)
   }
+  // Tao URL API theo loai danh muc va bo loc hien tai.
   const path = apiEnabled && endpoints[kind] ? `${endpoints[kind]}?${params}` : null
   const request = usePublicRequest(path, isCatalogPage)
+  // Moi lan doi bo loc thi quay lai trang dau de lay ket qua tu khoa moi.
   const update = patch => setFilters(previous => ({ ...previous, ...patch, page: 0 }))
 
   return {
@@ -70,6 +74,7 @@ export function usePublicCatalog(kind, { apiEnabled = true, initialQuery = '', s
     location: filters.location,
     subject: filters.subject,
     order: filters.order,
+    // Cap nhat tu khoa tim kiem thong qua ham cap nhat bo loc chung.
     setQuery: q => update({ q }),
     setCategory: category => update({ category }),
     setLocation: location => update({ location }),

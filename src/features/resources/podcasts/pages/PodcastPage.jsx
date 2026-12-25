@@ -14,6 +14,7 @@ export default function PodcastPage({ items, apiEnabled = true }) {
     <div className="podcast-tools" role="search">
       <label>
         <span className="podcast-visually-hidden">Tìm kênh, video hoặc podcast</span>
+        {/* Moi lan nguoi dung nhap, gui tu khoa moi vao hook danh muc. */}
         <input type="search" maxLength={200} value={query} onChange={event => setQuery(event.target.value)}
           placeholder="Tìm kênh, video hoặc podcast..." />
       </label>
