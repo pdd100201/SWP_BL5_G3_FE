@@ -35,12 +35,14 @@ export default function WritingJournal({ session }) {
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
+    // Doi 250 ms sau lan go cuoi de giam so yeu cau tim kiem va quay ve trang dau.
     const timer = window.setTimeout(() => { setSearch(query); setPage(0) }, 250)
     return () => window.clearTimeout(timer)
   }, [query])
 
   useEffect(() => {
     let active = true
+    // Gui tu khoa, thang va cam xuc cung luc. Bo qua ket qua cu khi bo loc da doi.
     const params = new URLSearchParams({ q: search, month, mood, page: String(page), size: '4' })
     accountRequest('/journal/me/entries?' + params, session).then(data => {
       if (active) { setEntries(data.items); setTotal(data.total ?? data.items.length) }
@@ -50,6 +52,7 @@ export default function WritingJournal({ session }) {
 
   useEffect(() => { if (editing && dialog.current && !dialog.current.open) dialog.current.showModal() }, [editing])
 
+  // Nut Sua dung du lieu tren the. Nut Tao truyen null de mo form trong.
   function open(entry) {
     setForm(entry ? { title: entry.title, date: entry.date, content: entry.content, mood: entry.mood ?? '', koreanText: entry.koreanText ?? '' } : blankEntry())
     setEditing(entry ?? 'new')
@@ -60,6 +63,7 @@ export default function WritingJournal({ session }) {
     if (pending || !editing) return
     setPending(true); setNotice('')
     try {
+      // Dung chung form. Tao moi gui POST, sua gui PUT kem ma ghi chu sau khi xac nhan.
       const creating = editing === 'new'
       await accountRequest('/journal/me/entries' + (creating ? '' : '/' + encodeURIComponent(editing.id)), session, creating ? 'POST' : 'PUT', form)
       setConfirmSave(false); setEditing(null); setPage(0); setReload(value => value + 1)
@@ -72,6 +76,7 @@ export default function WritingJournal({ session }) {
     if (!deleting || pending) return
     setPending(true)
     try {
+      // Chi gui DELETE sau khi xac nhan. Neu xoa het trang hien tai thi lui mot trang.
       await accountRequest('/journal/me/entries/' + encodeURIComponent(deleting.id), session, 'DELETE')
       setDeleting(null); setReload(value => value + 1)
       if (entries.length === 1 && page > 0) setPage(page - 1)
@@ -92,6 +97,7 @@ export default function WritingJournal({ session }) {
     {notice && <p role="status" className="writing-journal-notice">{t(notice)}</p>}
     {entries === null ? <p>{t('Đang tải…')}</p> : entries.length === 0 ? <p className="writing-journal-empty">{t('Chưa có bài viết.')}</p> : <div className="writing-journal-grid">{entries.map(entry => {
       const selectedMood = moods.find(([id]) => id === entry.mood)
+      // Dem tu va cau ngay tren giao dien, khong luu hai gia tri nay vao bang nhat ky.
       const wordCount = entry.content.trim().split(/\s+/).filter(Boolean).length
       const sentences = koreanSentenceCount(entry.koreanText ?? '')
       return <article className="writing-journal-card" key={entry.id}>

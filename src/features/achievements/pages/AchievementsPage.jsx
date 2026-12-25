@@ -6,6 +6,7 @@ import { accountRequest } from '../../../shared/api/accountRequest.js'
 import { getAuthSession } from '../../authentication/index.js'
 import { useState } from 'react'
 export default function AchievementsPage() {
+  // Tong quan, lo trinh, huy hieu va nhiem vu ngay duoc tai tu bon API rieng.
   const summary = useApiData('/api/v1/achievements/me/summary')
   const journey = useApiData('/api/v1/achievements/me/journey')
   const badges = useApiData('/api/v1/achievements/me/badges')
@@ -13,6 +14,7 @@ export default function AchievementsPage() {
   const [claiming, setClaiming] = useState(false)
   const [claimMessage, setClaimMessage] = useState('')
   const [claimConfirmed, setClaimConfirmed] = useState(false)
+  // Gui yeu cau nhan thuong de may chu kiem tra trang thai nhiem vu.
   async function claimQuest() {
     setClaiming(true); setClaimMessage('')
     try {

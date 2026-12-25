@@ -24,12 +24,14 @@ export default function JournalPage({ apiEnabled, session, progress, lettersToda
   const [today, setToday] = useState(() => new Date())
   const [notice, setNotice] = useState('')
   const [earned, saveEarned] = useDemoSession('journal-earned', [])
+  // Chi tai nhat ky ca nhan khi phien hoc vien da xac thuc va API duoc bat.
   const canLoad = apiEnabled && session?.authenticated && session.role === 'learner'
   const collectibles = journalCollectibles(progress, lettersToday, earned)
   const collectionTab = tab === 'postcards' || tab === 'stickers'
   const path = collectionTab && canLoad ? '/api/v1/journal/me/' + tab : null
   const list = useApiData(path)
   const date = today.toLocaleDateString('en-CA')
+  // Tab ngay gui ngay tren trinh duyet. Hai tab bo suu tap dung duong dan rieng theo ten tab.
   const daily = useApiData(canLoad && tab === 'daily' ? '/api/v1/journal/me/daily?date=' + date : null)
   const unlocked = Object.values(collectibles).flat().filter(item => item.unlocked).map(item => item.code)
   const cards = path ? list.data?.items ?? [] : collectibles[tab] ?? []
@@ -100,6 +102,7 @@ function DailyLog({ data, loading, error, retry, progress }) {
   if (!data && loading) return <Panel><p>Đang tải nhật ký ngày…</p></Panel>
   if (error) return <Panel><p role="alert">Không tải được nhật ký ngày.</p><small className="journal-error-detail">{error.status ? `Máy chủ trả HTTP ${error.status}.` : 'Không kết nối được backend tại cổng 8080.'}</small><button type="button" onClick={retry}>Thử lại</button></Panel>
   const events = data?.practiceSessions ?? []
+  // Uu tien tong XP tu API. Khi thieu du lieu, moi muc hoan thanh duoc tam tinh 25 XP.
   const totalXp = data?.totalXp ?? Object.values(progress ?? {}).filter(item => item?.complete).length * 25
   const letters = data?.learnedLetters ?? []
   const rules = data?.rewardRules ?? []
@@ -108,8 +111,10 @@ function DailyLog({ data, loading, error, retry, progress }) {
   const pageSize = 5
   const eventPages = Math.max(1, Math.ceil(events.length / pageSize))
   const rulePages = Math.max(1, Math.ceil(rules.length / pageSize))
+  // Cat danh sach tai trinh duyet nen chuyen trang khong can goi lai API.
   const visibleEvents = events.slice(eventsPage * pageSize, (eventsPage + 1) * pageSize)
   const visibleRules = rules.slice(rulesPage * pageSize, (rulesPage + 1) * pageSize)
+  // Khi thieu current, giao dien dung so chu hoac tong XP. Day chi la so hien thi, khong quyet dinh mo khoa.
   const progressText = rule => `${Math.min(rule.current ?? (rule.type === 'sticker' ? letters.length : totalXp), rule.target)}/${rule.target} ${rule.metric === 'xp' ? 'XP' : 'lượt'}`
   const pageControls = (page, total, setPage) => total > 1 && <nav className="journal-pagination" aria-label="Phân trang nhật ký"><button type="button" className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Trang trước</button><span>Trang {page + 1} / {total}</span><button type="button" className="secondary" disabled={page + 1 >= total} onClick={() => setPage(page + 1)}>Trang sau</button></nav>
   return <div className="journal-daily">
