@@ -38,6 +38,7 @@ const english = {
   'Lưu thay đổi cho bài nhật ký này?': 'Save changes to this journal entry?',
 }
 
+// Chon ban dich theo ngon ngu giao dien va dung lai nhan goc khi thieu ban dich.
 export function useJournalText() {
   const [language] = useLandingLanguage()
   return { language, t: text => language === 'en' ? english[text] ?? text : text }

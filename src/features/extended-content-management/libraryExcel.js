@@ -15,24 +15,30 @@ const aliases = {
   category: ['category', 'chuyên mục', 'phân loại'], path: ['path', 'đường dẫn nội bộ', 'đường dẫn trong ứng dụng'], url: ['url', 'url nguồn', 'liên kết nguồn'],
 }
 
+// Doi o trong thanh chuoi rong de khong nhap nham chu null vao tai lieu.
 function text(value) { return String(value ?? '').trim() }
+// Chap nhan nhieu ten tieu de cot cho cung mot truong.
 function readValue(row, names) {
   const key = Object.keys(row).find(value => names.includes(value.trim().toLocaleLowerCase('vi')))
   return key ? text(row[key]) : ''
 }
+// Neu co ban nhap thi dung noi dung moi nhat cua ban nhap de doi chieu.
 function dataOf(record) { return record?.draft ?? record?.published ?? {} }
 
+// Uu tien trang tinh Library, neu khong co thi doc trang dau tien.
 export function parseLibraryWorkbook(arrayBuffer, existingRecords = []) {
   const workbook = XLSX.read(arrayBuffer, { type: 'array' })
   const sheetName = workbook.SheetNames.find(name => name.toLocaleLowerCase('vi') === 'library') ?? workbook.SheetNames[0]
   if (!sheetName) return { items: [], errors: [{ row: 0, column: '', message: 'File không có sheet dữ liệu.' }] }
   const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' })
   if (!rows.length) return { items: [], errors: [{ row: 2, column: '', message: 'Sheet không có dòng dữ liệu.' }] }
+  // Tach ma va ten da ton tai tren he thong khoi cac gia tri lap trong cung tep.
   const existingIds = new Set(existingRecords.map(record => record.id).filter(Boolean))
   const existingTitles = new Set(existingRecords.map(record => dataOf(record).title).filter(Boolean).map(value => value.toLocaleLowerCase('vi')))
   const seenIds = new Set(); const seenTitles = new Set(); const items = []; const errors = []
   rows.forEach((row, index) => {
     if (!Object.values(row).some(value => text(value))) return
+    // Dong dau la tieu de nen so dong tren Excel bat dau tu 2.
     const rowNumber = index + 2; const id = readValue(row, aliases.id); const title = readValue(row, aliases.title)
     const description = readValue(row, aliases.description); const category = readValue(row, aliases.category); const path = readValue(row, aliases.path); const url = readValue(row, aliases.url)
     const rowErrors = []; const add = (column, message) => rowErrors.push({ row: rowNumber, column, message })
@@ -55,6 +61,7 @@ export function parseLibraryWorkbook(arrayBuffer, existingRecords = []) {
   return { items, errors }
 }
 
+// Chuyen cac truong tai lieu ve dung cac cot cua mau nhap.
 export function exportLibraryWorkbook(records) {
   const rows = records.map(record => { const data = dataOf(record); return {
     ID: record.id ?? '', 'Tên tài liệu': data.title ?? '', 'Mô tả': data.description ?? '', 'Chuyên mục': data.category ?? '',
@@ -73,4 +80,5 @@ export function exportLibraryWorkbook(records) {
   return result
 }
 
+// Tao tep Excel tu cac ban ghi ma trang quan ly truyen vao.
 export function downloadLibraryExport(records) { XLSX.writeFile(exportLibraryWorkbook(records), 'thu-vien.xlsx') }

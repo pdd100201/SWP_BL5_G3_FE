@@ -19,6 +19,7 @@ const topik = [
   ['TOPIK II', 'Ôn đề trung cấp', 'Luyện nghe và đọc với đoạn dài hơn.', '/learn/topik?level=II'],
 ]
 
+// Nhom dang chon quyet dinh bo bai can tai. Ma bo bai dung de lay danh sach bai hoc.
 export default function StudyRoomPage({ name, apiEnabled }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const [section, setSection] = useState('PRONUNCIATION')
@@ -47,6 +48,7 @@ export default function StudyRoomPage({ name, apiEnabled }) {
   }, [apiEnabled, section])
   const cards = section === 'TEXTBOOK' ? textbooks : section === 'TOPIK' ? topik : readingSamples.map(item =>
     [item.pattern, item.title, item.translation, '/learn/reading/practice?lesson=' + encodeURIComponent(item.id)])
+  // Tao the phat am mau cho nhanh hien thi khi API bi tat.
   const pronunciationCards = demoStages.map(stage => ({ ...stage, learned: 0 }))
   const activePronunciation = selected ?? pronunciationCards[3]
 

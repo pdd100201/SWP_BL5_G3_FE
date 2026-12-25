@@ -9,6 +9,7 @@ const endpoints = {
   tutors: '/api/v1/tutors',
 }
 
+// Tang revision de thu lai cung duong dan ma khong dung ket qua cu.
 export function usePublicRequest(path, validate) {
   const [revision, setRevision] = useState(0)
   const [state, setState] = useState(null)
@@ -27,6 +28,7 @@ export function usePublicRequest(path, validate) {
       .catch(error => {
         if (active) setState({ requestKey, data: null, error })
       })
+    // Huy yeu cau cu khi doi bo loc de phan hoi cham khong ghi de trang moi.
     return () => {
       active = false
       controller.abort()
@@ -42,11 +44,13 @@ export function usePublicRequest(path, validate) {
   }
 }
 
+// Kiem tra danh sach va thong tin phan trang truoc khi hien thi du lieu API.
 function isCatalogPage(data) {
   return data && Array.isArray(data.items) && Number.isInteger(data.page) && data.page >= 0
     && Number.isInteger(data.size) && data.size > 0 && typeof data.hasNext === 'boolean'
 }
 
+// Tao duong dan tu loai danh muc, tu khoa va trang. Thu vien dung khoa library.
 export function usePublicCatalog(kind, { apiEnabled = true, initialQuery = '', size = 12 } = {}) {
   const [filters, setFilters] = useState({ q: initialQuery, category: '', location: '', subject: '', order: 'newest', page: 0, size })
   // Dong goi tu khoa va phan trang; Podcast gui them tieu chi sap xep.

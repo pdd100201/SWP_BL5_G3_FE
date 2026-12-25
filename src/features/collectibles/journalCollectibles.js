@@ -1,3 +1,4 @@
+// Du lieu mau cho giao dien khi khong tai duoc bo suu tap qua phien hoc vien.
 const postcards = [
   ['dawn', 'Nắng đầu ngày', '아침 햇살', '☀', 'amber', null, 'Bưu thiếp chào mừng'],
   ['rain', 'Cơn mưa bên hiên', '빗소리', '☂', 'blue', 'letter', 'Luyện viết 1 chữ hôm nay'],
@@ -18,6 +19,7 @@ const stickers = [
   ['brush', 'Bút luyện chữ', '글씨', '✒', 'rose', 'hangul', 'Xác nhận hoàn thành Luyện viết'],
 ]
 
+// Doi cac moc hoc tap thanh trang thai mo khoa cuc bo, khong ghi vao user_rewards.
 export function journalCollectibles(progress, lettersToday, earned = []) {
   const reached = {
     letter: lettersToday >= 1, 'letters-three': lettersToday >= 3, 'letters-five': lettersToday >= 5,

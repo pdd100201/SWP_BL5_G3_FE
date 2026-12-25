@@ -5,6 +5,7 @@ import './achievements.css'
 import { accountRequest } from '../../../shared/api/accountRequest.js'
 import { getAuthSession } from '../../authentication/index.js'
 import { useState } from 'react'
+// Hanh trinh hien thi tung phan ngay khi API tuong ung tra ket qua.
 export default function AchievementsPage() {
   // Tong quan, lo trinh, huy hieu va nhiem vu ngay duoc tai tu bon API rieng.
   const summary = useApiData('/api/v1/achievements/me/summary')
@@ -21,6 +22,7 @@ export default function AchievementsPage() {
       const session = await getAuthSession()
       await accountRequest('/achievements/me/daily-quest/claim', session, 'POST')
       setClaimConfirmed(true); setClaimMessage('')
+      // Tai lai ca nhiem vu va tong XP sau khi nhan thuong de tranh cong diem hai lan tren giao dien.
       quest.retry(); summary.retry()
     }
     catch (error) {
@@ -32,6 +34,7 @@ export default function AchievementsPage() {
     }
     finally { setClaiming(false) }
   }
+  // Ma muc tieu quyet dinh duong dan khi hoc vien bam Di den muc tieu.
   const goalRoutes = { writing: '/practise', recognition: '/recognize', reading: '/learn/reading/practice?lesson=reading-greeting-1' }
   return <section className="achievements-page">
     <h1>Hành trình</h1><p className="lede">Chuỗi ngày học · Huy hiệu · Những bước tiến nhỏ</p>

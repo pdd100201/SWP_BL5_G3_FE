@@ -5,6 +5,7 @@ import { usePublicCatalog } from '../../hooks/usePublicCatalog.js'
 import { PublicCatalogPagination, PublicCatalogStatus } from '../../components/PublicCatalog.jsx'
 import './library.css'
 
+// Trang Thu vien nhan tu khoa va danh sach tu cung mot hook de dong bo ket qua khi doi trang.
 export default function LibraryPage({ apiEnabled = true }) {
   // Dung danh muc library de tai ket qua tim kiem va phan trang tu API khi duoc bat.
   const catalog = usePublicCatalog('library', { apiEnabled })

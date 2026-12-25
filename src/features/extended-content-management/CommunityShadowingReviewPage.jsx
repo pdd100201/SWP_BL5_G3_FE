@@ -4,6 +4,7 @@ import { getAuthSession } from '../authentication/index.js'
 import { accountRequest } from '../../shared/api/accountRequest.js'
 import './extended-content-management.css'
 
+// Man hinh dung chung cho cac thao tac xem va duyet video cong dong.
 export default function CommunityShadowingReviewPage({ area = 'manage' }) {
   const [items, setItems] = useState([])
   const [message, setMessage] = useState('Đang tải bài chờ duyệt…')

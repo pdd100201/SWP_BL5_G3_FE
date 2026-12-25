@@ -44,13 +44,17 @@ const conditions = [
   ['recognition', 'Hoàn thành bài Nhận diện'], ['pronunciation', 'Hoàn thành bài Phát âm'],
 ]
 const initial = { code: '', title: '', koreanQuote: '', description: '', imageUrl: '', metric: 'none', target: 1, availableMonth: '', displayOrder: 0, enabled: true, draft: false }
+// Tra ten dieu kien theo ma metric, giu ma goc neu khong tim thay.
 const nameOf = (metric, tr) => tr(conditions.find(([id]) => id === metric)?.[1] ?? metric)
+// Dieu kien none khong kem so luot. Cac dieu kien khac hien them muc tieu.
 const missionOf = (metric, target, tr, en) => metric === 'none' ? nameOf(metric, tr) : `${nameOf(metric, tr)}: ${target} ${en ? 'times' : 'lượt'}`
+// Tao ma tu tieu de de dien san khi them phan thuong.
 function titleToCode(title) {
   return title.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70)
 }
 
+// Chuyen loi tu API thanh thong bao tieng Viet cho nguoi quan ly.
 function rewardErrorMessage(error, fallback = 'Không thể thực hiện thao tác. Vui lòng thử lại.') {
   const message = String(error?.message || '').toLowerCase()
   if (message.includes('reward code already exists')) return 'Mã phần thưởng đã tồn tại. Vui lòng đổi mã khác.'
@@ -68,6 +72,7 @@ function rewardErrorMessage(error, fallback = 'Không thể thực hiện thao t
   return fallback
 }
 
+// Kiem tra cac truong bat buoc truoc khi cho cong bo muc dang nhap.
 function missingPublicationField(item) {
   if (!item.title?.trim()) return 'title'
   if (!item.koreanQuote?.trim()) return 'koreanQuote'
@@ -79,6 +84,7 @@ function missingPublicationField(item) {
   return null
 }
 
+// Tab dang chon quyet dinh loai phan thuong khi tai danh sach va nhap Excel.
 export default function RewardManagementPage({ session }) {
   const [language] = useLandingLanguage()
   const en = language === 'en'
@@ -112,12 +118,14 @@ export default function RewardManagementPage({ session }) {
 
   useEffect(() => { if (editing && dialog.current && !dialog.current.open) dialog.current.showModal() }, [editing])
 
+  // Mo form trong khi tao moi hoac dien lai du lieu cua dong dang sua.
   function open(row) {
     setEditing(row ?? 'new')
     setForm(row ? { ...row, metric: row.condition?.metric ?? 'none', target: Number(row.condition?.target ?? 1) } : { ...initial })
     setNotice('')
   }
 
+  // Dung chung duong dan quan ly, chi noi them ma khi thao tac tren mot muc da co.
   async function send(method, id, body) {
     return getJson('/api/v1/management/rewards' + (id ? '/' + id : ''), {
       method, headers: { 'Content-Type': 'application/json', [session.csrfHeader]: session.csrfToken },
@@ -146,6 +154,7 @@ export default function RewardManagementPage({ session }) {
     finally { setBusy(false) }
   }
 
+  // Gui lenh xoa mot muc sau buoc xac nhan, sau do tai lai danh sach.
   async function remove() {
     setBusy(true); setNotice('')
     try { await send('DELETE', deleting.id); setDeleting(null); list.retry(); setNotice(en ? `Deleted ${label}.` : 'Đã xóa ' + label + '.') }
@@ -166,16 +175,19 @@ export default function RewardManagementPage({ session }) {
     finally { setBusy(false) }
   }
 
+  // Bam lai mot dong da chon de bo ma khoi danh sach xoa.
   function toggleSelected(id) {
     setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
   }
 
+  // Chi thay doi lua chon cua cac dong dang hien thi sau khi loc.
   function toggleAllVisible() {
     setSelectedIds(current => allVisibleSelected
       ? current.filter(id => !visible.some(row => row.id === id))
       : [...new Set([...current, ...visible.map(row => row.id)])])
   }
 
+  // Cong bo ban nhap hoac dao trang thai bat tat. Neu thieu thong tin thi mo form sua.
   async function changeStatus() {
     if (!changing || busy) return
     const row = changing

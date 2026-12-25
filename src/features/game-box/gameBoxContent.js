@@ -33,6 +33,7 @@ const defaults = {
 
 const keyFor = gameId => `dami-game-box-questions:${gameId}`
 
+// Chuan hoa cau hoi da luu theo cau truc cua tung tro truoc khi hien thi.
 function normalizeQuestion(gameId, question) {
   if (!question || typeof question !== 'object') return question
   if (gameId !== 'hangul_block') return question
@@ -58,6 +59,7 @@ export function saveGameBoxQuestions(gameId, questions) {
   window.dispatchEvent(new CustomEvent('dami-game-box-questions-changed', { detail: { gameId } }))
 }
 
+// Sinh ma cau hoi theo tro choi va doi chieu voi cac ma dang co.
 export function createGameBoxQuestionId(gameId, questions) {
   const prefix = { word_match: 'word', hangul_block: 'block', audio_snap: 'audio', sentence_domino: 'sentence' }[gameId] ?? 'question'
   return `${prefix}-${String(questions.length + 1).padStart(3, '0')}-${Date.now().toString(36)}`

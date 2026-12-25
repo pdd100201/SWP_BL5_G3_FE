@@ -18,6 +18,7 @@ const missions = {
   pronunciation: ['Hoàn thành bài Phát âm', '/pronunciation'],
 }
 
+// Tab dang chon quyet dinh can tai nhat ky ngay, bo suu tap hay ghi chu tay.
 export default function JournalPage({ apiEnabled, session, progress, lettersToday }) {
   const { language, t } = useJournalText()
   const [tab, setTab] = useState('daily')
@@ -49,6 +50,7 @@ export default function JournalPage({ apiEnabled, session, progress, lettersToda
     return () => window.clearInterval(timer)
   }, [])
 
+  // Dung trang thai mo khoa cua tung the de hien noi dung va tien do.
   function renderCards(items) {
     return <div className="journal-card-grid">{items.map(item => <Panel key={item.code} className={'journal-card' + (item.unlocked ? '' : ' locked')}>
       <div className={'journal-card-art ' + (item.unlocked ? 'journal-art-' + (item.tone ?? 'mint') : 'journal-art-locked')}>
@@ -98,6 +100,7 @@ export default function JournalPage({ apiEnabled, session, progress, lettersToda
   </section>
 }
 
+// Tach trang hoat dong va trang dieu kien de hai danh sach chuyen trang doc lap.
 function DailyLog({ data, loading, error, retry, progress }) {
   if (!data && loading) return <Panel><p>Đang tải nhật ký ngày…</p></Panel>
   if (error) return <Panel><p role="alert">Không tải được nhật ký ngày.</p><small className="journal-error-detail">{error.status ? `Máy chủ trả HTTP ${error.status}.` : 'Không kết nối được backend tại cổng 8080.'}</small><button type="button" onClick={retry}>Thử lại</button></Panel>
@@ -116,6 +119,7 @@ function DailyLog({ data, loading, error, retry, progress }) {
   const visibleRules = rules.slice(rulesPage * pageSize, (rulesPage + 1) * pageSize)
   // Khi thieu current, giao dien dung so chu hoac tong XP. Day chi la so hien thi, khong quyet dinh mo khoa.
   const progressText = rule => `${Math.min(rule.current ?? (rule.type === 'sticker' ? letters.length : totalXp), rule.target)}/${rule.target} ${rule.metric === 'xp' ? 'XP' : 'lượt'}`
+  // Dung chung hai nut chuyen trang nhung cap nhat dung danh sach duoc chon.
   const pageControls = (page, total, setPage) => total > 1 && <nav className="journal-pagination" aria-label="Phân trang nhật ký"><button type="button" className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Trang trước</button><span>Trang {page + 1} / {total}</span><button type="button" className="secondary" disabled={page + 1 >= total} onClick={() => setPage(page + 1)}>Trang sau</button></nav>
   return <div className="journal-daily">
     <div className="journal-kpi-grid"><Panel><strong>XP hôm nay</strong><b>+{totalXp} XP</b><small>Mục tiêu {data?.dailyGoalXp ?? 150} XP</small></Panel><Panel><strong>Chữ đã học</strong><b>{letters.length}</b><small>{letters.length ? letters.map(item => item.char).join(' · ') : 'Chưa có chữ'}</small></Panel><Panel><strong>Bài luyện & thi</strong><b>{events.length}</b><small>{events.filter(item => item.module !== 'topik').length} luyện</small></Panel><Panel><strong>Phần thưởng ngày</strong><b>{data?.rewardsEarned?.length ?? 0}</b><small>Đã mở khóa</small></Panel></div>

@@ -28,6 +28,7 @@ function generatedCode(prefix, title) {
   return prefix + '-' + (slug || 'item') + '-' + crypto.randomUUID().slice(0, 8)
 }
 
+// Khi mo form sua tai lieu, chon du lieu theo trang thai ban nhap va ban cong bo.
 function editorData(kind, record) {
   const draft = record.draft
   const published = record.published
@@ -112,6 +113,7 @@ function TutorApplicationManagement({ area }) {
   </Page>
 }
 
+// Kiem tra truong du lieu theo loai noi dung truoc khi gui ban nhap.
 function validateData(kind, data) {
   for (const [key, label, type] of catalogKinds[kind].fields) {
     if (type === 'required' && !String(data[key] ?? '').trim()) return 'Vui lòng nhập ' + label.toLowerCase() + '.'
@@ -124,6 +126,7 @@ function validateData(kind, data) {
   return ''
 }
 
+// Quan ly danh sach theo kind. Thu vien dung ma library de chon API va mau Excel.
 function CatalogContent({ kind, area }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const presentation = catalogPresentation(kind)
@@ -155,6 +158,7 @@ function CatalogContent({ kind, area }) {
 
   useEffect(() => { active.current = true; return () => { active.current = false } }, [])
   useEffect(() => {
+    // Doi nguoi dung tam ngung go truoc khi tim kiem va dat lai trang dau.
     const timer = setTimeout(() => setQuery(value => ({ ...value, q: search.trim(), page: 0 })), 240)
     return () => clearTimeout(timer)
   }, [search])
@@ -172,6 +176,7 @@ function CatalogContent({ kind, area }) {
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true); setListError('')
+    // Chi cap nhat danh sach neu yeu cau van con hieu luc khi nhan phan hoi.
     readCatalog(kind, query, controller.signal).then(result => {
       if (controller.signal.aborted) return
       setCatalog(result)
@@ -188,6 +193,7 @@ function CatalogContent({ kind, area }) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [editor?.dirty])
 
+  // Dung chung trang thai dang xu ly va bao loi cho cac thao tac quan ly.
   async function perform(task) {
     if (inFlight.current) return
     inFlight.current = true; setBusy(true); setError(''); setNotice('')
@@ -195,7 +201,9 @@ function CatalogContent({ kind, area }) {
       if (active.current) { setError(errorMessage(problem)); setConflict(problem.status === 409) }
     } finally { inFlight.current = false; if (active.current) setBusy(false) }
   }
+  // Khoi tao form moi voi phien ban danh muc hien tai.
   function createDraft() { setError(''); setNotice(''); setConflict(false); setEditor({ id: '', isNew: true, version: catalog.version, data: initialData(kind), dirty: false }) }
+  // Nap chi tiet tu API nhung khong ghi de neu nguoi dung da sua form hoac chon muc khac.
   function edit(record) {
     setError(''); setConflict(false)
     setEditor({ id: record.id, isNew: false, version: record.version ?? catalog?.version, data: editorData(kind, record), dirty: false })
@@ -242,12 +250,15 @@ function CatalogContent({ kind, area }) {
       : kind === 'blog' ? { title: editor.data.title, category: editor.data.category ?? '', preview: editor.data.preview ?? '', cover: editor.data.cover ?? [], coverImage: editor.data.coverImage ?? '', sections: editor.data.sections ?? [], activity: editor.data.activity ?? null, publishedAt: editor.data.publishedAt ?? null } : readingData
     perform(async () => { await changeItem(kind, id, editor.isNew ? 'create' : 'draft', editor.version, data); if (!active.current) return; setEditor(null); setConflict(false); setNotice(t('Đã lưu bản nháp. Bản công bố cũ được giữ nguyên.')); setReload(value => value + 1) })
   }
+  // Luu thao tac chuyen trang thai de nguoi quan ly xac nhan.
   function transition(record, action) {
     setTransitionRequest({ record, action })
   }
+  // Giu lai dong can xoa cho den khi nguoi dung xac nhan.
   function remove(record) {
     setDeleteRequest(record)
   }
+  // Kiem tra phien ban cua muc can xoa truoc khi gui yeu cau.
   function confirmDelete() {
     if (!deleteRequest) return
     const record = deleteRequest
@@ -271,20 +282,24 @@ function CatalogContent({ kind, area }) {
       setReload(value => value + 1)
     })
   }
+  // Gui hanh dong da xac nhan cung phien ban de phat hien xung dot.
   function confirmTransition() {
     if (!transitionRequest) return
     const { record, action } = transitionRequest
     setTransitionRequest(null)
     perform(async () => { await changeItem(kind, record.id, action, catalog.version); if (!active.current) return; setConflict(false); setNotice(action === 'publication' ? t('Đã công bố bản nháp.') : t('Đã ngừng công bố và giữ bản nháp.')); setReload(value => value + 1) })
   }
+  // Sao chep lien ket de mo noi dung tu ben ngoai trang quan ly.
   async function copyLink(record) {
     const data = catalogData(record)
     const value = data.url || data.path || record.id
     try { await navigator.clipboard.writeText(value); setNotice(t('Đã sao chép liên kết/mã') + ' ' + record.id + '.') }
     catch { setError('Không sao chép được liên kết. Mã học liệu: ' + record.id) }
   }
+  // Nap lai phien ban danh muc khi du lieu tren may chu da thay doi.
   function refreshVersion() { perform(async () => { const latest = editor && !editor.isNew ? await readItem(kind, editor.id) : await readCatalog(kind, { size: 1 }); if (!active.current) return; if (editor) setEditor(value => ({ ...value, version: latest.version })); setConflict(false); setNotice(t('Đã tải phiên bản mới và giữ nội dung đang sửa.')); setReload(value => value + 1) }) }
 
+  // Doc tep va chon bo phan tich theo danh muc. Buoc nay chi tao ban xem truoc.
   async function handleExcelImport(event, importKind) {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -311,6 +326,7 @@ function CatalogContent({ kind, area }) {
     }
   }
 
+  // Neu con dong loi thi dung. Moi lan tao nhap thanh cong se tra phien ban cho dong tiep theo.
   async function confirmExcelImport() {
     if (!excelPreview?.items.length || excelPreview.errors.length) return
     setExcelSaving(true); setError(''); setNotice('')
@@ -342,6 +358,7 @@ function CatalogContent({ kind, area }) {
   const disabled = busy || loading || !!listError || !catalog || !!editor
   const pages = Math.max(1, Math.ceil((catalog?.total ?? 0) / query.size))
   const activeFilters = [query.q && ['Từ khóa', query.q, () => { setSearch(''); setQuery(value => ({ ...value, q: '', page: 0 })) }], query.status !== 'ALL' && ['Trạng thái', statuses[query.status], () => setQuery(value => ({ ...value, status: 'ALL', page: 0 }))], kind !== 'pronunciation' && filter && [presentation.filter, filter, () => setFilter('')]].filter(Boolean)
+  // Doi thu tu sap xep khi bam lai tieu de cot dang chon.
   function updateSort(column) { setSort(previous => previous.column === column ? { column, direction: previous.direction === 'asc' ? 'desc' : 'asc' } : { column, direction: 'asc' }) }
 
   return <section className="extended-management extended-catalog-page" aria-busy={busy || loading}>
@@ -363,6 +380,7 @@ function CatalogContent({ kind, area }) {
   </section>
 }
 
+// Form dung chung giu thao tac dong va luu trong cung hop thoai.
 function EditorModal({ children, busy, onCancel }) {
   const ref = useRef(null)
   const [language] = useLandingLanguage()
@@ -377,6 +395,7 @@ function EditorModal({ children, busy, onCancel }) {
       document.body.style.overflow = previousOverflow
     }
   }, [])
+  // Khong dong form trong luc dang gui yeu cau.
   const close = () => { if (!busy) onCancel() }
   const closeOnBackdrop = event => { if (event.target === ref.current) close() }
   return <dialog ref={ref} className="extended-editor-modal" aria-label={t('Chỉnh sửa học liệu')} onClick={closeOnBackdrop} onCancel={event => { event.preventDefault(); close() }}>
@@ -385,21 +404,25 @@ function EditorModal({ children, busy, onCancel }) {
   </dialog>
 }
 
+// Che do bang dung chung du lieu va thao tac voi che do luoi.
 function CatalogTable({ kind, items, columns, sort, onSort, disabled, onEdit, onPreview, onCopy, onTransition, onDelete }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   return <div className="extended-table-wrap"><table className={`extended-table extended-table-${kind}`}><thead><tr>{columns.map(([id, label]) => <SortableHeader key={id} column={id} label={label} sort={sort} onSort={onSort} />)}<th>{t('Trạng thái')}</th><th>{t('Thao tác')}</th></tr></thead><tbody>{items.map(record => <tr key={record.id}>{columns.map(([id]) => <td key={id}>{renderCell(kind, id, record)}</td>)}<td><Status status={record.status} /></td><td><RowActions record={record} disabled={disabled} onEdit={onEdit} onPreview={onPreview} onCopy={onCopy} onTransition={onTransition} onDelete={onDelete} /></td></tr>)}</tbody></table></div>
 }
 
+// Moi the trong luoi dai dien cho mot muc cua danh muc hien tai.
 function CatalogGrid({ kind, items, disabled, onEdit, onPreview, onCopy, onTransition, onDelete }) {
   return <div className="extended-grid">{items.map(record => { const data = catalogData(record); return <article className="extended-grid-card" key={record.id}><Status status={record.status} /><h2 lang={kind === 'sounds' ? 'ko' : undefined}>{data.title ?? data.name ?? data.hangul ?? record.id}</h2><p>{data.korean || data.description || data.guidance || data.explanation || data.preview || data.category || '—'}</p><code>{record.id}</code><RowActions record={record} disabled={disabled} onEdit={onEdit} onPreview={onPreview} onCopy={onCopy} onTransition={onTransition} onDelete={onDelete} /></article> })}</div>
 }
 
+// Chuyen su kien bam tieu de cot cho ham sap xep cua trang.
 function SortableHeader({ column, label, sort, onSort }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   const active = sort.column === column
   return <th aria-sort={active ? sort.direction === 'asc' ? 'ascending' : 'descending' : 'none'}><button type="button" className="extended-sort" onClick={() => onSort(column)} title={t('Sắp xếp theo') + ' ' + t(label)}>{t(label)} <span aria-hidden="true">{active ? sort.direction === 'asc' ? '↑' : '↓' : '↕'}</span></button></th>
 }
 
+// Chon cach hien thi gia tri o theo cot va loai noi dung.
 function renderCell(kind, column, record) {
   const data = catalogData(record)
   if (column === 'id') return <code className="extended-code">{record.id}</code>
@@ -417,19 +440,23 @@ function renderCell(kind, column, record) {
   return '—'
 }
 
+// Doi ma trang thai cua ban ghi thanh nhan hien thi.
 function Status({ status }) { const [language] = useLandingLanguage(); const t = useText(language); const label = status === 'PUBLISHED' ? 'Đang công bố' : status === 'DRAFT' ? 'Bản nháp' : status === 'REVISION' ? 'Có bản sửa nháp' : statuses[status] ?? status; return <span className={'extended-status ' + (status === 'PUBLISHED' ? 'is-published' : '')}><span aria-hidden="true" />{t(label)}</span> }
 
+// Gom cac nut thao tac cua mot ban ghi de dung lai tren bang va luoi.
 function RowActions({ record, disabled, onEdit, onPreview, onTransition, onDelete }) {
   const [language] = useLandingLanguage(); const t = useText(language)
   return <div className="extended-row-actions"><button type="button" className="secondary" disabled={disabled} onClick={() => onPreview(record)}>{t('Xem')}</button><button type="button" className="secondary" disabled={disabled} onClick={() => onEdit(record)}>{t('Chỉnh sửa')}</button>{record.draft ? <button type="button" disabled={disabled} onClick={() => onTransition(record, 'publication')}>{t('Công bố')}</button> : record.published && <button type="button" className="secondary" disabled={disabled} onClick={() => onTransition(record, 'unpublication')}>{t('Ngừng công bố')}</button>}{onDelete && <button type="button" className="secondary" disabled={disabled} onClick={() => onDelete(record)}>{t('Xóa')}</button>}</div>
 }
 
+// Cho phep doc noi dung truoc khi quyet dinh sua hoac cong bo.
 function PreviewDialog({ kind, record, onClose }) {
   const ref = useRef(null); const data = catalogData(record); const presentation = catalogPresentation(kind)
   useEffect(() => { if (ref.current && !ref.current.open) ref.current.showModal() }, [])
   return <dialog ref={ref} className="extended-preview" onClose={onClose}><button type="button" className="extended-preview-close secondary" onClick={onClose}>Đóng</button><span className="eyebrow">XEM TRƯỚC {presentation.title.toUpperCase()}</span><h2>{data.title || data.name || data.hangul || record.id}</h2><p>{data.korean || data.description || data.guidance || data.explanation || data.preview || 'Chưa có mô tả.'}</p><dl><dt>Mã hệ thống</dt><dd><code>{record.id}</code></dd><dt>Trạng thái</dt><dd><Status status={record.status} /></dd></dl></dialog>
 }
 
+// Hien rieng cac dong hop le va loi de nguoi dung sua tep truoc khi nhap.
 function ExcelImportDialog({ kind, preview, saving, onCancel, onConfirm }) {
   const ref = useRef(null)
   useEffect(() => { if (ref.current && !ref.current.open) ref.current.showModal() }, [])
@@ -445,6 +472,7 @@ function ExcelImportDialog({ kind, preview, saving, onCancel, onConfirm }) {
   </dialog>
 }
 
+// Chon mau xuat Excel theo loai danh muc dang quan ly.
 function exportCatalog(kind, records) {
   const lines = [['kind', 'id', 'title', 'status'], ...records.map(record => { const data = catalogData(record); return [kind, record.id, data.title || data.name || data.hangul || '', record.status] })]
   const csv = lines.map(row => row.map(value => '"' + String(value).replaceAll('"', '""') + '"').join(',')).join('\n')

@@ -10,12 +10,15 @@ const moods = [
   ['peaceful', '🌿', 'Thư thái'],
   ['sad', '💧', 'Buồn'],
 ]
+// Khoi tao ngay theo trinh duyet moi lan tao ghi chu moi.
 const blankEntry = () => ({ title: '', date: new Date().toLocaleDateString('en-CA'), content: '', mood: '', koreanText: '' })
 
+// Dem cac doan co noi dung giua cac dau ket cau, khong kiem tra ngon ngu.
 function koreanSentenceCount(value) {
   return value.trim() ? value.trim().split(/[.!?。！？]+/).filter(part => part.trim()).length || 1 : 0
 }
 
+// Tach tu khoa dang go khoi tu khoa gui API de tranh tai lai theo tung phim.
 export default function WritingJournal({ session }) {
   const { language, t } = useJournalText()
   const dialog = useRef(null)
@@ -59,6 +62,7 @@ export default function WritingJournal({ session }) {
     setNotice('')
   }
 
+  // Chan bam luu lap trong khi cho phan hoi, sau do tai lai trang dau.
   async function save() {
     if (pending || !editing) return
     setPending(true); setNotice('')
@@ -72,6 +76,7 @@ export default function WritingJournal({ session }) {
     finally { setPending(false) }
   }
 
+  // Neu khong co ban ghi dang cho xac nhan thi khong gui lenh xoa.
   async function remove() {
     if (!deleting || pending) return
     setPending(true)

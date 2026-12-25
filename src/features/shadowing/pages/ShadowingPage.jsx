@@ -4,10 +4,12 @@ import ShadowingPlayer from '../components/ShadowingPlayer.jsx'
 import { useEffect, useState } from 'react'
 import './shadowing.css'
 
+// Tach ma video tu lien ket YouTube de dung cho trinh phat.
 function youtubeId(url) {
   return url?.match(/[?&]v=([^&]+)/)?.[1] ?? url?.match(/youtu\.be\/([^?]+)/)?.[1] ?? ''
 }
 
+// Chuyen du lieu bai gui cong dong ve cau truc ma trinh phat can.
 function normalizeCommunity(video) {
   return { ...video, videoId: youtubeId(video.videoUrl), end: 360 }
 }
@@ -27,6 +29,7 @@ function parseTranscript(text) {
   return cues
 }
 
+// Duong dan xac dinh dang xem danh sach hay hoc mot video cu the.
 export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
   const community = path.startsWith('/community-shadowing')
   const listPath = community ? '/community-shadowing' : '/learn/shadowing'
@@ -48,6 +51,7 @@ export default function ShadowingPage({ path, videos, lesson, saved, onSave }) {
     let cancelled = false
     setLoadingCommunity(true)
     setCommunityError('')
+    // Tai song song video cong khai va bai cua ca nhan khi dang o trang danh sach.
     const load = async () => {
       try {
         const [publishedResponse, mineResponse] = await Promise.all([

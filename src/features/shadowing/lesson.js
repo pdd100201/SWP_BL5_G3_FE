@@ -13,11 +13,13 @@ export const lesson = {
   end: 302,
 }
 
+// Bo phan le cua giay va them so 0 de hien thi dang phut:giay.
 export function formatTime(seconds) {
   const whole = Math.floor(seconds)
   return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0')
 }
 
+// Chon cau bat dau gan nhat truoc moc phat. Het video thi tra ve -1.
 export function activeCueAt(seconds, video = lesson) {
   if (seconds >= video.end) return -1
   return video.cues.findLastIndex(cue => cue.start <= seconds)

@@ -5,6 +5,7 @@ import { loadYouTubePlayer } from '../youtubePlayer.js'
 import { accountRequest } from '../../../shared/api/accountRequest.js'
 import { getAuthSession } from '../../authentication/index.js'
 
+// Khoi phuc cau dang hoc khi ma video trung va bai hoc chua hoan thanh.
 export default function ShadowingPlayer({ lesson, saved, onSave, community = false }) {
   const container = useRef(null)
   const player = useRef(null)
@@ -25,6 +26,7 @@ export default function ShadowingPlayer({ lesson, saved, onSave, community = fal
     `${formatTime(item.start)}  ${item.korean}\n${item.romanization}\n${item.meaning}`,
   ).join('\n\n')
 
+  // Chon API hoan thanh theo nguon video. Video cong dong dung ma bai gui.
   async function completeLesson() {
     setCompleting(true)
     try {
@@ -37,6 +39,7 @@ export default function ShadowingPlayer({ lesson, saved, onSave, community = fal
     finally { setCompleting(false) }
   }
 
+  // Dong bo cau dang hien thi voi thoi gian phat cua trinh YouTube.
   useEffect(() => {
     let disposed = false
     let instance
@@ -88,6 +91,7 @@ export default function ShadowingPlayer({ lesson, saved, onSave, community = fal
     }
   }, [videoId, cues, startIndex])
 
+  // Tua video toi thoi diem bat dau cua cau nguoi hoc muon nghe lai.
   function playCue(index) {
     const start = cues[index].start
     player.current.seekTo(start, true)

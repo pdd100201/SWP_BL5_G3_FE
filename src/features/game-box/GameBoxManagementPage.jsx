@@ -8,6 +8,7 @@ import './game-box.css'
 
 const gameIds = Object.keys(gameBoxDefinitions)
 
+// Chon bieu tuong theo hanh dong tren dong cau hoi.
 function ActionIcon({ name }) {
   const paths = {
     edit: <><path d="M4 16.5V20h3.5L18.8 8.7a2.1 2.1 0 0 0-3-3L4 17.5" /><path d="m14.5 7.5 3 3" /></>,
@@ -17,6 +18,7 @@ function ActionIcon({ name }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">{paths[name]}</svg>
 }
 
+// Tao cac truong trong phu hop voi loai cau hoi dang them.
 function emptyQuestion(gameId) {
   if (gameId === 'word_match') return { korean: '', meaning: '' }
   if (gameId === 'hangul_block') return { meaning: '', syllables: '' }
@@ -29,6 +31,7 @@ function questionToForm(gameId, question) {
   return questionFormValues(gameId, question)
 }
 
+// Chuyen chuoi trong form thanh cau hoi co cau truc truoc khi luu.
 function parseQuestion(gameId, fields) {
   const get = key => String(fields[key] ?? '').trim()
   if (gameId === 'word_match') {
@@ -54,17 +57,21 @@ function parseQuestion(gameId, fields) {
   return { prompt: get('prompt'), correct, note: get('note') }
 }
 
+// Xac dinh muc do de loc cau hoi trong kho cua tro dang chon.
 function questionLevel(gameId, question, index) {
   if (gameId === 'sentence_domino') return index === 2 ? 'TOPIK II' : 'TOPIK I'
   if (gameId === 'audio_snap') return 'Sơ cấp'
   return gameId === 'hangul_block' ? 'Hangul' : 'Từ vựng'
 }
 
+// Dung chung hop thoai cho ca tao moi va sua cau hoi.
 function QuestionDialog({ gameId, value, onCancel, onSave }) {
   const dialog = useRef(null); const [fields, setFields] = useState(() => questionToForm(gameId, value ?? emptyQuestion(gameId))); const [error, setError] = useState('')
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal() }, [])
+  // Chi thay doi truong dang nhap, giu lai cac gia tri khac cua form.
   const set = (key, value) => setFields(previous => ({ ...previous, [key]: value }))
   const submit = event => { event.preventDefault(); try { onSave(parseQuestion(gameId, fields)) } catch (reason) { setError(reason.message) } }
+  // Tao o nhap lien ket voi truong tuong ung cua cau hoi.
   const input = (key, label, options = {}) => <label className="game-question-field">{label}{options.multiline ? <textarea value={fields[key]} onChange={event => set(key, event.target.value)} rows={options.rows ?? 3} placeholder={options.placeholder} /> : <input value={fields[key]} onChange={event => set(key, event.target.value)} placeholder={options.placeholder} />}{options.help && <small>{options.help}</small>}</label>
   return <dialog ref={dialog} className="game-question-dialog" onClick={event => { if (event.target === event.currentTarget) onCancel() }} onClose={onCancel}>
     <form onSubmit={submit}><header><div><span className="eyebrow">GAME BOX</span><h2>{value?.id ? 'Chỉnh sửa câu hỏi' : 'Tạo câu hỏi mới'}</h2><p>{gameBoxDefinitions[gameId].label}</p></div><button type="button" className="dialog-close" onClick={onCancel} aria-label="Đóng">×</button></header>
@@ -78,6 +85,7 @@ function QuestionDialog({ gameId, value, onCancel, onSave }) {
   </dialog>
 }
 
+// Cho xem loi theo dong truoc khi xac nhan them vao kho.
 function ImportDialog({ gameId, preview, onCancel, onConfirm }) {
   const dialog = useRef(null)
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal() }, [])
@@ -91,6 +99,7 @@ function ImportDialog({ gameId, preview, onCancel, onConfirm }) {
   </dialog>
 }
 
+// Chinh cac tham so cua tro dang chon truoc khi luu cau hinh.
 function ConfigFields({ config, gameId, onChange, onSave }) {
   const item = config[gameId]
   return <section className="game-admin-config-panel" aria-label="Cấu hình phiên chơi">
@@ -99,23 +108,30 @@ function ConfigFields({ config, gameId, onChange, onSave }) {
   </section>
 }
 
+// Hien danh sach tro khi chua chon kho cau hoi cu the.
 function Overview({ config }) {
   return <Page title="Quản lý Game Box" description="Quản lý riêng từng trò chơi, cấu hình phiên và ngân hàng câu hỏi."><div className="game-admin-toolbar"><LinkButton to="/admin/catalog" secondary>← Khu quản trị</LinkButton></div><div className="game-admin-grid">{gameIds.map(id => { const item = gameBoxDefinitions[id]; return <article className="game-admin-card game-admin-overview-card" key={id}><span className="eyebrow">{item.icon} GAME BOX</span><h2>{item.label}</h2><p>{item.description}</p><dl><div><dt>Trạng thái</dt><dd>{config[id].enabled ? 'Đang bật' : 'Đang tắt'}</dd></div><div><dt>Số vòng</dt><dd>{config[id].rounds}</dd></div></dl><LinkButton to={'/admin/game-box/' + id}>Quản lý game và câu hỏi →</LinkButton></article> })}</div></Page>
 }
 
+// Dung gameId tren duong dan de chon kho cau hoi va cau hinh.
 export default function GameBoxManagementPage({ gameId }) {
   const [config, setConfig] = useState(readGameBoxConfig); const [questions, setQuestions] = useState(() => gameId ? readGameBoxQuestions(gameId) : []); const [search, setSearch] = useState(''); const [levelFilter, setLevelFilter] = useState('all'); const [statusFilter, setStatusFilter] = useState('all'); const [editing, setEditing] = useState(null); const [deleting, setDeleting] = useState(null); const [importPreview, setImportPreview] = useState(null); const [notice, setNotice] = useState(''); const importInput = useRef(null)
   useEffect(() => { const sync = event => { setConfig(readGameBoxConfig()); if (!gameId || !event.detail || event.detail.gameId === gameId) setQuestions(gameId ? readGameBoxQuestions(gameId) : []) }; window.addEventListener('dami-game-box-config-changed', sync); window.addEventListener('dami-game-box-questions-changed', sync); return () => { window.removeEventListener('dami-game-box-config-changed', sync); window.removeEventListener('dami-game-box-questions-changed', sync) } }, [gameId])
+  // Loc ngay tren danh sach da tai, khong gui yeu cau moi khi go tu khoa.
   const filtered = useMemo(() => { const term = search.trim().toLocaleLowerCase('vi'); return gameId ? questions.map((question, index) => ({ question, index, level: questionLevel(gameId, question, index), status: 'Đang sử dụng' })).filter(row => (!term || JSON.stringify(row.question).toLocaleLowerCase('vi').includes(term)) && (levelFilter === 'all' || row.level === levelFilter) && (statusFilter === 'all' || row.status === statusFilter)) : [] }, [gameId, levelFilter, questions, search, statusFilter])
   if (!gameId) return <Overview config={config} />
   const definition = gameBoxDefinitions[gameId]
   if (!definition) return <Page title="Không tìm thấy Game Box"><LinkButton to="/admin/game-box">Về quản lý Game Box</LinkButton></Page>
   const updateConfig = patch => setConfig(value => ({ ...value, [gameId]: { ...value[gameId], ...patch } }))
+  // Ghi cau hinh vao trinh duyet va thong bao cho trang choi.
   const saveConfig = () => { saveGameBoxConfig(config); setNotice('Đã lưu cấu hình game.') }
+  // Neu co ma dang sua thi thay cau hoi cu, neu khong thi them cau moi.
   const saveQuestion = data => { const next = editing?.id ? questions.map(question => question.id === editing.id ? { ...question, ...data } : question) : [...questions, { id: createGameBoxQuestionId(gameId, questions), ...data }]; setQuestions(next); saveGameBoxQuestions(gameId, next); setEditing(null); setNotice('Đã lưu câu hỏi.') }
+  // Doc tep de xem truoc, chua thay doi kho cau hoi o buoc chon tep.
   const handleImport = async event => { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; try { setImportPreview(parseGameBoxWorkbook(await file.arrayBuffer(), gameId, questions)) } catch (error) { setNotice(error.message || 'Không đọc được file Excel.') } }
   // Chi ghi du lieu sau buoc xem truoc va xac nhan nhap.
   const confirmImport = () => { const imported = importPreview.items.map((item, index) => ({ ...item, id: item.id || createGameBoxQuestionId(gameId, [...questions, ...importPreview.items.slice(0, index)]) })); const next = [...questions, ...imported]; setQuestions(next); saveGameBoxQuestions(gameId, next); setImportPreview(null); setNotice(`Đã nhập ${imported.length} câu hỏi.`) }
+  // Loc bo ma da xac nhan xoa roi luu danh sach con lai.
   const removeQuestion = () => { const next = questions.filter(question => question.id !== deleting); setQuestions(next); saveGameBoxQuestions(gameId, next); setDeleting(null); setNotice('Đã xoá câu hỏi.') }
   const preview = question => questionPreview(gameId, question)
   return <Page className="game-admin-page" title={definition.label} description=""><div className="game-admin-back-row"><LinkButton to="/admin/game-box" secondary>← Quản lý Game Box</LinkButton></div><nav className="game-admin-breadcrumb" aria-label="Breadcrumb"><span>Học liệu</span><span>/</span><span>Game Box</span><span>/</span><strong>{definition.label}</strong></nav><header className="game-admin-page-heading"><div><h1>{definition.label} <span className="game-admin-count">{questions.length} câu hỏi</span></h1><p>{definition.description}</p></div><div className="game-admin-heading-actions"><input ref={importInput} type="file" accept=".xlsx,.xls,.csv" hidden onChange={handleImport} /><button type="button" className="secondary" onClick={() => importInput.current?.click()}>⇧ Nhập Excel</button><button type="button" onClick={() => setEditing({})}>＋ Tạo câu hỏi</button></div></header>{notice && <p className="game-admin-notice" role="status">{notice}</p>}<ConfigFields config={config} gameId={gameId} onChange={updateConfig} onSave={saveConfig} /><div className="game-admin-toolbar game-question-toolbar"><label className="game-admin-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Tìm theo mã, câu tiếng Việt hoặc từ tiếng Hàn..." /></label><select aria-label="Lọc cấp độ" value={levelFilter} onChange={event => setLevelFilter(event.target.value)}><option value="all">Cấp độ: Tất cả</option><option value="TOPIK I">TOPIK I</option><option value="TOPIK II">TOPIK II</option><option value="Sơ cấp">Sơ cấp</option><option value="Hangul">Hangul</option><option value="Từ vựng">Từ vựng</option></select><select aria-label="Lọc trạng thái" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">Trạng thái: Tất cả</option><option value="Đang sử dụng">Đang sử dụng</option></select><span className="game-admin-result-count">Hiển thị <strong>{filtered.length}</strong> / {questions.length} câu hỏi</span></div><div className="game-question-table-wrap"><table className="game-question-table"><thead><tr><th>Mã</th><th>Nội dung câu hỏi</th><th>Cấp độ</th><th>Số thẻ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{filtered.map(({ question, level }) => { const tokens = questionTokens(gameId, question); return <tr key={question.id}><td><code>{question.id}</code></td><td><strong>{preview(question)}</strong><div className="game-question-tokens">{tokens.map((token, tokenIndex) => <span key={token + tokenIndex}>{token}</span>)}</div></td><td><span className={'game-question-level ' + (level === 'TOPIK II' ? 'is-topik-ii' : '')}>{level}</span></td><td>{tokens.length} thẻ</td><td><span className="game-question-status">Đang sử dụng</span></td><td><div className="game-question-actions"><button type="button" className="icon-action" title="Chỉnh sửa" aria-label={'Chỉnh sửa ' + question.id} onClick={() => setEditing(question)}><ActionIcon name="edit" /></button><button type="button" className="icon-action" title="Xem chi tiết" aria-label={'Xem ' + question.id} onClick={() => setEditing(question)}><ActionIcon name="view" /></button><button type="button" className="icon-action danger" title="Xoá" aria-label={'Xoá ' + question.id} onClick={() => setDeleting(question.id)}><ActionIcon name="delete" /></button></div></td></tr> })}</tbody></table>{!filtered.length && <p className="game-admin-empty">Chưa có câu hỏi phù hợp. Hãy tạo câu hỏi đầu tiên cho game này.</p>}</div>{editing && <QuestionDialog gameId={gameId} value={editing.id ? editing : null} onCancel={() => setEditing(null)} onSave={saveQuestion} />}{importPreview && <ImportDialog gameId={gameId} preview={importPreview} onCancel={() => setImportPreview(null)} onConfirm={confirmImport} />}<ConfirmModal open={Boolean(deleting)} title="Xác nhận xoá câu hỏi" message="Bạn có chắc muốn xoá câu hỏi này khỏi game?" confirmLabel="Xoá" cancelLabel="Hủy" onCancel={() => setDeleting(null)} onConfirm={removeQuestion} /></Page>

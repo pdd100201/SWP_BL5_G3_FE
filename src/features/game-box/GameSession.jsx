@@ -8,6 +8,7 @@ const gameIds = {
   word_match: 'word_match', hangul_block: 'hangul_block', audio_snap: 'audio_snap', sentence_domino: 'sentence_domino',
 }
 
+// Phien choi qua API dung ma phien de khoi phuc va nop dap an.
 export default function GameSession({ game, onBack, onReplay }) {
   const storageKey = `dami-game-box:${game}`
   const [difficulty, setDifficulty] = useState('easy')
@@ -61,6 +62,7 @@ export default function GameSession({ game, onBack, onReplay }) {
   if (result) return <div className="game-result" role="status"><h2>Hoàn thành ván chơi!</h2><p>Đúng {result.correct}/{result.total} · Chính xác {result.accuracyPercent}%</p><strong>+{result.xpEarned} XP</strong>{result.xpEarned === 0 && <p>{result.accuracyPercent < 60 ? 'Cần đạt ít nhất 60% câu đúng để nhận XP.' : 'Đã đạt giới hạn 3 ván nhận XP hôm nay.'}</p>}<div className="game-result-actions"><button type="button" className="secondary" onClick={onBack}>← Về Game Box</button><button type="button" onClick={onReplay}>↻ Chơi lại</button></div></div>
   const current = session.items[answers.length]
   const last = answers.length === session.items.length - 1
+  // Ghep lua chon moi vao danh sach truoc khi kiem tra da den cau cuoi hay chua.
   const choose = choice => {
     const next = [...answers, choice]
     sessionStorage.setItem(storageKey, JSON.stringify({ id: session.id, answers: last ? answers : next }))

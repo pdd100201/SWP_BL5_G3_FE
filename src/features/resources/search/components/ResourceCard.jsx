@@ -1,6 +1,7 @@
 import { Panel } from '../../../../shared/ui/UI.jsx'
 import { safeInternalPath, safeWebUrl } from '../../safeLinks.js'
 
+// Uu tien duong dan noi bo hop le, neu khong co thi mo lien ket web an toan.
 export default function ResourceCard({ resource }) {
   const { path, category, title, description } = resource
   const internalPath = safeInternalPath(path)

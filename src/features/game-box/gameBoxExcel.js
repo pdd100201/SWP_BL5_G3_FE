@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx'
 
+// Moi tro choi co bo cot rieng. Chon mau theo ma tro truoc khi doc du lieu.
 export const gameBoxExcelColumns = {
   word_match: ['ID', 'Từ tiếng Hàn', 'Nghĩa tiếng Việt'],
   hangul_block: ['ID', 'Nghĩa tiếng Việt', 'Khối âm tiết'],
@@ -15,11 +16,16 @@ const aliases = {
   prompt: ['đề bài', 'prompt', 'câu hỏi'], correct: ['thẻ từ đúng thứ tự', 'đáp án', 'correct'], note: ['giải thích', 'note', 'ghi chú'],
 }
 
+// Giu lai gia tri so 0 khi chuyen o Excel sang chuoi.
 function text(value) { return String(value ?? '').trim() }
+// Tim du lieu cua mot truong theo cac ten cot duoc ho tro.
 function get(row, key) { const names = aliases[key] ?? [key]; const header = Object.keys(row).find(value => names.includes(value.trim().toLocaleLowerCase('vi'))); return header ? text(row[header]) : '' }
+// Tach danh sach trong mot o va bo cac phan tu rong.
 function split(value) { return value.split(/[,\n]+/).map(item => item.trim()).filter(Boolean) }
+// Doc tung am tiet va cac Jamo thanh phan tu noi dung o Excel.
 function parseSyllables(value) { return value.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => { const [char, rawJamos] = line.split('='); return { char: text(char), jamos: split(rawJamos ?? '') } }) }
 
+// Chi lay truong noi dung cua tro choi de phat hien cau hoi giong nhau du khac ID.
 function questionData(gameId, question) {
   if (gameId === 'word_match') return { korean: text(question.korean), meaning: text(question.meaning) }
   if (gameId === 'hangul_block') return { meaning: text(question.meaning), syllables: (question.syllables ?? []).map(item => ({ char: text(item.char), jamos: item.jamos ?? [] })) }
@@ -27,6 +33,7 @@ function questionData(gameId, question) {
   return { prompt: text(question.prompt), correct: question.correct ?? [], note: text(question.note) }
 }
 
+// Kiem tra tung dong theo luat cua tro va gan loi voi so dong tren tep.
 function validate(row, gameId, rowNumber) {
   const id = get(row, 'id'); const errors = []; const add = message => errors.push({ row: rowNumber, column: '', message })
   if (id && !/^[a-z0-9][a-z0-9_-]{2,80}$/i.test(id)) add('ID chỉ được chứa chữ, số, dấu gạch ngang hoặc gạch dưới.')
@@ -47,10 +54,12 @@ function validate(row, gameId, rowNumber) {
   return { id, data, errors }
 }
 
+// Doc trang tinh dau tien va tra rieng danh sach hop le cung cac loi de xem truoc.
 export function parseGameBoxWorkbook(arrayBuffer, gameId, existingQuestions = []) {
   const workbook = XLSX.read(arrayBuffer, { type: 'array' }); const sheetName = workbook.SheetNames[0]
   if (!sheetName) return { items: [], errors: [{ row: 0, column: '', message: 'File không có sheet dữ liệu.' }] }
   const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' }); if (!rows.length) return { items: [], errors: [{ row: 2, column: '', message: 'Sheet không có dòng dữ liệu.' }] }
+  // Khoi tao tu kho cau hoi cu, sau do them tung dong hop le de bat ca trung lap trong tep.
   const items = []; const errors = []; const seenIds = new Set(existingQuestions.map(item => item.id)); const seenContent = new Set(existingQuestions.map(item => JSON.stringify(questionData(gameId, item))))
   rows.forEach((row, index) => {
     if (!Object.values(row).some(value => text(value))) return
